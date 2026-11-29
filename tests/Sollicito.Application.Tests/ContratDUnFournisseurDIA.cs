@@ -13,7 +13,6 @@ public sealed class AucuneIAAuBanc : ContratDUnFournisseurDIA
     [InlineData(RaisonDIndisponibilite.ReglageIllisible)]
     [InlineData(RaisonDIndisponibilite.CleAbsente)]
     [InlineData(RaisonDIndisponibilite.CleIllisible)]
-    [InlineData(RaisonDIndisponibilite.PasEncoreBranche)]
     public async Task Elle_rend_sa_raison_et_ne_sert_aucun_fournisseur(RaisonDIndisponibilite raison)
     {
         var aucune = new AucuneIA(raison);

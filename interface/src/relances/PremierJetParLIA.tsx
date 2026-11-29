@@ -28,7 +28,6 @@ export const TEXTES_DU_PREMIER_JET = {
   depotImpossible: "Le brouillon n'a pas pu être préparé. Réessayez ; si l'erreur revient, fermez Sollicito, puis relancez-le.",
   sansIA: {
     aucune: "Aucune IA n'est choisie : pour faire rédiger un premier jet, choisissez Claude ou OpenAI dans les réglages.",
-    modeleLocal: "Le modèle local n'est pas encore branché pour la rédaction : choisissez Claude ou OpenAI dans les réglages.",
     sansCle: "Aucune clé n'est enregistrée : enregistrez d'abord votre clé.",
     cleIllisible: "La clé enregistrée ne peut pas être relue sur ce poste : saisissez-la de nouveau.",
     reglageIllisible: "Choisissez d'abord Claude ou OpenAI, puis enregistrez votre clé.",
@@ -70,10 +69,6 @@ export function pourquoiSansIA(etat: EtatDeLIA): string | undefined {
 
   if (etat.fournisseur === "Aucun") {
     return TEXTES_DU_PREMIER_JET.sansIA.aucune;
-  }
-
-  if (etat.fournisseur === "Ollama") {
-    return TEXTES_DU_PREMIER_JET.sansIA.modeleLocal;
   }
 
   return etat.cle === "Illisible" ? TEXTES_DU_PREMIER_JET.sansIA.cleIllisible : TEXTES_DU_PREMIER_JET.sansIA.sansCle;

@@ -17,7 +17,7 @@ usecase-beta
 direction LR
 actor personne("Personne en recherche d'emploi")
 actor messagerie("Messagerie de l'utilisateur")
-actor fournisseur("Fournisseur d'IA : IA en ligne ou Ollama")
+actor fournisseur("Fournisseur d'IA : Claude ou OpenAI")
 systemBoundary lancement["Lancement"]@{ type: package }
   lancer("Lancer Sollicito sans rien installer") <<P1>>
   telecharger("Télécharger l'exe et vérifier son origine") <<P3, P5>>
@@ -43,7 +43,7 @@ systemBoundary offres["Offres"]@{ type: package }
   postuler("Faire d'une offre une candidature") <<P3>>
 end
 systemBoundary iaf["IA facultative"]@{ type: package }
-  choisir("Choisir son fournisseur d'IA, ou aucun : Claude, OpenAI ‡, Ollama") <<P4>>
+  choisir("Choisir son fournisseur d'IA, ou aucun : Claude, OpenAI ‡") <<P4>>
   remplir("Faire remplir la fiche d'une offre collée") <<P4>>
   rediger("Faire rédiger un brouillon de relance ‡") <<P4>>
 end
@@ -113,7 +113,7 @@ postuler ..> : include enregistrer
 | Offres | Coller le texte d'une offre, compléter sa fiche et la corriger, son texte gardé tel quel | [#36](https://github.com/moonn1000/sollicito/issues/36) | P3 |
 | Offres | Importer un fichier CSV d'offres ‡ : un aperçu ligne par ligne, chaque doublon possible gardé ou non, puis l'import en une fois, précédé d'une copie de la base | [#40](https://github.com/moonn1000/sollicito/issues/40) | P3 |
 | Offres | Parcourir les offres, filtrées par texte, source et date d'ajout dans la page, et faire d'une offre une candidature, une seule, qui reprend son entreprise et son poste | [#38](https://github.com/moonn1000/sollicito/issues/38) | P3 |
-| IA facultative | Choisir son fournisseur d'IA, ou aucun : une clé Claude ou OpenAI ‡, chiffrée, ou un modèle local Ollama | [#43](https://github.com/moonn1000/sollicito/issues/43), [#48](https://github.com/moonn1000/sollicito/issues/48), [#45](https://github.com/moonn1000/sollicito/issues/45) | P4 |
+| IA facultative | Choisir son fournisseur d'IA, ou aucun : une clé Claude ou OpenAI ‡, chiffrée | [#43](https://github.com/moonn1000/sollicito/issues/43), [#48](https://github.com/moonn1000/sollicito/issues/48) | P4 |
 | IA facultative | Faire remplir par l'IA la fiche d'une offre collée, relue avant l'enregistrement | [#46](https://github.com/moonn1000/sollicito/issues/46) | P4 |
 | IA facultative | Faire rédiger par l'IA un brouillon de relance ‡, relu avant l'ouverture dans la messagerie | [#47](https://github.com/moonn1000/sollicito/issues/47) | P4 |
 | Données | Sauvegarder la base automatiquement : les sept dernières sauvegardes, plus une avant chaque migration | [#26](https://github.com/moonn1000/sollicito/issues/26) | P2 |
@@ -128,7 +128,7 @@ Ces cas ne sont pas dessinés : ils attendent la V2 (ADR-0004, « Ce qui attend 
 
 - Recevoir les offres du Forem, de l'API du VDAB, ou importer une offre par son adresse.
 - Construire son profil, obtenir un score de correspondance entre une offre et son profil, se faire aider pour ses CV et ses lettres, joindre des documents à une candidature.
-- Choisir un autre fournisseur d'IA, dont Mistral.
+- Choisir un autre fournisseur d'IA, dont Mistral, ou un modèle local avec Ollama (#45).
 - Rechercher et filtrer ses candidatures, être prévenu d'une relance échue par une notification Windows, recharger un export, importer son suivi depuis career-ops.
 - Installer et désinstaller Sollicito sans perdre ses données.
 - Déposer le brouillon d'une relance dans Gmail ou Outlook, sans l'envoyer.

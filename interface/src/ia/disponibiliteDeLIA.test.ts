@@ -13,7 +13,6 @@ test.each([
 test.each([
   ["aucune IA", etatDeLIAFictif({ fournisseur: "Aucun", cle: "SansObjet" })],
   ["aucun choix fait", etatDeLIAFictif({ fournisseur: "Aucun", choisi: false, cle: "SansObjet" })],
-  ["le modèle local, pas encore branché", etatDeLIAFictif({ fournisseur: "Ollama", cle: "SansObjet" })],
   ["Claude sans clé", etatDeLIAFictif({ fournisseur: "Claude", cle: "Aucune" })],
   ["OpenAI avec une clé illisible", etatDeLIAFictif({ fournisseur: "OpenAI", cle: "Illisible" })],
   ["un réglage illisible", etatDeLIAFictif({ fournisseur: "Aucun", reglageLisible: false, cle: "SansObjet" })],

@@ -18,7 +18,7 @@ flowchart TB
         runtime["<b>Runtime WebView2</b><br>[Système extérieur : composant de Windows]<br>Affiche l'interface de Sollicito<br>P1"]
         navigateur["<b>Navigateur par défaut</b><br>[Système extérieur]<br>Ouvre un lien externe cliqué par l'utilisateur<br>P1"]
         messagerie["<b>Messagerie de l'utilisateur</b><br>[Système extérieur]<br>Reçoit le brouillon d'une relance,<br>que l'utilisateur envoie lui-même<br>P3"]
-        ollama["<b>Ollama</b><br>[Système extérieur, facultatif]<br>Modèle d'IA local<br>P4"]
+        ollama["<b>Ollama</b><br>[Système extérieur, V2]<br>Modèle d'IA local<br>V2"]
     end
 
     ia["<b>IA en ligne</b><br>[Système extérieur, facultatif]<br>Claude (Anthropic) ou OpenAI,<br>par la clé de l'utilisateur<br>P4"]
@@ -32,7 +32,7 @@ flowchart TB
     sollicito -- "affiche son interface par" --> runtime
     sollicito -- "ouvre un lien cliqué (http, https)" --> navigateur
     sollicito -- "ouvre le brouillon d'une relance (mailto), P3" --> messagerie
-    sollicito -- "confie un texte à analyser, P4" --> ollama
+    sollicito -. "confie un texte à analyser, V2" .-> ollama
     sollicito -- "① confie le texte d'une offre ou d'une relance (HTTPS), P4" --> ia
     sollicito -- "② copie la base, ou écrit un export, si l'utilisateur<br>y range ses sauvegardes ou ses exports, P2, P5" --> distant
     messagerie -- "③ reçoit le brouillon avant tout envoi, si elle est en ligne<br>ou range ses brouillons sur un serveur, P3" --> fournisseur
@@ -46,8 +46,8 @@ flowchart TB
     classDef v2 fill:#ffffff,stroke:#6b6b6b,color:#3d3d3d,stroke-dasharray:6 4
     class personne personne
     class sollicito systeme
-    class runtime,navigateur,messagerie,ollama,ia,microsoft,distant,fournisseur exterieur
-    class forem v2
+    class runtime,navigateur,messagerie,ia,microsoft,distant,fournisseur exterieur
+    class forem,ollama v2
     style poste fill:none,stroke:#888888,stroke-dasharray:6 4
 ```
 
@@ -66,13 +66,13 @@ flowchart TB
 
 Sollicito n'a pas de serveur distant. Seuls cinq échanges prévus franchissent la limite du poste, ceux que décrit le [README](../README.md) (« Ce qui quitte votre machine ») ; l'[ADR-0004](adr/0004-v1-resserree-paliers.md) (« Ce qui quitte la machine ») décrit le premier et les deux derniers, l'[ADR-0008](adr/0008-sauvegardes-de-la-base.md) et l'[ADR-0020](adr/0020-export-des-donnees.md) le deuxième, et l'[ADR-0011](adr/0011-relances-et-brouillon.md) le troisième :
 
-1. ce que l'utilisateur confie à l'IA en ligne, Claude ou OpenAI, s'il en configure une (palier 4) ; un modèle Ollama, qui tourne sur le poste, ne fait rien sortir ;
+1. ce que l'utilisateur confie à l'IA en ligne, Claude ou OpenAI, s'il en configure une (palier 4) ;
 2. les copies de la base et les exports, non chiffrés, si l'utilisateur range ses sauvegardes ou ses exports dans un dossier en réseau ou synchronisé (paliers 2 et 5) : ils partent là où ce dossier les envoie ;
 3. le brouillon d'une relance, si la messagerie de l'utilisateur est en ligne ou range ses brouillons sur un serveur (palier 3) : son destinataire, son objet et son texte partent chez le fournisseur de messagerie, avant tout envoi ;
 4. les données de diagnostic que le runtime WebView2 envoie à Microsoft ;
 5. les mises à jour du runtime, qu'il télécharge seul.
 
-Les deux derniers viennent du runtime, un composant de Windows, et non du code de Sollicito. Le Forem, en pointillé, n'arrive qu'en V2 (ADR-0004, « Ce qui attend la V2 »).
+Les deux derniers viennent du runtime, un composant de Windows, et non du code de Sollicito. Le Forem et Ollama, en pointillé, n'arrivent qu'en V2 (ADR-0004, « Ce qui attend la V2 »).
 
 Le navigateur et la messagerie reçoivent sur le poste un lien ou un brouillon. Ce qu'ils en font ensuite ne vient pas de Sollicito : c'est l'utilisateur qui suit le lien ou envoie le message (ADR-0001, D8 ; ADR-0006). Une messagerie en ligne, ou qui range ses brouillons sur un serveur, reçoit pourtant le brouillon avant tout envoi : c'est l'échange ③.
 
@@ -111,7 +111,7 @@ flowchart TB
         runtime["<b>Runtime WebView2</b><br>[Système extérieur]<br>P1"]
         navigateur["<b>Navigateur par défaut</b><br>[Système extérieur]<br>P1"]
         messagerie["<b>Messagerie de l'utilisateur</b><br>[Système extérieur]<br>P3"]
-        ollama["<b>Ollama</b><br>[Système extérieur, facultatif]<br>P4"]
+        ollama["<b>Ollama</b><br>[Système extérieur, V2]<br>V2"]
     end
 
     ia["<b>IA en ligne</b><br>[Système extérieur, facultatif]<br>Claude (Anthropic) ou OpenAI<br>P4"]
@@ -132,7 +132,7 @@ flowchart TB
     api -- "sauvegarde en tâche de fond, P2" --> sauvegardes
     fenetre -- "lien cliqué" --> navigateur
     fenetre -- "brouillon (mailto), P3" --> messagerie
-    api -- "texte à analyser, P4" --> ollama
+    api -. "texte à analyser, V2" .-> ollama
     api -- "① HTTPS, P4" --> ia
     sauvegardes -- "② copies, si ce dossier est en réseau<br>ou synchronisé, P2" --> distant
     api -- "② export, si le fichier choisi est dans<br>un dossier en réseau ou synchronisé, P5" --> distant
@@ -148,8 +148,8 @@ flowchart TB
     classDef v2 fill:#ffffff,stroke:#6b6b6b,color:#3d3d3d,stroke-dasharray:6 4
     class personne personne
     class fenetre,api,interface,base,profil,cles,sauvegardes conteneur
-    class runtime,navigateur,messagerie,ollama,ia,microsoft,distant,fournisseur exterieur
-    class forem v2
+    class runtime,navigateur,messagerie,ia,microsoft,distant,fournisseur exterieur
+    class forem,ollama v2
     style poste fill:none,stroke:#888888,stroke-dasharray:6 4
     style sollicito fill:none,stroke:#1168bd,stroke-dasharray:6 4
     style processus fill:none,stroke:#888888,stroke-dasharray:2 3
@@ -200,7 +200,7 @@ Supprimer l'exe laisse toutes ces données en place (ADR-0004, « Conséquences 
 - **L'interface et l'API** : l'API sert l'interface et ses routes à la même origine, `http://127.0.0.1:<port>`. L'interface l'appelle en HTTP, le jeton dans l'en-tête `Sollicito-Jeton`. L'API n'écoute sur aucune interface réseau, et refuse les appels des autres pages web, des autres appareils et des autres comptes du poste : jeton, `Host`, `Origin`. Un programme lancé sous le compte de l'utilisateur n'est arrêté par rien de cela ([modèle de menaces](modele-de-menaces.md), « Qui peut appeler l'API », « Protections de l'API locale » et « Limites »).
 - **Les sorties de la fenêtre** : la fenêtre annule toute navigation et retient toute requête de la page vers une autre origine (ADR-0006). Seule la fenêtre ouvre au-dehors, par le shell de Windows, un lien `http` ou `https` cliqué par l'utilisateur (ADR-0006) et, au palier 3, le brouillon d'une relance, construit à partir de champs validés par l'API (ADR-0003, « Brouillon de relance ») ; au palier 4, son texte peut être celui du premier jet de l'IA, relu par l'utilisateur, que l'API revérifie avant l'ouverture (ADR-0019). Le détail et les limites : [modèle de menaces](modele-de-menaces.md), « Protections de la fenêtre » et « Limites ».
 - **L'export** (palier 5) : la page le demande à la fenêtre par un message qui ne porte que le format ; la fenêtre ouvre le dialogue « Enregistrer sous » de Windows, puis passe le fichier choisi à l'API, en mémoire, qui lit la base et l'écrit. Aucune route ne reçoit un chemin, et la page ne reçoit que l'issue (ADR-0020).
-- **L'IA** (palier 4) : c'est l'API, pas la page, qui appelle le fournisseur : chaque clé va à l'adresse officielle de son fournisseur, fixée dans le code, en HTTPS ; l'adresse d'Ollama se règle (ADR-0001, D7). Les adaptateurs de Claude et d'OpenAI (#48, ADR-0017) envoient par un transport à part, sans redirection ni nouvelle tentative, une demande à la fois, et seulement sur un geste de l'utilisateur.
+- **L'IA** (palier 4) : c'est l'API, pas la page, qui appelle le fournisseur : chaque clé va à l'adresse officielle de son fournisseur, fixée dans le code, en HTTPS. Les adaptateurs de Claude et d'OpenAI (#48, ADR-0017) envoient par un transport à part, sans redirection ni nouvelle tentative, une demande à la fois, et seulement sur un geste de l'utilisateur.
 
 ### Tâches de fond
 

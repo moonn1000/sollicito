@@ -271,11 +271,11 @@ public sealed class PremiersJetsDesRelancesTests
         await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
         var (candidature, relance) = await PlanifierAsync(api, avecContact: true);
 
-        // Aucun choix fait, puis « Aucune IA », puis le modèle local, pas encore branché.
+        // Aucun choix fait, puis « Aucune IA », puis un Ollama enregistré avant son passage en V2 (#135).
         await RefuseAsync(api, candidature, relance, HttpStatusCode.Conflict, MessagesDeLIA.SansFournisseurEnLigne);
         await api.ChoisirLIAAvecSuccesAsync("Aucun");
         await RefuseAsync(api, candidature, relance, HttpStatusCode.Conflict, MessagesDeLIA.SansFournisseurEnLigne);
-        await api.ChoisirLIAAvecSuccesAsync("Ollama");
+        await api.EnregistrerOllamaALaMainAsync();
         await RefuseAsync(api, candidature, relance, HttpStatusCode.Conflict, MessagesDeLIA.SansFournisseurEnLigne);
         // Claude, sans clé.
         await api.ChoisirLIAAvecSuccesAsync("Claude");

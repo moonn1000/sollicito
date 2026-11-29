@@ -106,11 +106,60 @@ public sealed class ReglageDeLIATests : IDisposable
         Assert.False(File.Exists(Base.FichierDeLaCle));
         Assert.True(Directory.Exists(Base.Trousseau));
 
-        // Une clé d'OpenAI, puis un modèle local, qui n'en prend pas : elle s'efface aussi.
+        // Une clé d'OpenAI, puis aucune IA, qui n'en prend pas : elle s'efface aussi.
         await api.EnregistrerLaCleAvecSuccesAsync(CleDOpenAI);
-        Assert.Equal(Etat("Ollama", choisi: true, "SansObjet"), (await api.ChoisirLIAAvecSuccesAsync("Ollama")).ToJsonString());
+        Assert.Equal(Etat("Aucun", choisi: true, "SansObjet"), (await api.ChoisirLIAAvecSuccesAsync("Aucun")).ToJsonString());
         Assert.False(File.Exists(Base.FichierDeLaCle));
-        Assert.Equal(RaisonDIndisponibilite.PasEncoreBranche, Assert.IsType<AucuneIA>(api.Services.GetRequiredService<ReglageDeLIA>().Fournisseur()).Raison);
+        Assert.Equal(RaisonDIndisponibilite.AucuneIA, Assert.IsType<AucuneIA>(api.Services.GetRequiredService<ReglageDeLIA>().Fournisseur()).Raison);
+    }
+
+    [Fact]
+    public async Task Un_Ollama_enregistre_avant_son_passage_en_V2_se_lit_comme_aucune_IA_choisie_sans_erreur()
+    {
+        // Le modèle local (#45) passe en V2 (#135) : un choix d'Ollama déjà écrit n'est ni une erreur, ni un choix à refaire.
+        const string AvecOllama = """{ "fournisseurDIA": "Ollama", "delaiDesRelances": 9 }""";
+        await File.WriteAllTextAsync(Base.FichierDesReglages, AvecOllama, TestContext.Current.CancellationToken);
+        await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
+
+        Assert.Equal(Etat("Aucun", choisi: true, "SansObjet"), (await api.EtatDeLIAAsync()).ToJsonString());
+        Assert.Equal(RaisonDIndisponibilite.AucuneIA, Assert.IsType<AucuneIA>(api.Services.GetRequiredService<ReglageDeLIA>().Fournisseur()).Raison);
+        Assert.Equal(9, (await api.ReglageDesRelancesAsync())["delaiParDefaut"]!.GetValue<int>());
+        await AttendreUnConflitAsync(api.EnregistrerLaCleAsync(CleDeClaude), RoutesDeLIA.TitreDeLaCleSansFournisseur);
+
+        // Lire ne réécrit rien : le fichier garde le choix d'Ollama.
+        Assert.Equal(AvecOllama, await File.ReadAllTextAsync(Base.FichierDesReglages, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(Base.FichierDeLaCle));
+    }
+
+    [Fact]
+    public async Task Ollama_ne_se_choisit_plus_et_le_fichier_ne_change_pas()
+    {
+        await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
+        await api.ChoisirLIAAvecSuccesAsync("Claude");
+        var avant = await File.ReadAllTextAsync(Base.FichierDesReglages, TestContext.Current.CancellationToken);
+
+        using var reponse = await api.ChoisirLIAAsync("Ollama");
+
+        Assert.Equal(HttpStatusCode.BadRequest, reponse.StatusCode);
+        var probleme = JsonNode.Parse(await reponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
+        Assert.Equal(RoutesDeLIA.TitreDuChoixRefuse, probleme["title"]!.GetValue<string>());
+        Assert.Equal(RoutesDeLIA.FournisseurInconnu, Assert.Single(probleme["errors"]!["fournisseur"]!.AsArray())!.GetValue<string>());
+        Assert.Equal(avant, await File.ReadAllTextAsync(Base.FichierDesReglages, TestContext.Current.CancellationToken));
+        Assert.Equal(Etat("Claude", choisi: true, "Aucune"), (await api.EtatDeLIAAsync()).ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("Aucun", "SansObjet")]
+    [InlineData("Claude", "Aucune")]
+    public async Task Un_nouveau_choix_sur_un_Ollama_enregistre_s_ecrit(string fournisseur, string cle)
+    {
+        await File.WriteAllTextAsync(Base.FichierDesReglages, """{ "fournisseurDIA": "Ollama" }""", TestContext.Current.CancellationToken);
+        await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
+
+        Assert.Equal(Etat(fournisseur, choisi: true, cle), (await api.ChoisirLIAAvecSuccesAsync(fournisseur)).ToJsonString());
+
+        // « Aucune IA » choisie s'écrit aussi : en V2, le choix d'Ollama ne revient pas chez qui l'a écarté.
+        Assert.Equal(fournisseur, JsonNode.Parse(await File.ReadAllTextAsync(Base.FichierDesReglages, TestContext.Current.CancellationToken))!["fournisseurDIA"]!.GetValue<string>());
     }
 
     [Fact]
@@ -248,7 +297,6 @@ public sealed class ReglageDeLIATests : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("Aucun")]
-    [InlineData("Ollama")]
     public async Task Une_cle_pour_un_fournisseur_qui_n_en_prend_pas_est_refusee(string? fournisseur)
     {
         await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
@@ -282,7 +330,7 @@ public sealed class ReglageDeLIATests : IDisposable
     public async Task Un_corps_illisible_ne_change_rien(string chemin, string corps)
     {
         await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
-        await api.ChoisirLIAAvecSuccesAsync("Ollama");
+        await api.ChoisirLIAAvecSuccesAsync("Aucun");
         var avant = await File.ReadAllTextAsync(Base.FichierDesReglages, TestContext.Current.CancellationToken);
 
         using var reponse = await api.EcrireAsync(HttpMethod.Put, chemin, corps);

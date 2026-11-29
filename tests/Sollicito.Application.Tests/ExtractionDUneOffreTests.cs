@@ -132,7 +132,6 @@ public sealed class ExtractionDUneOffreTests
     [InlineData(RaisonDIndisponibilite.ReglageIllisible)]
     [InlineData(RaisonDIndisponibilite.CleAbsente)]
     [InlineData(RaisonDIndisponibilite.CleIllisible)]
-    [InlineData(RaisonDIndisponibilite.PasEncoreBranche)]
     public async Task Sans_IA_prete_l_extraction_rend_la_raison(RaisonDIndisponibilite raison)
     {
         var issue = await ExtraireAsync(new AucuneIA(raison), "Comptable à Liège.");

@@ -45,6 +45,16 @@ public static class AppelsDeLIA
         return (await AppelsDesCandidatures.LireAsync(reponse)).AsObject();
     }
 
+    /// <summary>
+    /// Écrit à la main le choix d'Ollama, tel qu'une version d'avant son passage en V2 a pu l'enregistrer (#135) : l'API
+    /// ne l'accepte plus, mais le relit, à chaque demande, comme « aucune IA » choisie.
+    /// </summary>
+    public static Task EnregistrerOllamaALaMainAsync(this ApiLancee api) =>
+        File.WriteAllTextAsync(
+            new Sollicito.Infrastructure.Persistance.DossierDeLaBase(api.DossierDeDonnees).FichierDesReglages,
+            """{ "fournisseurDIA": "Ollama" }""",
+            TestContext.Current.CancellationToken);
+
     /// <summary>Enregistre une clé pour le fournisseur réglé.</summary>
     public static Task<HttpResponseMessage> EnregistrerLaCleAsync(this ApiLancee api, string? cle) =>
         api.EcrireAsync(HttpMethod.Put, AdresseDeLaCle, new JsonObject { ["cle"] = cle }.ToJsonString());

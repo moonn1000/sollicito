@@ -143,7 +143,6 @@ public sealed class EssaiDeLaCleTests
     [Theory]
     [InlineData(null, MessagesDeLIA.SansFournisseurEnLigne)]
     [InlineData("Aucun", MessagesDeLIA.SansFournisseurEnLigne)]
-    [InlineData("Ollama", MessagesDeLIA.SansFournisseurEnLigne)]
     [InlineData("Claude", MessagesDeLIA.SansCle)]
     [InlineData("OpenAI", MessagesDeLIA.SansCle)]
     public async Task Sans_cle_prete_l_essai_est_refuse_sans_requete(string? fournisseur, string titre)
@@ -155,6 +154,16 @@ public sealed class EssaiDeLaCleTests
         }
 
         await ConflitAsync(api, titre);
+        Assert.Empty(api.FauxFournisseur.Recues);
+    }
+
+    [Fact]
+    public async Task Sur_un_Ollama_enregistre_l_essai_est_refuse_comme_sans_IA()
+    {
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        await api.EnregistrerOllamaALaMainAsync();
+
+        await ConflitAsync(api, MessagesDeLIA.SansFournisseurEnLigne);
         Assert.Empty(api.FauxFournisseur.Recues);
     }
 

@@ -9,7 +9,7 @@ const CLE = "sk-ant-api03-SOLLICITO-ESSAI-43-cle-fictive";
 
 const claude = (modifications: Partial<EtatDeLIA> = {}) => etatDeLIAFictif({ fournisseur: "Claude", cle: "Aucune", ...modifications });
 
-test("la section propose les quatre choix, aucune IA par défaut, et enregistre le choix", async () => {
+test("la section propose les trois choix de la V1, aucune IA par défaut, et enregistre le choix", async () => {
   const client = clientSimule({ lireLEtatDeLIA: async () => etatDeLIAFictif({ choisi: false }) });
   render(<SectionDeLIA client={client} />);
 
@@ -19,7 +19,6 @@ test("la section propose les quatre choix, aucune IA par défaut, et enregistre 
     "Aucune IA",
     "Claude, d'Anthropic, avec votre clé",
     "OpenAI, avec votre clé",
-    "Un modèle local, avec Ollama",
   ]);
   expect((screen.getByLabelText("Aucune IA") as HTMLInputElement).checked).toBe(true);
 
@@ -149,11 +148,12 @@ test("sans clé enregistrée, changer de fournisseur ne demande rien", async () 
   const client = clientSimule({ lireLEtatDeLIA: async () => claude({ cle: "Illisible" }) });
   render(<SectionDeLIA client={client} />);
 
-  fireEvent.click(await screen.findByLabelText("Un modèle local, avec Ollama"));
+  fireEvent.click(await screen.findByLabelText("Aucune IA"));
   fireEvent.click(screen.getByRole("button", { name: "Enregistrer ce choix" }));
 
-  expect(await screen.findByText("Le modèle tourne sur votre ordinateur, sans clé.")).toBeDefined();
-  expect(client.choisirLeFournisseurDIA).toHaveBeenCalledWith("Ollama");
+  expect(await screen.findByText("Choix enregistré.")).toBeDefined();
+  expect(client.choisirLeFournisseurDIA).toHaveBeenCalledWith("Aucun");
+  expect(screen.queryByRole("button", { name: "Changer et effacer la clé" })).toBeNull();
 });
 
 test.each([

@@ -11,7 +11,7 @@ public static class MessagesDeLExtraction
     /// <summary>Ce qui suit l'échec d'une demande : la saisie à la main reste possible.</summary>
     public const string SaisieALaMain = "Vous pouvez remplir les champs vous-même.";
 
-    /// <summary>Aucune IA n'est prête : aucune n'est choisie, le réglage ne se lit pas, ou le modèle local n'est pas encore branché.</summary>
+    /// <summary>Aucune IA n'est prête : aucune n'est choisie, ou le réglage ne se lit pas.</summary>
     public const string AucuneIAPrete =
         "Aucune IA n'est prête : choisissez-en une et enregistrez sa clé dans les réglages, ou remplissez les champs vous-même.";
 

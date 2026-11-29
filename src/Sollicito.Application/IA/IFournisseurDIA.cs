@@ -6,7 +6,7 @@ namespace Sollicito.Application.IA;
 /// ne lui permet d'agir. Il sépare les consignes, écrites dans le code, des données, qui ne sont pas fiables et ne lui
 /// parviennent que comme données à analyser. Sa réponse est un texte borné, ou une issue fermée ; jamais une exception
 /// qui porterait le contenu. Sont branchés : l'adaptateur <see cref="AucuneIA"/> (#43), puis ceux de Claude et d'OpenAI
-/// (#48) et d'Ollama (#45). Les tests de contrat les éprouvent tous de la même façon.
+/// (#48) ; celui d'Ollama (#45) attend la V2. Les tests de contrat les éprouvent tous de la même façon.
 /// </summary>
 public interface IFournisseurDIA
 {
@@ -140,9 +140,6 @@ public enum RaisonDIndisponibilite
 
     /// <summary>La clé enregistrée ne se relit pas sur ce poste : elle est à ressaisir.</summary>
     CleIllisible,
-
-    /// <summary>Le fournisseur choisi n'a pas encore d'adaptateur : Ollama arrive avec #45.</summary>
-    PasEncoreBranche,
 }
 
 /// <summary>

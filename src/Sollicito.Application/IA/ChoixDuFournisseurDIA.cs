@@ -23,6 +23,7 @@ public static class ChoixDuFournisseurDIA
             return RaisonDIndisponibilite.AucuneIA;
         }
 
+        // Un fournisseur sans clé est prêt dès qu'il est choisi : aucun en V1, le modèle local (#45) attend la V2.
         if (!fournisseur.PrendUneCle())
         {
             return null;
@@ -40,7 +41,7 @@ public static class ChoixDuFournisseurDIA
 /// <summary>La clé du fournisseur réglé, telle que l'écran la dit, sans jamais la montrer.</summary>
 public enum EtatDeLaCle
 {
-    /// <summary>Le fournisseur réglé ne prend pas de clé : aucune IA, ou un modèle local.</summary>
+    /// <summary>Le fournisseur réglé ne prend pas de clé : aucune IA.</summary>
     SansObjet,
 
     /// <summary>Aucune clé n'est enregistrée.</summary>

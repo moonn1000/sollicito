@@ -255,7 +255,6 @@ public sealed partial class GardeDeLaCleTests : IDisposable
         using var garde = new GardeDeLaCle(Base);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => garde.Lire(FournisseurDIA.Aucun));
-        Assert.Throws<ArgumentOutOfRangeException>(() => garde.Lire(FournisseurDIA.Ollama));
     }
 
     [Fact]

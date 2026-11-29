@@ -645,7 +645,7 @@ L'export fait (le format, le nombre de lignes par entité, la durée, un fichier
 
 ## Clés d'IA
 
-L'IA est facultative, et aucune n'est choisie par défaut (#43, ADR-0016). Choisir Claude ou OpenAI demande la clé d'API de l'utilisateur : un secret qui ouvre un service payant à son nom. Le modèle local (Ollama) ne prend aucune clé en V1. Les appels aux fournisseurs en ligne viennent avec #48 (ADR-0017) : ce sont les seules requêtes que le code de Sollicito envoie hors du poste. Le modèle local viendra avec #45.
+L'IA est facultative, et aucune n'est choisie par défaut (#43, ADR-0016). Choisir Claude ou OpenAI demande la clé d'API de l'utilisateur : un secret qui ouvre un service payant à son nom. Le modèle local (Ollama, #45) attend la V2. Les appels aux fournisseurs en ligne viennent avec #48 (ADR-0017) : ce sont les seules requêtes que le code de Sollicito envoie hors du poste.
 
 ### Où vit la clé
 

@@ -24,7 +24,6 @@ public sealed class ChoixDuFournisseurDIATests
     [Theory]
     [InlineData(FournisseurDIA.Claude, EtatDeLaCle.Enregistree)]
     [InlineData(FournisseurDIA.OpenAI, EtatDeLaCle.Enregistree)]
-    [InlineData(FournisseurDIA.Ollama, EtatDeLaCle.SansObjet)]
     public void Un_fournisseur_regle_et_sa_cle_lisible_sont_prets(FournisseurDIA fournisseur, EtatDeLaCle cle)
     {
         Assert.Null(ChoixDuFournisseurDIA.Raison(fournisseur, reglageLisible: true, cle));

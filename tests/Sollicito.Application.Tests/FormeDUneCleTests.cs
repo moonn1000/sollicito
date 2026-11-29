@@ -88,7 +88,6 @@ public sealed class FormeDUneCleTests
 
     [Theory]
     [InlineData(FournisseurDIA.Aucun)]
-    [InlineData(FournisseurDIA.Ollama)]
     public void Un_fournisseur_sans_cle_n_en_verifie_aucune(FournisseurDIA fournisseur)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => FormeDUneCle.Verifier(fournisseur, DeClaude, out _));
@@ -110,7 +109,6 @@ public sealed class FormeDUneCleTests
     [InlineData("Aucun", FournisseurDIA.Aucun)]
     [InlineData("Claude", FournisseurDIA.Claude)]
     [InlineData("OpenAI", FournisseurDIA.OpenAI)]
-    [InlineData("Ollama", FournisseurDIA.Ollama)]
     public void Un_fournisseur_se_lit_par_son_nom_exact(string nom, FournisseurDIA attendu)
     {
         Assert.True(FournisseursDIA.EssayerDeLire(nom, out var fournisseur));
@@ -129,9 +127,17 @@ public sealed class FormeDUneCleTests
     [InlineData("1")]
     [InlineData("Mistral")]
     [InlineData("Claude,OpenAI")]
+    [InlineData("Ollama")]
     public void Un_autre_nom_ne_se_lit_pas(string? nom)
     {
         Assert.False(FournisseursDIA.EssayerDeLire(nom, out _));
+    }
+
+    [Fact]
+    public void Les_fournisseurs_de_la_V1_sont_aucun_Claude_et_OpenAI()
+    {
+        // Le modèle local (Ollama, #45) passe en V2 (#135).
+        Assert.Equal(["Aucun", "Claude", "OpenAI"], Enum.GetValues<FournisseurDIA>().Select(fournisseur => fournisseur.Nom()));
     }
 
     [Fact]
@@ -140,6 +146,5 @@ public sealed class FormeDUneCleTests
         Assert.False(FournisseurDIA.Aucun.PrendUneCle());
         Assert.True(FournisseurDIA.Claude.PrendUneCle());
         Assert.True(FournisseurDIA.OpenAI.PrendUneCle());
-        Assert.False(FournisseurDIA.Ollama.PrendUneCle());
     }
 }

@@ -70,8 +70,7 @@ export function CarteDeLIA({ client, choisirUneIA }: { client: ClientDeLApi; cho
     <section className="carte-de-l-ia" aria-labelledby="titre-de-la-carte-de-l-ia">
       <h3 id="titre-de-la-carte-de-l-ia">Connecter une IA ?</h3>
       <p>
-        Facultative : Sollicito fonctionne aussi sans. Vous pouvez choisir un fournisseur en ligne, avec votre propre clé, ou un
-        modèle qui tourne sur votre ordinateur.
+        Facultative : Sollicito fonctionne aussi sans. Vous pouvez choisir un fournisseur en ligne, avec votre propre clé.
       </p>
       <div className="actions">
         {choisirUneIA !== undefined && (

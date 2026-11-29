@@ -19,7 +19,7 @@ Pour le télécharger, le vérifier et le lancer, pas à pas : le [guide « Dém
 - **Candidatures** : entreprise, poste, date et heure d'envoi, statut, dans un tableau de bord. Vous faites avancer le statut, notez un entretien ou un échange, relisez l'historique daté ; vous corrigez ou supprimez une candidature.
 - **Relances** : une relance vous est proposée à son échéance et ouvre un brouillon dans votre messagerie, adressé au contact de l'entreprise s'il y en a un. C'est vous qui l'envoyez.
 - **Offres** : vous collez le texte d'une offre ou importez un fichier CSV, puis faites d'une offre une candidature.
-- **IA en option** : votre clé Claude ou OpenAI, chiffrée, ou un modèle local Ollama. L'IA remplit la fiche d'une offre collée et rédige un brouillon de relance. Sans IA, tout le reste fonctionne.
+- **IA en option** : votre clé Claude ou OpenAI, chiffrée. L'IA remplit la fiche d'une offre collée et rédige un brouillon de relance. Sans IA, tout le reste fonctionne.
 - **Données** : sauvegarde automatique (les sept dernières, plus une avant chaque migration de la base), restauration, et export complet en JSON et en CSV.
 
 Si le calendrier glisse, cinq de ces fonctions peuvent passer en V2, dans un ordre fixé d'avance : l'export CSV, l'import CSV, OpenAI, les notes d'entretien, puis le brouillon de relance par l'IA. Ces choix sont consignés dans l'[ADR-0004](docs/adr/0004-v1-resserree-paliers.md).
@@ -46,7 +46,7 @@ Sollicito ne fera jamais :
 
 Les échanges prévus en V1 :
 
-- **l'IA en ligne, si vous en configurez une** : seulement quand vous le demandez, ce que vous confiez à l'IA, le texte d'une offre ou, pour une relance, le poste, l'entreprise et la date d'envoi de la candidature, part chez Anthropic (Claude) ou chez OpenAI, avec votre clé et les consignes de Sollicito ; ce fournisseur le traite selon ses propres conditions. « Tester la clé » n'envoie qu'une courte question fixe, sans aucune de vos données. Un modèle Ollama qui tourne sur votre ordinateur ne fait rien sortir ;
+- **l'IA en ligne, si vous en configurez une** : seulement quand vous le demandez, ce que vous confiez à l'IA, le texte d'une offre ou, pour une relance, le poste, l'entreprise et la date d'envoi de la candidature, part chez Anthropic (Claude) ou chez OpenAI, avec votre clé et les consignes de Sollicito ; ce fournisseur le traite selon ses propres conditions. « Tester la clé » n'envoie qu'une courte question fixe, sans aucune de vos données ;
 - **vos sauvegardes et vos exports, si vous les rangez dans un dossier en réseau ou synchronisé** (un NAS, OneDrive…) : chaque copie de votre base, et chaque export, non chiffrés, partent là où ce dossier les envoie ;
 - **le brouillon d'une relance, si votre messagerie est en ligne ou range vos brouillons sur un serveur** : son destinataire, son objet et son texte partent chez votre fournisseur de messagerie dès l'ouverture du brouillon ou à son enregistrement, même si vous ne l'envoyez pas ;
 - **la télémétrie du runtime WebView2**, le composant de Windows qui affiche l'interface dans la fenêtre de Sollicito : il envoie à Microsoft des données de diagnostic, les facultatives seulement si vous les autorisez dans le réglage « Données de diagnostic » de Windows, les obligatoires quel que soit ce réglage, et par défaut un rapport à chaque plantage de l'un de ses processus ;
