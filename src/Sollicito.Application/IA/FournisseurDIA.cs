@@ -1,9 +1,9 @@
 namespace Sollicito.Application.IA;
 
 /// <summary>
-/// Le fournisseur d'IA choisi (#43, ADR-0016) : aucun par défaut, Claude ou OpenAI par la clé de l'utilisateur, ou un
-/// modèle local servi par Ollama, sans clé en V1 (ADR-0004, D7). Il s'écrit en toutes lettres, par son nom exact, dans
-/// les réglages comme dans l'API : ni nombre, ni autre casse.
+/// Le fournisseur d'IA choisi (#43, ADR-0016) : aucun par défaut, ou Claude ou OpenAI, par la clé de l'utilisateur
+/// (ADR-0004, D7). Le modèle local, servi par Ollama (#45), passe en V2 (#135). Il s'écrit en toutes lettres, par son
+/// nom exact, dans les réglages comme dans l'API : ni nombre, ni autre casse.
 /// </summary>
 public enum FournisseurDIA
 {
@@ -15,9 +15,6 @@ public enum FournisseurDIA
 
     /// <summary>OpenAI, par la clé de l'utilisateur.</summary>
     OpenAI,
-
-    /// <summary>Un modèle local, servi par Ollama sur le poste, sans clé.</summary>
-    Ollama,
 }
 
 /// <summary>Ce que l'on sait d'un fournisseur d'IA sans l'appeler.</summary>
@@ -32,13 +29,12 @@ public static class FournisseursDIA
         FournisseurDIA.Aucun => "Aucun",
         FournisseurDIA.Claude => "Claude",
         FournisseurDIA.OpenAI => "OpenAI",
-        FournisseurDIA.Ollama => "Ollama",
         _ => throw new ArgumentOutOfRangeException(nameof(fournisseur), fournisseur, "Fournisseur d'IA inconnu."),
     };
 
     /// <summary>
-    /// Lit un fournisseur par son nom exact : <c>Aucun</c>, <c>Claude</c>, <c>OpenAI</c> ou <c>Ollama</c>. Une autre
-    /// casse, un nombre, un blanc ou tout autre nom ne se lit pas.
+    /// Lit un fournisseur par son nom exact : <c>Aucun</c>, <c>Claude</c> ou <c>OpenAI</c>. Une autre casse, un nombre,
+    /// un blanc ou tout autre nom ne se lit pas, dont celui du modèle local, passé en V2.
     /// </summary>
     public static bool EssayerDeLire(string? nom, out FournisseurDIA fournisseur)
     {

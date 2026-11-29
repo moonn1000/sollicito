@@ -216,8 +216,8 @@ export interface ReglageDuDelai {
   fichierLisible: boolean;
 }
 
-/** Le fournisseur d'IA (#43, ADR-0016), par son nom exact : aucun, Claude ou OpenAI par la clé de l'utilisateur, ou un modèle local. */
-export type FournisseurDIA = "Aucun" | "Claude" | "OpenAI" | "Ollama";
+/** Le fournisseur d'IA (#43, ADR-0016), par son nom exact : aucun, ou Claude ou OpenAI par la clé de l'utilisateur. */
+export type FournisseurDIA = "Aucun" | "Claude" | "OpenAI";
 
 /** La clé du fournisseur réglé, sans jamais la clé elle-même : sans objet, aucune, enregistrée, ou illisible sur ce poste. */
 export type EtatDeLaCle = "SansObjet" | "Aucune" | "Enregistree" | "Illisible";

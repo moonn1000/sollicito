@@ -212,6 +212,7 @@ public sealed class ReglagesDeLApplicationTests
         var lecture = ReglagesDeLApplication.Lire($$"""{ "fournisseurDIA": "{{nom}}" }""");
 
         Assert.True(lecture.FournisseurLisible);
+        Assert.False(lecture.FournisseurPasseEnV2);
         Assert.Equal(attendu, lecture.Reglages.Fournisseur);
         Assert.Equal(attendu, lecture.Reglages.FournisseurEnVigueur);
     }
@@ -222,6 +223,7 @@ public sealed class ReglagesDeLApplicationTests
         var lecture = ReglagesDeLApplication.Lire("""{ "dossierDesSauvegardes": "E:\\Copies", "fournisseurDIA": "Ollama", "delaiDesRelances": 9 }""");
 
         Assert.True(lecture.FournisseurLisible);
+        Assert.True(lecture.FournisseurPasseEnV2);
         Assert.Equal(FournisseurDIA.Aucun, lecture.Reglages.Fournisseur);
         Assert.Equal(FournisseurDIA.Aucun, lecture.Reglages.FournisseurEnVigueur);
         Assert.True(lecture.Lisible);

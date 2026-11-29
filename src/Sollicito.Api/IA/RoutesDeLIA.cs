@@ -35,7 +35,7 @@ public static class RoutesDeLIA
     public const string TitreDuChoixRefuse = "Le choix de l'IA n'a pas changé : corrigez le champ signalé.";
 
     /// <summary>Le message d'un fournisseur inconnu.</summary>
-    public const string FournisseurInconnu = "Choisissez Aucun, Claude, OpenAI ou Ollama.";
+    public const string FournisseurInconnu = "Choisissez Aucun, Claude ou OpenAI.";
 
     /// <summary>Le titre d'un choix qui ne s'écrit pas sur un fichier des réglages illisible.</summary>
     public const string TitreDuChoixSurDesReglagesIllisibles =
@@ -78,7 +78,7 @@ public static class RoutesDeLIA
 
         routes.MapPut("/api/reglages/ia", ChoisirAsync)
             .WithName("ChoisirLeFournisseurDIA")
-            .WithSummary("Choisir le fournisseur d'IA : Aucun, Claude, OpenAI ou Ollama")
+            .WithSummary("Choisir le fournisseur d'IA : Aucun, Claude ou OpenAI")
             .WithDescription(
                 "Un autre fournisseur que celui du réglage efface d'abord la clé enregistrée (une clé, une adresse) ; le même ne "
                 + "change rien. Refusé (409) si le fichier des réglages ne se lit pas, ou si la clé ne s'efface pas. Corps de "
@@ -192,7 +192,7 @@ public static class RoutesDeLIA
 }
 
 /// <summary>Le fournisseur tel que la section « IA » l'envoie, par son nom exact.</summary>
-/// <param name="Fournisseur"><c>Aucun</c>, <c>Claude</c>, <c>OpenAI</c> ou <c>Ollama</c>.</param>
+/// <param name="Fournisseur"><c>Aucun</c>, <c>Claude</c> ou <c>OpenAI</c>.</param>
 public sealed record SaisieDuFournisseurDIA(string? Fournisseur)
 {
     /// <summary>Les noms des champs, tels que les messages de refus les désignent.</summary>

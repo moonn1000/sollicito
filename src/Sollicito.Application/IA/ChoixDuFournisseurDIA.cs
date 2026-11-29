@@ -40,7 +40,7 @@ public static class ChoixDuFournisseurDIA
 /// <summary>La clé du fournisseur réglé, telle que l'écran la dit, sans jamais la montrer.</summary>
 public enum EtatDeLaCle
 {
-    /// <summary>Le fournisseur réglé ne prend pas de clé : aucune IA, ou un modèle local.</summary>
+    /// <summary>Le fournisseur réglé ne prend pas de clé : aucune IA.</summary>
     SansObjet,
 
     /// <summary>Aucune clé n'est enregistrée.</summary>

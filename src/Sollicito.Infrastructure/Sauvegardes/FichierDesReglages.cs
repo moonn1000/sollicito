@@ -61,7 +61,8 @@ public sealed class FichierDesReglages(DossierDeLaBase dossier)
                 return IssueDuFournisseurDIA.FichierIllisible;
             }
 
-            if (lecture.FournisseurLisible && lecture.Reglages.Fournisseur == fournisseur)
+            // Un modèle local enregistré, passé en V2, se lit comme aucune IA, mais n'en est pas le choix écrit : il se remplace.
+            if (lecture.FournisseurLisible && !lecture.FournisseurPasseEnV2 && lecture.Reglages.Fournisseur == fournisseur)
             {
                 return IssueDuFournisseurDIA.Inchange;
             }

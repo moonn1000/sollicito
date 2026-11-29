@@ -6,7 +6,7 @@ export type FournisseurEnLigne = "Claude" | "OpenAI";
 
 /**
  * Le fournisseur prêt à répondre, ou rien : Claude ou OpenAI choisi, son réglage lisible, et sa clé enregistrée et
- * lisible. Le modèle local (Ollama) n'est pas encore branché : #45 l'ajoutera ici. Un écran s'en sert pour montrer, ou
+ * lisible ; le modèle local (Ollama, #45) attend la V2. Un écran s'en sert pour montrer, ou
  * non, le bouton qui demande à l'IA (#46, #47). Prête ici, l'IA peut encore échouer à l'appel : l'API refait ce choix à
  * chaque demande, et refuse sans requête une IA qui ne l'est plus.
  */

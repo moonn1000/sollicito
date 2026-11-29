@@ -38,8 +38,9 @@ public sealed partial class ReglageDeLIA(
     }
 
     /// <summary>
-    /// L'adaptateur qui sert l'IA choisie, ou « aucune IA » avec sa raison. Claude et OpenAI sont branchés (#48) ; Ollama le
-    /// sera par #45. L'adaptateur relit la clé au moment de l'appel : celle d'un autre fournisseur ne lui sert jamais.
+    /// L'adaptateur qui sert l'IA choisie, ou « aucune IA » avec sa raison. Claude et OpenAI sont branchés (#48) ; le
+    /// modèle local (#45) attend la V2. L'adaptateur relit la clé au moment de l'appel : celle d'un autre fournisseur ne lui
+    /// sert jamais.
     /// </summary>
     public IFournisseurDIA Fournisseur()
     {
@@ -49,7 +50,7 @@ public sealed partial class ReglageDeLIA(
             { } raison => new AucuneIA(raison),
             null when etat.Fournisseur == FournisseurDIA.Claude => claude,
             null when etat.Fournisseur == FournisseurDIA.OpenAI => openAI,
-            _ => new AucuneIA(RaisonDIndisponibilite.PasEncoreBranche),
+            _ => new AucuneIA(RaisonDIndisponibilite.AucuneIA),
         };
     }
 

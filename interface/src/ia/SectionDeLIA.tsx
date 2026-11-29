@@ -9,7 +9,6 @@ export const FOURNISSEURS: readonly { valeur: FournisseurDIA; libelle: string }[
   { valeur: "Aucun", libelle: "Aucune IA" },
   { valeur: "Claude", libelle: "Claude, d'Anthropic, avec votre clé" },
   { valeur: "OpenAI", libelle: "OpenAI, avec votre clé" },
-  { valeur: "Ollama", libelle: "Un modèle local, avec Ollama" },
 ];
 
 const LIBELLES_DES_CLES = { Claude: "Clé d'API de Claude", OpenAI: "Clé d'API d'OpenAI" } as const;
@@ -336,9 +335,6 @@ export function SectionDeLIA({
               </div>
             )}
           </form>
-          {chargement.etat.reglageLisible && chargement.etat.fournisseur === "Ollama" && (
-            <p>Le modèle tourne sur votre ordinateur, sans clé.</p>
-          )}
           {chargement.etat.reglageLisible && prendUneCle(chargement.etat.fournisseur) && (
             <div className="cle-de-l-ia">
               {chargement.etat.cle === "Illisible" && (

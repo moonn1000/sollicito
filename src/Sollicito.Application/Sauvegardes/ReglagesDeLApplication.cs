@@ -39,6 +39,10 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
 
     private const string ProprieteDuFournisseur = "fournisseurDIA";
 
+    // Le modèle local, qu'une version d'avant son passage en V2 (#45, #135) a pu enregistrer : il se lit comme « aucune
+    // IA » choisie, sans erreur, et le fichier le garde jusqu'au prochain choix.
+    private const string FournisseurPasseEnV2 = "Ollama";
+
     private static readonly JsonSerializerOptions Ecriture = new() { WriteIndented = true };
 
     /// <summary>Les réglages d'un premier lancement, ou d'un fichier absent.</summary>
@@ -71,12 +75,13 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
 
         var dossierLisible = EssayerDeLireLeDossier(reglages, out var dossier);
         var delaiLisible = EssayerDeLireLeDelai(reglages, out var delai);
-        var fournisseurLisible = EssayerDeLireLeFournisseur(reglages, out var fournisseur);
+        var fournisseurLisible = EssayerDeLireLeFournisseur(reglages, out var fournisseur, out var passeEnV2);
         return new LectureDesReglages(
             new ReglagesDeLApplication(dossier, delai, fournisseur),
             dossierLisible,
             delaiLisible,
-            FournisseurLisible: fournisseurLisible);
+            FournisseurLisible: fournisseurLisible,
+            FournisseurPasseEnV2: passeEnV2);
     }
 
     /// <summary>
@@ -166,18 +171,33 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
         return false;
     }
 
-    // Absent ou nul : jamais choisi, lisible. Sinon, l'un des noms exacts, ou illisible : ni nombre, ni autre casse.
-    private static bool EssayerDeLireLeFournisseur(JsonObject reglages, out FournisseurDIA? fournisseur)
+    // Absent ou nul : jamais choisi, lisible. Sinon, l'un des noms exacts, ou illisible : ni nombre, ni autre casse. Le nom
+    // exact du modèle local, passé en V2, vaut « aucune IA » choisie.
+    private static bool EssayerDeLireLeFournisseur(JsonObject reglages, out FournisseurDIA? fournisseur, out bool passeEnV2)
     {
         fournisseur = null;
+        passeEnV2 = false;
         if (!reglages.TryGetPropertyValue(ProprieteDuFournisseur, out var valeur) || valeur is null)
         {
             return true;
         }
 
-        if (valeur.GetValueKind() == JsonValueKind.String && FournisseursDIA.EssayerDeLire(valeur.GetValue<string>(), out var lu))
+        if (valeur.GetValueKind() != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        var nom = valeur.GetValue<string>();
+        if (FournisseursDIA.EssayerDeLire(nom, out var lu))
         {
             fournisseur = lu;
+            return true;
+        }
+
+        if (string.Equals(nom, FournisseurPasseEnV2, StringComparison.Ordinal))
+        {
+            fournisseur = FournisseurDIA.Aucun;
+            passeEnV2 = true;
             return true;
         }
 
@@ -223,12 +243,17 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
 /// <param name="FournisseurLisible">
 /// Faux si le fournisseur d'IA ne se lisait pas, ou le fichier entier : aucune IA ne s'applique alors.
 /// </param>
+/// <param name="FournisseurPasseEnV2">
+/// Vrai si le fichier porte le modèle local, passé en V2 (#135) : lu comme « aucune IA » choisie, il n'est pas pour autant
+/// ce que le fichier écrit, et un nouveau choix d'aucune IA l'y remplace.
+/// </param>
 public sealed record LectureDesReglages(
     ReglagesDeLApplication Reglages,
     bool Lisible,
     bool DelaiLisible = true,
     bool FichierLisible = true,
-    bool FournisseurLisible = true)
+    bool FournisseurLisible = true,
+    bool FournisseurPasseEnV2 = false)
 {
     /// <summary>Un fichier présent qui ne se lit pas en entier : chaque réglage à sa valeur par défaut, et illisible.</summary>
     public static LectureDesReglages IllisibleEnEntier { get; } =

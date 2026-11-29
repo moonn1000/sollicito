@@ -4,7 +4,7 @@ namespace Sollicito.Tests.Commun;
 
 /// <summary>
 /// Le banc de contrat du port du fournisseur d'IA (#43, ADR-0016) : tout adaptateur le passe, celui « aucune IA » et le
-/// faux des tests, ceux de Claude et d'OpenAI (#48) sur des réponses fictives, et celui d'Ollama (#45) demain. Il
+/// faux des tests, ceux de Claude et d'OpenAI (#48) sur des réponses fictives, et celui d'Ollama (#45) en V2. Il
 /// vérifie ce que le port promet : une réponse fermée et bornée, l'annulation suivie, aucune exception sur des données
 /// piégées, et aucun texte qui montre les données ou la réponse.
 /// </summary>
