@@ -315,7 +315,6 @@ public sealed class ExtractionDUneOffreTests
     [Theory]
     [InlineData(null, MessagesDeLExtraction.AucuneIAPrete)]
     [InlineData("Aucun", MessagesDeLExtraction.AucuneIAPrete)]
-    [InlineData("Ollama", MessagesDeLExtraction.AucuneIAPrete)]
     [InlineData("Claude", MessagesDeLIA.SansCle)]
     [InlineData("OpenAI", MessagesDeLIA.SansCle)]
     public async Task Sans_IA_prete_l_extraction_est_refusee_sans_requete(string? fournisseur, string titre)
@@ -327,6 +326,16 @@ public sealed class ExtractionDUneOffreTests
         }
 
         await ConflitAsync(api, titre);
+        Assert.Empty(api.FauxFournisseur.Recues);
+    }
+
+    [Fact]
+    public async Task Sur_un_Ollama_enregistre_l_extraction_est_refusee_comme_sans_IA()
+    {
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        await api.EnregistrerOllamaALaMainAsync();
+
+        await ConflitAsync(api, MessagesDeLExtraction.AucuneIAPrete);
         Assert.Empty(api.FauxFournisseur.Recues);
     }
 

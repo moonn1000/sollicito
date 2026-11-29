@@ -32,7 +32,6 @@ async function rediger() {
 test.each<[string, Partial<EtatDeLIA>, string]>([
   ["aucune IA choisie", { fournisseur: "Aucun", choisi: false }, TEXTES_DU_PREMIER_JET.sansIA.aucune],
   ["« Aucune IA »", { fournisseur: "Aucun" }, TEXTES_DU_PREMIER_JET.sansIA.aucune],
-  ["le modèle local", { fournisseur: "Ollama" }, TEXTES_DU_PREMIER_JET.sansIA.modeleLocal],
   ["Claude sans clé", { fournisseur: "Claude", cle: "Aucune" }, TEXTES_DU_PREMIER_JET.sansIA.sansCle],
   ["OpenAI et une clé illisible", { fournisseur: "OpenAI", cle: "Illisible" }, TEXTES_DU_PREMIER_JET.sansIA.cleIllisible],
   ["un réglage illisible", { fournisseur: "Aucun", reglageLisible: false }, TEXTES_DU_PREMIER_JET.sansIA.reglageIllisible],

@@ -207,7 +207,6 @@ public sealed class ReglagesDeLApplicationTests
     [InlineData("Aucun", FournisseurDIA.Aucun)]
     [InlineData("Claude", FournisseurDIA.Claude)]
     [InlineData("OpenAI", FournisseurDIA.OpenAI)]
-    [InlineData("Ollama", FournisseurDIA.Ollama)]
     public void Un_fournisseur_choisi_se_relit_par_son_nom_exact(string nom, FournisseurDIA attendu)
     {
         var lecture = ReglagesDeLApplication.Lire($$"""{ "fournisseurDIA": "{{nom}}" }""");
@@ -215,6 +214,29 @@ public sealed class ReglagesDeLApplicationTests
         Assert.True(lecture.FournisseurLisible);
         Assert.Equal(attendu, lecture.Reglages.Fournisseur);
         Assert.Equal(attendu, lecture.Reglages.FournisseurEnVigueur);
+    }
+
+    [Fact]
+    public void Un_Ollama_enregistre_avant_son_passage_en_V2_se_lit_comme_aucune_IA_choisie_sans_toucher_aux_autres_reglages()
+    {
+        var lecture = ReglagesDeLApplication.Lire("""{ "dossierDesSauvegardes": "E:\\Copies", "fournisseurDIA": "Ollama", "delaiDesRelances": 9 }""");
+
+        Assert.True(lecture.FournisseurLisible);
+        Assert.Equal(FournisseurDIA.Aucun, lecture.Reglages.Fournisseur);
+        Assert.Equal(FournisseurDIA.Aucun, lecture.Reglages.FournisseurEnVigueur);
+        Assert.True(lecture.Lisible);
+        Assert.True(lecture.DelaiLisible);
+        Assert.Equal(@"E:\Copies", lecture.Reglages.DossierDesSauvegardes);
+        Assert.Equal(9, lecture.Reglages.DelaiDesRelances);
+    }
+
+    [Fact]
+    public void Un_ollama_d_une_autre_casse_reste_illisible()
+    {
+        var lecture = ReglagesDeLApplication.Lire("""{ "fournisseurDIA": "ollama" }""");
+
+        Assert.False(lecture.FournisseurLisible);
+        Assert.Null(lecture.Reglages.Fournisseur);
     }
 
     [Theory]

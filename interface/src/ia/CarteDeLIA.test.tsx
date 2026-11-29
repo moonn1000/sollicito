@@ -10,7 +10,7 @@ test("tant qu'aucun choix n'est fait, la carte propose de connecter une IA, facu
   expect(await screen.findByRole("heading", { name: "Connecter une IA ?" })).toBeDefined();
   expect(
     screen.getByText(
-      "Facultative : Sollicito fonctionne aussi sans. Vous pouvez choisir un fournisseur en ligne, avec votre propre clé, ou un modèle qui tourne sur votre ordinateur.",
+      "Facultative : Sollicito fonctionne aussi sans. Vous pouvez choisir un fournisseur en ligne, avec votre propre clé.",
     ),
   ).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Choisir une IA" }));
