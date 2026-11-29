@@ -23,6 +23,7 @@ public static class ChoixDuFournisseurDIA
             return RaisonDIndisponibilite.AucuneIA;
         }
 
+        // Un fournisseur sans clé est prêt dès qu'il est choisi : aucun en V1, le modèle local (#45) attend la V2.
         if (!fournisseur.PrendUneCle())
         {
             return null;

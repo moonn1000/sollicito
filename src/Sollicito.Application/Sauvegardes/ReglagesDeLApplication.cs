@@ -59,7 +59,8 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
     /// (JSON mal formé, propriété répétée, autre chose qu'un objet), il les rend aussi, en le disant pour chaque réglage.
     /// Lisible, chaque réglage se lit à part : un dossier qui n'est pas un chemin absolu, un délai qui n'est pas un entier
     /// de <see cref="DelaiDeRelance.Minimum"/> à <see cref="DelaiDeRelance.Maximum"/>, ou un fournisseur d'IA qui n'est pas
-    /// l'un des noms exacts, rend sa valeur par défaut, en le disant, sans toucher aux autres.
+    /// l'un des noms exacts, rend sa valeur par défaut, en le disant, sans toucher aux autres. Seul le nom exact du modèle
+    /// local, passé en V2 (#135), se lit comme « aucune IA » choisie, sans le dire illisible.
     /// </summary>
     public static LectureDesReglages Lire(string? texte)
     {
