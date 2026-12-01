@@ -249,8 +249,9 @@ Une cellule dont le premier caractère est l'un des onze débuts qu'OWASP demand
 - **Un tableur qui réenregistre le fichier en CSV** peut retirer l'apostrophe, ou les guillemets (OWASP) : le fichier réenregistré n'est plus protégé.
 - **Le CSV ne se relit pas à l'identique** : une valeur qui commençait déjà par une apostrophe ne se distingue plus d'une valeur neutralisée, ni une valeur absente d'un texte vide. Il n'est pas non plus au format de l'import d'offres. Le JSON fait foi.
 - **Excel ne garde que 32 767 caractères par cellule**, et le texte d'une offre peut en compter 50 000 : il ne s'y lit pas toujours en entier.
+- **Excel lit les dates comme des dates** : il affiche `publieeLe` au format du poste (« 01-11-26 » pour `2026-11-01`), alors que le fichier garde la forme `AAAA-MM-JJ`.
 - **Un tableur réglé sur un autre séparateur** : l'export sépare ses cellules par `;`. Lu avec la virgule, ou en coupant aussi à la tabulation, il fait une nouvelle cellule de ce qui suit une virgule ou une tabulation, au milieu d'une cellule que Sollicito n'a pas mise entre guillemets. Une formule qui la suit (`texte,=1+2`) peut alors s'exécuter : la neutralisation ne vise que le début d'une cellule.
-- **Ce qu'Excel affiche de l'apostrophe**, relevé le 01/12 sur les exports fictifs de la base de référence : [À COMPLÉTER : ce que le mainteneur voit dans Excel]. LibreOffice reste à vérifier.
+- **Ce qu'Excel affiche de l'apostrophe**, relevé le 01/12 sur les exports fictifs de la base de référence : une cellule neutralisée s'affiche comme du texte, l'apostrophe de tête visible dans la cellule (« '=Chef de projet », « '＠Pleine chasse »), et aucune formule ne s'exécute. LibreOffice reste à vérifier.
 
 ## La version
 
