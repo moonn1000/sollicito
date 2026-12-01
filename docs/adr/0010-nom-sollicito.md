@@ -41,12 +41,12 @@ Ce relevé n'est pas un avis juridique.
 
 - **Global Brand Database de l'OMPI** : toujours aucune marque qui contient « sollicito ». « sollicit » donne trois résultats, dont SOLLICIT au Royaume-Uni (classes 1 et 5) ; « solicito », deux, dont SOLICITO SCIENTIA ; « sollecito », quatre, dont une marque japonaise de classe 24, expirée en 2008.
 - **Registre du BOIP** : aucune marque « sollicito » ni « sollecito ». Sous « sollicit », les dix mêmes marques qu'au 21/11.
-- **TMview**, consulté à la main par le mainteneur : [À COMPLÉTER : le résultat de TMview, rendu par le mainteneur].
+- **TMview**, consulté à la main par le mainteneur, sans filtre : aucune marque « sollicito ». Sous « sollicit », 34 marques de neuf offices ; 22 sont en classe 9, 35, 41 ou 42, dont 9 enregistrées : les quatre du Benelux, déjà relevées le 21/11, et cinq que cette recherche n'avait pas vues. Au Brésil, « SOLLICITA » (908283628, classe 42 ; 908283326, classe 41), « Sollicita Capacitação » (909505691) et « Sollicita Pesquisa » (909510865), toutes deux en classe 9, déposées en 2014 et 2015 par l'Instituto Negócios Públicos do Brasil ; en France, « SollicitudeS » (3376976, classes 35, 36, 39, 44 et 45), déposée en 2005 par la MAIF. Le dépôt le plus récent date du 23/12/2025 : aucun depuis le 21/11.
 
 ## Ce que la recherche montre
 
 - **Aucune marque identique** n'a été trouvée, ni dans l'Union européenne, ni au Benelux, ni dans les enregistrements internationaux de Madrid.
-- **Les marques les plus proches** sont au Benelux, et toutes visent l'emploi. Elles commencent par « sollicit- », le radical du verbe néerlandais « solliciteren » : « Sollicitego », « Solliciteeropmij.nl », « SolliciteerZo! ».
+- **Les marques les plus proches dans l'emploi** sont au Benelux. Elles commencent par « sollicit- », le radical du verbe néerlandais « solliciteren » : « Sollicitego », « Solliciteeropmij.nl », « SolliciteerZo! ». La plus proche par l'écriture, « SOLLICITA », à une lettre du nom, est enregistrée au Brésil pour des formations et des services techniques (classes 41 et 42) ; son déposant y tient aussi « Sollicita Capacitação » et « Sollicita Pesquisa » en classe 9. Une marque ne protège que le territoire de son office : celles du Brésil et de France ne visent pas le Benelux.
 - **« Sollicitego »** (classe 35, recrutement) et **« Solliciteeropmij.nl »** (classes 9, 35 et 42 : logiciels et recrutement) couvrent des produits ou des services voisins de ceux de Sollicito, pour le même public néerlandophone.
 - **Sollicito** est un logiciel libre et gratuit (AGPL-3.0), sans service commercial. Le projet n'a pas de budget pour déposer une marque (ADR-0002).
 
@@ -64,7 +64,7 @@ Dire si ces marques et Sollicito risquent d'être confondus est une question de 
 
 ## Décision
 
-Le mainteneur garde le nom « Sollicito » : « Oui, je le garde », le 2026-11-21, après la recherche de ce jour. La recherche refaite le 2026-12-01, TMview compris, ne trouve aucune marque nouvelle.
+Le mainteneur garde le nom « Sollicito » : « Oui, je le garde », le 2026-11-21, après la recherche de ce jour. La recherche refaite le 2026-12-01 ne trouve aucune marque déposée depuis le 21/11 ; TMview montre cinq marques enregistrées de plus dans des classes voisines, au Brésil et en France, des territoires que Sollicito ne vise pas.
 
 ## À vérifier
 
