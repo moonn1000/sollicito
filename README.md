@@ -1,6 +1,6 @@
 # Sollicito
 
-> **État (novembre 2026) : en construction.** La solution .NET 10, l'interface React, l'intégration continue et l'API locale sont en place. La V1 se construit en cinq paliers jusqu'au 1er décembre 2026 ; aucune version n'est encore publiée. Ce qui suit décrit la V1 telle qu'elle sera livrée, et l'avancement se suit dans les [jalons](https://github.com/moonn1000/sollicito/milestones).
+> **État (décembre 2026) : V1 terminée.** La V1 sort en version 1.0.0. Chaque version se télécharge depuis la [page des versions](https://github.com/moonn1000/sollicito/releases), et le guide [Démarrer](docs/demarrer.md) explique comment vérifier l'exe puis le lancer. La V2 se prépare dans les [jalons](https://github.com/moonn1000/sollicito/milestones).
 
 Sollicito est une application de bureau libre pour mener une recherche d'emploi en Belgique : suivre ses candidatures, ne plus oublier une relance, importer des offres, avec une IA en option. Les données sont stockées sur l'ordinateur de l'utilisateur, et Sollicito n'a aucun serveur distant.
 
