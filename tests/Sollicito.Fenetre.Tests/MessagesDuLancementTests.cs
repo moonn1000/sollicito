@@ -4,7 +4,8 @@ namespace Sollicito.Fenetre.Tests;
 
 /// <summary>
 /// Ce que la fenêtre dit d'un lancement qui a échoué (#26) : une mise à jour de la base ratée a son message, qui dit que
-/// la base n'a pas changé et où est la copie d'avant ; toute autre erreur, le message général. Aucun ne cite de chemin.
+/// la base n'a pas changé et où est la copie d'avant ; un second lancement dit que Sollicito est déjà ouvert (#125) ;
+/// toute autre erreur, le message général. Aucun ne cite de chemin.
 /// </summary>
 public sealed class MessagesDuLancementTests
 {
@@ -35,6 +36,23 @@ public sealed class MessagesDuLancementTests
         Assert.Contains("il ne l'a pas touchée", message, StringComparison.Ordinal);
     }
 
+    public static TheoryData<Exception> SecondsLancements => new()
+    {
+        new BaseDejaOuverte(),
+        new InvalidOperationException("Enveloppe", new BaseDejaOuverte()),
+        new AggregateException(new IOException("autre"), new BaseDejaOuverte()),
+    };
+
+    [Theory]
+    [MemberData(nameof(SecondsLancements))]
+    public void Un_second_lancement_dit_que_Sollicito_est_deja_ouvert(Exception erreur)
+    {
+        var message = MessagesDuLancement.Pour(erreur);
+
+        // Le texte validé mot pour mot, écrit ici en entier : remettre le message général ferait échouer ce test (#125).
+        Assert.Equal("Sollicito est déjà ouvert. Passez à sa fenêtre, ou fermez-la avant de le relancer.", message);
+    }
+
     [Fact]
     public void Toute_autre_erreur_donne_le_message_general_sans_reprendre_le_sien()
     {
@@ -46,7 +64,7 @@ public sealed class MessagesDuLancementTests
     [Fact]
     public void Aucun_message_ne_cite_un_chemin_developpe()
     {
-        foreach (var message in new[] { MiseAJourDeLaBaseEchouee.MessageDeLaMigration, MiseAJourDeLaBaseEchouee.MessageDeLaCopieDAvant, MessagesDuLancement.ApiNonDemarree })
+        foreach (var message in new[] { MiseAJourDeLaBaseEchouee.MessageDeLaMigration, MiseAJourDeLaBaseEchouee.MessageDeLaCopieDAvant, MessagesDuLancement.ApiNonDemarree, MessagesDuLancement.DejaOuvert })
         {
             Assert.DoesNotContain(@":\", message, StringComparison.Ordinal);
             Assert.DoesNotContain(Environment.UserName, message, StringComparison.OrdinalIgnoreCase);
