@@ -1,6 +1,6 @@
 # Documentation d'architecture
 
-- **Mis à jour le** : 2026-11-27, avec #7, puis avec #49 ; 2026-11-28, avec #58, puis avec #59, puis avec #60 ; 2026-12-01, avec la version 1.0.0
+- **Mis à jour le** : 2026-11-27, avec #7, puis avec #49 ; 2026-11-28, avec #58, puis avec #59, puis avec #60 ; 2026-12-01, avec #125 ; 2026-12-01, avec la version 1.0.0
 - **Décisions** : [ADR-0001](adr/0001-cadrage-architecture-v1.md), D12 (la documentation vit avec le code) ; [ADR-0004](adr/0004-v1-resserree-paliers.md) (la V1 documentée en entier en UML)
 - **Périmètre** : les pages de `docs/`
 

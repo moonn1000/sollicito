@@ -2,12 +2,13 @@
 // point 4 ; ADR-0003, « Runtime et tests »). Elle tourne dans la version de test (configuration Test), qui ouvre le
 // protocole CDP ; les réglages propres à la version publiée se vérifient à la main.
 // Lancement : `pnpm run test:fenetre`, sous Windows. Les tests se suivent dans l'ordre : le dernier ferme la fenêtre.
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Request } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { attendre, lancerLaFenetre, type FenetreLancee } from "./outils/fenetre.ts";
+import { attendre, EXE_DE_TEST, lancerLaFenetre, type FenetreLancee } from "./outils/fenetre.ts";
 import { fichiersQuiContiennent, profilRelache } from "./outils/fichiers.ts";
 import { demarrerLeTemoin, type Temoin } from "./outils/temoin.ts";
 
@@ -38,6 +39,43 @@ test("un seul lancement démarre l'API et ouvre la fenêtre sur l'interface, ser
   expect(new URL(page.url()).origin).toBe(origineDeLApi);
   expect(await page.title()).toBe("Sollicito");
   expect((await fetch(`${origineDeLApi}/api/etat`)).status).toBe(401);
+});
+
+test("un second lancement sur le même dossier dit que Sollicito est déjà ouvert, et le premier répond toujours", async () => {
+  const { page, dossierDeDonnees } = fenetre;
+  await page.getByText(CONNECTEE).waitFor();
+
+  const second = spawn(EXE_DE_TEST, [], {
+    env: { ...process.env, SOLLICITO_TEST_DOSSIER_DONNEES: dossierDeDonnees },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const sortieStandard: Buffer[] = [];
+  const sortieDErreur: Buffer[] = [];
+  second.stdout?.on("data", (morceau: Buffer) => sortieStandard.push(morceau));
+  second.stderr?.on("data", (morceau: Buffer) => sortieDErreur.push(morceau));
+  // Un exe qui ne se lance pas (introuvable, verrouillé) donne un échec lisible, pas une erreur non gérée.
+  const fin = new Promise<number | null | Error>((resoudre) => {
+    second.once("error", (erreur) => resoudre(erreur));
+    second.once("close", (code) => resoudre(code));
+  });
+  const code = await Promise.race([fin, attendre(30_000).then(() => "délai" as const)]);
+  if (code === "délai") {
+    // Par son PID, jamais par le nom de l'image : la fenêtre du premier lancement tourne aussi.
+    await new Promise((resoudre) => spawn("taskkill", ["/PID", String(second.pid), "/T", "/F"]).once("close", resoudre));
+  }
+  if (code instanceof Error) {
+    throw new Error(`Le second lancement n'a pas démarré : ${code.message}`);
+  }
+
+  expect(code, `Sortie standard du second lancement :\n${Buffer.concat(sortieStandard).toString("latin1")}`).toBe(1);
+  // La version de test écrit le message affiché sur sa sortie d'erreur (Signalement), dans la page de code ANSI de
+  // Windows : les lettres accentuées s'y lisent sur un ou deux octets. Son journal, lui, va sur la sortie standard.
+  const message = Buffer.concat(sortieDErreur).toString("latin1");
+  expect(message).toMatch(/Sollicito est d.{1,2}j.{1,2} ouvert\. Passez .{1,2} sa fen.{1,2}tre, ou fermez-la avant de le relancer\./);
+  expect(message).not.toContain("API locale");
+  // Le premier lancement, lui, répond toujours.
+  expect(await page.getByText(CONNECTEE).isVisible()).toBe(true);
+  expect((await fetch(`${fenetre.origineDeLApi}/api/etat`)).status).toBe(401);
 });
 
 test("le jeton parvient à l'interface par le canal interne, part dans son en-tête, et ne va nulle part ailleurs", async () => {
