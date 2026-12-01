@@ -49,22 +49,30 @@ test("un second lancement sur le même dossier dit que Sollicito est déjà ouve
     env: { ...process.env, SOLLICITO_TEST_DOSSIER_DONNEES: dossierDeDonnees },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const morceaux: Buffer[] = [];
-  second.stdout?.on("data", (morceau: Buffer) => morceaux.push(morceau));
-  second.stderr?.on("data", (morceau: Buffer) => morceaux.push(morceau));
-  const fin = new Promise<number | null>((resoudre) => second.once("close", (code) => resoudre(code)));
+  const sortieStandard: Buffer[] = [];
+  const sortieDErreur: Buffer[] = [];
+  second.stdout?.on("data", (morceau: Buffer) => sortieStandard.push(morceau));
+  second.stderr?.on("data", (morceau: Buffer) => sortieDErreur.push(morceau));
+  // Un exe qui ne se lance pas (introuvable, verrouillé) donne un échec lisible, pas une erreur non gérée.
+  const fin = new Promise<number | null | Error>((resoudre) => {
+    second.once("error", (erreur) => resoudre(erreur));
+    second.once("close", (code) => resoudre(code));
+  });
   const code = await Promise.race([fin, attendre(30_000).then(() => "délai" as const)]);
   if (code === "délai") {
     // Par son PID, jamais par le nom de l'image : la fenêtre du premier lancement tourne aussi.
     await new Promise((resoudre) => spawn("taskkill", ["/PID", String(second.pid), "/T", "/F"]).once("close", resoudre));
   }
+  if (code instanceof Error) {
+    throw new Error(`Le second lancement n'a pas démarré : ${code.message}`);
+  }
 
-  expect(code).toBe(1);
-  // La version de test écrit le message sur sa sortie d'erreur, dans la page de code ANSI de Windows : les lettres
-  // accentuées s'y lisent sur un ou deux octets.
-  const sortie = Buffer.concat(morceaux).toString("latin1");
-  expect(sortie).toMatch(/Sollicito est d.{1,2}j.{1,2} ouvert\. Passez .{1,2} sa fen.{1,2}tre, ou fermez-la avant de le relancer\./);
-  expect(sortie).not.toContain("API locale");
+  expect(code, `Sortie standard du second lancement :\n${Buffer.concat(sortieStandard).toString("latin1")}`).toBe(1);
+  // La version de test écrit le message affiché sur sa sortie d'erreur (Signalement), dans la page de code ANSI de
+  // Windows : les lettres accentuées s'y lisent sur un ou deux octets. Son journal, lui, va sur la sortie standard.
+  const message = Buffer.concat(sortieDErreur).toString("latin1");
+  expect(message).toMatch(/Sollicito est d.{1,2}j.{1,2} ouvert\. Passez .{1,2} sa fen.{1,2}tre, ou fermez-la avant de le relancer\./);
+  expect(message).not.toContain("API locale");
   // Le premier lancement, lui, répond toujours.
   expect(await page.getByText(CONNECTEE).isVisible()).toBe(true);
   expect((await fetch(`${fenetre.origineDeLApi}/api/etat`)).status).toBe(401);
