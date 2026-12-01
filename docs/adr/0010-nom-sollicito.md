@@ -2,7 +2,7 @@
 
 - **Statut** : acceptée le 2026-12-01 ; le mainteneur garde le nom « Sollicito »
 - **Date** : 2026-11-21
-- **Répond à** : [ADR-0001](0001-cadrage-architecture-v1.md), « À vérifier » (nom), et le tranche
+- **Répond à** : [ADR-0001](0001-cadrage-architecture-v1.md), « À vérifier » (nom) ; et le tranche
 
 ## Contexte
 
