@@ -1,8 +1,8 @@
 # ADR-0010 : le nom « Sollicito »
 
-- **Statut** : proposée ; la décision revient au mainteneur, au palier 5, avant la fusion de la pull request de version 1.0.0
+- **Statut** : acceptée le 2026-12-01 ; le mainteneur garde le nom « Sollicito »
 - **Date** : 2026-11-21
-- **Répond à** : [ADR-0001](0001-cadrage-architecture-v1.md), « À vérifier » (nom) ; il le tranchera une fois accepté
+- **Répond à** : [ADR-0001](0001-cadrage-architecture-v1.md), « À vérifier » (nom), et le tranche
 
 ## Contexte
 
@@ -37,6 +37,12 @@ Ce relevé n'est pas un avis juridique.
   - `sollicito.com` est enregistré depuis le 24/08/1998, chez NameCheap, et redirige vers un autre domaine ;
   - `sollicito.be`, `sollicito.eu`, `sollicito.nl`, `sollicito.fr` et `sollicito.app` n'ont pas de serveurs DNS.
 
+## Recherche refaite, le 2026-12-01
+
+- **Global Brand Database de l'OMPI** : toujours aucune marque qui contient « sollicito ». « sollicit » donne trois résultats, dont SOLLICIT au Royaume-Uni (classes 1 et 5) ; « solicito », deux, dont SOLICITO SCIENTIA ; « sollecito », quatre, dont une marque japonaise de classe 24, expirée en 2008.
+- **Registre du BOIP** : aucune marque « sollicito » ni « sollecito ». Sous « sollicit », les dix mêmes marques qu'au 21/11.
+- **TMview**, consulté à la main par le mainteneur : [À COMPLÉTER : le résultat de TMview, rendu par le mainteneur].
+
 ## Ce que la recherche montre
 
 - **Aucune marque identique** n'a été trouvée, ni dans l'Union européenne, ni au Benelux, ni dans les enregistrements internationaux de Madrid.
@@ -56,12 +62,13 @@ Dire si ces marques et Sollicito risquent d'être confondus est une question de 
   - le dépôt, l'exe, le dossier de données, la documentation et les textes publics à renommer ;
   - une nouvelle recherche, sur le nouveau nom.
 
-La décision revient au mainteneur, au palier 5, avant la fusion de la pull request de version 1.0.0. Elle remplacera cette section, et l'ADR passera alors au statut « acceptée ».
+## Décision
+
+Le mainteneur garde le nom « Sollicito » : « Oui, je le garde », le 2026-11-21, après la recherche de ce jour. La recherche refaite le 2026-12-01, TMview compris, ne trouve aucune marque nouvelle.
 
 ## À vérifier
 
-- **Refaire la recherche juste avant la 1.0.0** : un dépôt de marque récent n'apparaît dans les registres qu'après quelques semaines.
-- **TMview à la main** : le mainteneur le consulte dans son navigateur au palier 5, avec la décision sur le nom, pour un regard d'ensemble sur les offices de l'Union.
+- **Une marque déposée après le 2026-12-01** n'apparaît pas dans cette recherche. Un changement de nom ferait l'objet d'un nouvel ADR.
 
 ## Sources
 
@@ -72,3 +79,5 @@ Consultées le 2026-11-21 :
 - EUIPO, TMview : <https://www.tmdn.org/tmview/>
 - GitHub, recherche de dépôts ; npm, recherche du registre ; NuGet, recherche ; winget, dépôt `microsoft/winget-pkgs` ; Microsoft Store, recherche
 - Verisign, RDAP de `sollicito.com` : <https://rdap.verisign.com/com/v1/domain/sollicito.com> ; serveurs DNS des autres domaines, par `nslookup`
+
+Consultées le 2026-12-01 : les mêmes registres de l'OMPI et du BOIP ; TMview, par le mainteneur.

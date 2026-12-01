@@ -1,6 +1,6 @@
 # ADR-0009 : construction et publication de l'exe
 
-- **Statut** : acceptée ; les textes de release-please et les noms des fichiers joints attendent la validation du mainteneur, au palier 5
+- **Statut** : acceptée ; textes de release-please et noms des fichiers joints validés mot pour mot par le mainteneur le 2026-12-01 (revue du palier 5, #70) ; « À vérifier » : le ruleset des étiquettes `v*` et les versions immuables posés par le mainteneur le 2026-12-01, release-please 17.6.0 gardé pour la 1.0.0
 - **Date** : 2026-11-21
 - **Précise** : [ADR-0004](0004-v1-resserree-paliers.md), « À vérifier » (compression de l'exe, tranchée ici) et « Ce qui change dans l'ADR-0001 », D13 (l'exe construit par l'intégration continue, numéroté par release-please, avec son empreinte et son attestation)
 

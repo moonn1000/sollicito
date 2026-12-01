@@ -1,6 +1,6 @@
 # Le format de l'export
 
-- **Mis à jour le** : 2026-11-27, avec #49 ; 2026-11-28, avec #118 (le oui à remplacer un fichier)
+- **Mis à jour le** : 2026-11-27, avec #49 ; 2026-11-28, avec #118 (le oui à remplacer un fichier) ; 2026-12-01, avec la revue du palier 5 (#70 : l'apostrophe dans Excel)
 - **Décision** : [ADR-0020](adr/0020-export-des-donnees.md)
 
 La section « Exporter vos données » des réglages enregistre toutes les données de la base dans un fichier, en JSON ou en CSV. Sollicito ouvre le dialogue « Enregistrer sous » de Windows, où l'utilisateur choisit le fichier, puis l'écrit. Ce document est la référence du format ; l'écran en reprend l'essentiel.
@@ -250,7 +250,7 @@ Une cellule dont le premier caractère est l'un des onze débuts qu'OWASP demand
 - **Le CSV ne se relit pas à l'identique** : une valeur qui commençait déjà par une apostrophe ne se distingue plus d'une valeur neutralisée, ni une valeur absente d'un texte vide. Il n'est pas non plus au format de l'import d'offres. Le JSON fait foi.
 - **Excel ne garde que 32 767 caractères par cellule**, et le texte d'une offre peut en compter 50 000 : il ne s'y lit pas toujours en entier.
 - **Un tableur réglé sur un autre séparateur** : l'export sépare ses cellules par `;`. Lu avec la virgule, ou en coupant aussi à la tabulation, il fait une nouvelle cellule de ce qui suit une virgule ou une tabulation, au milieu d'une cellule que Sollicito n'a pas mise entre guillemets. Une formule qui la suit (`texte,=1+2`) peut alors s'exécuter : la neutralisation ne vise que le début d'une cellule.
-- **Ce qu'Excel et LibreOffice affichent de l'apostrophe** reste à vérifier (ADR-0020, « À vérifier »).
+- **Ce qu'Excel affiche de l'apostrophe**, relevé le 01/12 sur les exports fictifs de la base de référence : [À COMPLÉTER : ce que le mainteneur voit dans Excel]. LibreOffice reste à vérifier.
 
 ## La version
 

@@ -2,7 +2,7 @@
 
 ## Versions concernées
 
-Sollicito est en construction : aucune version n'est encore publiée. Cette politique s'appliquera à la dernière version publiée.
+Cette politique s'applique à la dernière version publiée sur la [page des versions](https://github.com/moonn1000/sollicito/releases) : un correctif de sécurité sort dans une nouvelle version. L'exe embarque .NET, ASP.NET Core et SQLite : leurs correctifs de sécurité n'arrivent eux aussi qu'avec une nouvelle version de Sollicito.
 
 ## Signaler une vulnérabilité
 
