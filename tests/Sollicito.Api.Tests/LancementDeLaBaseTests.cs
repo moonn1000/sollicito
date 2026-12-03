@@ -97,11 +97,13 @@ public sealed class LancementDeLaBaseTests
             await using (await LancerAsync(dossier))
             {
                 // Le second lancement, journaux au niveau le plus bavard : l'hôte y écrit la chaîne des exceptions.
-                await Assert.ThrowsAnyAsync<Exception>(() => Task.Run(() => ApiLancee.LancerAsync(builder => builder
+                var refus = await Assert.ThrowsAnyAsync<Exception>(() => LancerAsync(dossier, builder => builder
                     .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection([new("Logging:LogLevel:Default", "Trace")]))
-                    .ConfigureLogging(journaux => journaux.AddProvider(capture))
-                    .ConfigureTestServices(services => services.AddSingleton(new DossierDeLaBase(dossier)))))
-                    .WaitAsync(DelaiDuLancement, TestContext.Current.CancellationToken));
+                    .ConfigureLogging(journaux => journaux.AddProvider(capture))));
+                // Un dépassement n'est pas le refus attendu (#132). Le type du refus n'est pas exigé : sous l'hôte des tests, un
+                // lancement qui échoue peut rendre ObjectDisposedException à la place de son erreur (#88, point 19). Le témoin
+                // du journal, plus bas, dit que c'est bien ce refus.
+                Assert.False(refus is TimeoutException, refus.Message);
             }
 
             var entrees = capture.Entrees.ToArray();
@@ -180,11 +182,15 @@ public sealed class LancementDeLaBaseTests
     // Le lancement se fait sur un autre fil : sans quoi un lancement qui ne finit pas bloquerait le test lui-même. Au-delà
     // du délai, il continue sur ce fil, et il a déjà pris sollicito.verrou : on lui laisse encore un délai pour finir, on le
     // libère, puis le test échoue en disant le dépassement. Sans cela, le nettoyage du dossier échouerait sur le verrou, et
-    // son IOException, levée dans un finally, masquerait la TimeoutException (#129).
-    private static async Task<ApiLancee> LancerAsync(string dossier)
+    // son IOException, levée dans un finally, masquerait la TimeoutException (#129). « ajuster » règle en plus la construction
+    // de l'API (configuration, journaux).
+    private static async Task<ApiLancee> LancerAsync(string dossier, Action<IWebHostBuilder>? ajuster = null)
     {
         var lancement = Task.Run(() => ApiLancee.LancerAsync(builder =>
-            builder.ConfigureTestServices(services => services.AddSingleton(new DossierDeLaBase(dossier)))));
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(new DossierDeLaBase(dossier)));
+            ajuster?.Invoke(builder);
+        }));
         try
         {
             return await lancement.WaitAsync(DelaiDuLancement, TestContext.Current.CancellationToken);
