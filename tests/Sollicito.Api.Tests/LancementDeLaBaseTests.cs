@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.ExceptionServices;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -102,8 +103,11 @@ public sealed class LancementDeLaBaseTests
                     .ConfigureLogging(journaux => journaux.AddProvider(capture))));
                 // Un dépassement n'est pas le refus attendu (#132). Le type du refus n'est pas exigé : sous l'hôte des tests, un
                 // lancement qui échoue peut rendre ObjectDisposedException à la place de son erreur (#88, point 19). Le témoin
-                // du journal, plus bas, dit que c'est bien ce refus.
-                Assert.False(refus is TimeoutException, refus.Message);
+                // du journal, plus bas, dit que c'est bien ce refus. Un dépassement est relancé tel quel, avec sa pile.
+                if (refus is TimeoutException)
+                {
+                    ExceptionDispatchInfo.Throw(refus);
+                }
             }
 
             var entrees = capture.Entrees.ToArray();
