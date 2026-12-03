@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using Sollicito.Api.Tests.Outils;
 using Sollicito.Application.Sauvegardes;
@@ -14,6 +15,9 @@ namespace Sollicito.Api.Tests;
 public sealed class MiseAJourDeLaBaseTests : IAsyncLifetime
 {
     private static readonly TimeSpan DelaiDuLancement = TimeSpan.FromSeconds(60);
+
+    // Le temps laissé à un lancement abandonné pour finir, avant qu'il soit libéré (#129, #146).
+    private static readonly TimeSpan DelaiDeLaLiberation = TimeSpan.FromSeconds(60);
 
     private readonly string _dossier = Directory.CreateTempSubdirectory("sollicito-tests-").FullName;
 
@@ -92,7 +96,15 @@ public sealed class MiseAJourDeLaBaseTests : IAsyncLifetime
             connexion.Executer("""CREATE INDEX "IX_EvenementsDeCandidature_EtapeCorrigeeId" ON "EvenementsDeCandidature" ("Type")""");
         }
 
-        await Assert.ThrowsAnyAsync<Exception>(LancerAsync);
+        // Le premier essai échoue sur la migration, pas sur un dépassement de délai (#146) : un dépassement est relancé tel
+        // quel, avec sa pile.
+        var echec = await Assert.ThrowsAnyAsync<Exception>(LancerAsync);
+        if (echec is TimeoutException)
+        {
+            ExceptionDispatchInfo.Throw(echec);
+        }
+
+        Assert.Equal(RaisonDeLEchec.Migration, Assert.Single(Chaine(echec).OfType<MiseAJourDeLaBaseEchouee>()).Raison);
         Assert.Equal(["Comptable", "Brasseuse"], PostesDe(CopieDAvant));
 
         // Entre deux essais, l'ancienne version de Sollicito a servi : une candidature de plus, et l'obstacle levé.
@@ -226,9 +238,43 @@ public sealed class MiseAJourDeLaBaseTests : IAsyncLifetime
         Assert.DoesNotContain(Fichiers(DossierDeLaBase.DossierDesSauvegardes), nom => nom.StartsWith("sollicito-avant-", StringComparison.Ordinal));
     }
 
-    // Le lancement se fait sur un autre fil, borné : un lancement qui ne finirait pas ne bloque pas le test.
-    private Task<ApiLancee> LancerAsync() =>
-        Task.Run(() => LancerSurAsync(_dossier, new HorlogeDeTest())).WaitAsync(DelaiDuLancement, TestContext.Current.CancellationToken);
+    // Le lancement se fait sur un autre fil, borné : un lancement qui ne finirait pas ne bloque pas le test. Au-delà du délai,
+    // il continue sur ce fil, et il a déjà pris sollicito.verrou : on lui laisse encore un délai pour finir, on le libère,
+    // puis le test échoue en disant le dépassement. Sans cela, le nettoyage du dossier échouerait sur le verrou, et son
+    // IOException masquerait la TimeoutException (#129, #146). Même forme que l'aide de LancementDeLaBaseTests (#131).
+    private async Task<ApiLancee> LancerAsync()
+    {
+        var lancement = Task.Run(() => LancerSurAsync(_dossier, new HorlogeDeTest()));
+        try
+        {
+            return await lancement.WaitAsync(DelaiDuLancement, TestContext.Current.CancellationToken);
+        }
+        catch (TimeoutException depassement)
+        {
+            await LibererAsync(lancement);
+            throw new TimeoutException($"Le lancement de l'API a dépassé {DelaiDuLancement.TotalSeconds} s.", depassement);
+        }
+    }
+
+    // Libère un lancement abandonné, s'il finit dans le délai de la libération. Un lancement qui échoue, quelle que soit son
+    // erreur, s'est libéré lui-même (ApiLancee.LancerAsync) : LancerAsync lève alors le dépassement. Un lancement qui ne
+    // finit toujours pas garde le verrou : le nettoyage du test échouera encore sur lui, mais après deux délais.
+    private static async Task LibererAsync(Task<ApiLancee> lancement)
+    {
+        ApiLancee lancee;
+        try
+        {
+            lancee = await lancement.WaitAsync(DelaiDeLaLiberation, CancellationToken.None);
+        }
+#pragma warning disable CA1031 // Toute erreur du lancement abandonné : le dépassement reste l'erreur du test.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return;
+        }
+
+        await lancee.DisposeAsync();
+    }
 
     private static string Empreinte(string fichier) => Convert.ToHexString(SHA256.HashData(Octets(fichier)));
 
