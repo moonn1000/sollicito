@@ -112,16 +112,26 @@ public sealed class ApiLancee : IAsyncLifetime
         }
     }
 
-    public ValueTask InitializeAsync()
+    // L'hôte démarre sur un fil à lui, jamais sur un fil du pool (#130). StartServer est synchrone : WebApplicationFactory y
+    // attend la fin du démarrage de l'hôte (host.Start()), alors que ce démarrage a lui-même besoin de fils du pool pour ses
+    // suites asynchrones. Quatre tests qui démarrent ensemble sur un runner à quatre processeurs y bloquaient tous les fils
+    // de départ du pool : famine, alertes « heartbeat » de Kestrel, lancements de plus de 30 s.
+    public async ValueTask InitializeAsync()
     {
-        _usine.UseKestrel();
-        _usine.StartServer();
+        await Task.Factory.StartNew(
+            () =>
+            {
+                _usine.UseKestrel();
+                _usine.StartServer();
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
         Adresse = new Uri(Services.GetRequiredService<AdresseDEcoute>().Origine);
         Client = new HttpClient(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false })
         {
             BaseAddress = Adresse,
         };
-        return ValueTask.CompletedTask;
     }
 
     /// <summary>
