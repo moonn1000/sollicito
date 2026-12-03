@@ -63,11 +63,13 @@ jobs:
         with:
           global-json-file: ${{ inputs.dossier }}/global.json
 
+      # L'archive de pnpm à la version de package.json (packageManager), empreinte vérifiée : ni amorce, ni self-update,
+      # ni cache (#113). L'empreinte, celle de la page de la version de pnpm sur GitHub, change avec la version.
       - name: Installer pnpm, version fixée par package.json
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: ${{ inputs.dossier }}/interface/package.json
-          standalone: true
+        shell: bash
+        env:
+          EMPREINTE: 1de83ad5100acfd2adb5c8bc6f8a428cee9ff4e365deff57c22bfc0cccaa4ddb # pnpm-win32-x64.zip, pnpm 11.22.0
+        run: bash .github/scripts/installer-pnpm.sh interface/package.json pnpm-win32-x64.zip
 
       # Node.js est fourni par pnpm, à la version de package.json (devEngines.runtime). Une commande par étape :
       # pwsh ne rend que le code de sortie de la dernière.
