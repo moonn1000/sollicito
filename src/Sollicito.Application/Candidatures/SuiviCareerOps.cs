@@ -342,10 +342,20 @@ public static class LectureDUnSuiviCareerOps
         return [.. corps.Split('|').Select(cellule => cellule.Trim())];
     }
 
-    // La colonne qu'une cellule de l'en-tête nomme, et son nom tel que le code l'écrit ; rien pour une autre colonne.
+    // La colonne qu'une cellule de l'en-tête nomme, et son nom tel que le code l'écrit ; rien pour une autre colonne. Une
+    // cellule que la normalisation refuse, comme un non-caractère (U+FFFE), valide en UTF-8, ne nomme aucune colonne.
     private static (ColonneDuSuivi Colonne, string Nom)? ColonneNommee(string cellule)
     {
-        var nom = cellule.Normalize(NormalizationForm.FormC);
+        string nom;
+        try
+        {
+            nom = cellule.Normalize(NormalizationForm.FormC);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
         foreach (var (reconnu, colonne) in NomsReconnus)
         {
             if (string.Equals(reconnu, nom, StringComparison.OrdinalIgnoreCase))
