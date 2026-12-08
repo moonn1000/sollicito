@@ -12,7 +12,8 @@ internal static class SurchargesDuNavigateur
 {
     private const string Prefixe = "WEBVIEW2_";
 
-    // Chaque tour retire au moins une entrée d'un bloc fini ; la borne ne sert que si Windows refusait un effacement.
+    // Chaque tour retire une entrée de chaque nom présent : la borne arrête un bloc qui porterait plus de mille fois le
+    // même nom, ou un effacement que Windows refuserait.
     public const int ToursAuPlus = 1_000;
 
     /// <summary>Vrai si la variable est une surcharge de WebView2 : son nom commence par <c>WEBVIEW2_</c>, casse ignorée, comme Windows lit les noms.</summary>
