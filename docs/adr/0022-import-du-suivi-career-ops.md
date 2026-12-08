@@ -82,6 +82,7 @@ Une candidature importée se compare par trois valeurs que la base tient déjà,
 - **En double dans le fichier** : une ligne d'avant du fichier, à importer ou doublon possible, a les trois mêmes valeurs. La ligne est écartée sans accord.
 - **Doublon possible** : une candidature en base, ou une ligne d'avant du fichier à importer ou doublon possible, a la même clé et le même poste normalisé, à un autre jour. La ligne ne s'importe qu'avec l'accord, donné ligne par ligne dans l'aperçu, case décochée d'office, comme une ligne de CSV (ADR-0015). Une ligne d'avant compte qu'elle soit gardée ou non : le sort d'une ligne ne dépend pas de l'accord donné aux autres.
 - La base se compare d'abord, puis le fichier.
+- **Les doublons montrés** : pour chaque ligne, au plus les dix candidatures en base et les dix lignes d'avant les plus proches par le jour d'envoi, dans leur ordre, et le nombre de toutes. Sans cette borne, un fichier d'une seule entreprise et d'un seul poste ferait grossir le compte rendu au carré de ses lignes : 57 Mo à 5 000 lignes, et environ 1,2 Go contre une base déjà remplie du même poste (mesures du 2026-12-08, décision du pilote le même jour).
 
 ### Aperçu, transaction, copie : ceux de l'import CSV
 
