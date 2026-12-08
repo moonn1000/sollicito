@@ -297,3 +297,14 @@ test("la carte « Connecter une IA ? » mène à la section « IA » des réglag
   const navigation = screen.getByRole("navigation", { name: "Navigation principale" });
   expect(within(navigation).getByRole("button", { name: "Réglages" }).getAttribute("aria-current")).toBe("page");
 });
+
+test("l'import du suivi de career-ops s'ouvre du tableau de bord, qui reste l'entrée de la navigation (#64)", async () => {
+  render(<App connecter={async () => clientSimule()} />);
+  await screen.findByRole("heading", { level: 2, name: "Tableau de bord" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Importer depuis career-ops…" }));
+
+  expect(screen.getByRole("heading", { level: 2, name: "Importer votre suivi career-ops" })).toBeDefined();
+  const navigation = screen.getByRole("navigation", { name: "Navigation principale" });
+  expect(within(navigation).getByRole("button", { name: "Tableau de bord" }).getAttribute("aria-current")).toBe("page");
+});

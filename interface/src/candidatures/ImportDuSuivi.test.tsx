@@ -213,3 +213,46 @@ test("le tableau de bord ouvre l'import du suivi", () => {
 
   expect(importerUnSuivi).toHaveBeenCalledOnce();
 });
+
+test("pendant l'examen, l'écran le dit", () => {
+  afficher(clientSimule({ examinerUnSuiviCareerOps: vi.fn(() => new Promise<never>(() => {})) }));
+
+  choisir(fichier());
+
+  expect(screen.getByRole("status").textContent).toBe("Examen du fichier…");
+});
+
+test("un import qui échoue, ou que l'API refuse, le dit : rien n'est importé", async () => {
+  afficher(clientSimule({ importerUnSuiviCareerOps: vi.fn(async () => Promise.reject(new Error("Panne fictive."))) }));
+  choisir(fichier());
+  fireEvent.click(await screen.findByRole("button", { name: "Importer 1 candidature" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "L'import n'a pas pu se faire : rien n'a été importé. Réessayez ; si l'erreur revient, fermez Sollicito, puis relancez-le.",
+  );
+});
+
+test("un fichier refusé à l'import ajoute que rien n'a été importé", async () => {
+  afficher(clientSimule({ importerUnSuiviCareerOps: vi.fn(async () => ({ issue: "refuse" as const, motif: "Le fichier dépasse 4 Mo." })) }));
+  choisir(fichier());
+  fireEvent.click(await screen.findByRole("button", { name: "Importer 1 candidature" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Le fichier dépasse 4 Mo. Rien n'a été importé.");
+});
+
+test("le compte rendu dit ce que Sollicito a fait de chaque ligne, doublon gardé et doublon écarté compris", async () => {
+  const fait = compteRenduDuSuiviFictif({
+    lignes: [
+      ligneDuSuiviFictive({ ligne: 3, sort: "importee", candidature: 31, doublons: [], lignesDuFichier: [4], nombreDeDoublons: 0, nombreDeLignesDuFichier: 1 }),
+      ligneDuSuiviFictive({ ligne: 4, sort: "doublonPossible", doublons: [], lignesDuFichier: [3], nombreDeDoublons: 0, nombreDeLignesDuFichier: 1 }),
+    ],
+    comptes: comptesDuSuiviFictifs({ lignes: 2, aImporter: 0, importees: 1, doublonsPossibles: 1 }),
+  });
+  afficher(clientSimule({ importerUnSuiviCareerOps: vi.fn(async () => ({ issue: "lu" as const, compteRendu: fait })) }));
+  choisir(fichier());
+  fireEvent.click(await screen.findByRole("button", { name: "Importer 1 candidature" }));
+
+  expect(await screen.findByRole("table", { name: "Ce que Sollicito a fait de chaque ligne." })).toBeDefined();
+  expect(screen.getByText("1 candidature importée")).toBeDefined();
+  expect(screen.getByText("1 doublon possible non gardé : écarté")).toBeDefined();
+  expect(within(rangee(3)).getByText("Importée : doublon possible gardé")).toBeDefined();
+  expect(within(rangee(4)).getByText("Écartée : doublon possible non gardé")).toBeDefined();
+});
