@@ -1,6 +1,6 @@
 # ADR-0004 : V1 resserrée, livrée en paliers
 
-- **Statut** : acceptée ; précisée le 2026-11-29 (revue du palier 4, #69) : le modèle local Ollama (#45) passe en V2, et en V1 les fournisseurs d'IA sont Claude et OpenAI, par la clé de l'utilisateur
+- **Statut** : acceptée ; précisée le 2026-11-29 (revue du palier 4, #69) : le modèle local Ollama (#45) passe en V2, et en V1 les fournisseurs d'IA sont Claude et OpenAI, par la clé de l'utilisateur ; « Ce qui attend la V2 » précisé par l'[ADR-0022](0022-import-du-suivi-career-ops.md) : la passerelle depuis career-ops, faite
 - **Date** : 2026-11-18
 - **Remplace en partie** : [ADR-0001](0001-cadrage-architecture-v1.md), D4 (modules livrés), D5 (entités en base), D6 (sources d'offres), D7 (fournisseurs d'IA), D10 (rechargement d'un export et désinstallation), D13 (distribution) et D15 (méthode) ; [ADR-0002](0002-budget-nul.md), pour la V1, ses mentions de l'installeur, d'Inno Setup, du Forem et du guide d'installation ; [ADR-0003](0003-hote-interface-webview2.md), l'installeur de « Runtime et tests » et de « Conséquences », repoussé en V2
 - **Tranche** : [ADR-0003](0003-hote-interface-webview2.md), deux points de sa section « À vérifier » : le mode de publication, et la télémétrie et les mises à jour du runtime
