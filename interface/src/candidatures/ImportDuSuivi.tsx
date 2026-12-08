@@ -212,7 +212,7 @@ export function ImportDuSuivi({
             moment="apercu"
             gardees={etat.gardees}
             garder={etat.etape === "apercu" ? garder : undefined}
-            ouvrirLaCandidature={ouvrirLaCandidature}
+            ouvrirLaCandidature={etat.etape === "apercu" ? ouvrirLaCandidature : undefined}
           />
           {aImporter === 0 && <p>Aucune candidature à importer.</p>}
           <div className="actions">
@@ -268,10 +268,11 @@ function TableauDesLignes({
   gardees?: ReadonlySet<number>;
   /** Garde ou non le doublon possible d'une ligne ; rien pendant l'import. */
   garder?: (ligne: number, garde: boolean) => void;
-  ouvrirLaCandidature: (candidature: number) => void;
+  /** Ouvre la fiche d'une candidature ; rien pendant l'import, où les liens sont inactifs. */
+  ouvrirLaCandidature?: (candidature: number) => void;
 }) {
   return (
-    <table className="candidatures lignes-du-fichier">
+    <table className="candidatures lignes-du-fichier lignes-du-suivi">
       <caption>{moment === "apercu" ? "Ce que Sollicito ferait de chaque ligne." : "Ce que Sollicito a fait de chaque ligne."}</caption>
       <thead>
         <tr>
@@ -286,11 +287,11 @@ function TableauDesLignes({
       <tbody>
         {compteRendu.lignes.map((ligne) => (
           <tr key={ligne.ligne} id={`ligne-du-suivi-${ligne.ligne}`} tabIndex={-1}>
-            <td>{ligne.ligne}</td>
+            <td className="sans-coupure">{ligne.ligne}</td>
             <td>{ligne.entreprise}</td>
             <td>{ligne.poste}</td>
-            <td>{ligne.envoyeeLe === null ? null : jourDEnvoiEnChiffres(ligne.envoyeeLe)}</td>
-            <td>{ligne.statut === null ? null : LIBELLES_DES_STATUTS[ligne.statut]}</td>
+            <td className="sans-coupure">{ligne.envoyeeLe === null ? null : jourDEnvoiEnChiffres(ligne.envoyeeLe)}</td>
+            <td className="sans-coupure">{ligne.statut === null ? null : LIBELLES_DES_STATUTS[ligne.statut]}</td>
             <td>
               <SortDUneLigne ligne={ligne} compteRendu={compteRendu} moment={moment} gardees={gardees} garder={garder} ouvrirLaCandidature={ouvrirLaCandidature} />
             </td>
@@ -314,8 +315,9 @@ function SortDUneLigne({
   moment: MomentDuCompteRendu;
   gardees?: ReadonlySet<number>;
   garder?: (ligne: number, garde: boolean) => void;
-  ouvrirLaCandidature: (candidature: number) => void;
+  ouvrirLaCandidature?: (candidature: number) => void;
 }) {
+  const ouvrir = ouvrirLaCandidature;
   const motifs = decrireLesMotifsDuSuivi(ligne, compteRendu.colonnes);
   const enBase = ligne.doublons ?? [];
   const duFichier = ligne.lignesDuFichier ?? [];
@@ -333,7 +335,7 @@ function SortDUneLigne({
         </ul>
       )}
       {ligne.sort === "dejaEnregistree" && trouvee !== null && (
-        <button type="button" className="lien" onClick={() => ouvrirLaCandidature(trouvee.id)}>
+        <button type="button" className="lien" disabled={ouvrir === undefined} onClick={() => ouvrir?.(trouvee.id)}>
           {lienVersLaCandidature(trouvee)}
         </button>
       )}
@@ -341,7 +343,7 @@ function SortDUneLigne({
         <ul className="doublons-d-une-ligne">
           {enBase.map((doublon) => (
             <li key={`base-${doublon.id}`}>
-              <button type="button" className="lien" onClick={() => ouvrirLaCandidature(doublon.id)}>
+              <button type="button" className="lien" disabled={ouvrir === undefined} onClick={() => ouvrir?.(doublon.id)}>
                 {lienVersLaCandidature(doublon)}
               </button>
             </li>
@@ -369,8 +371,8 @@ function SortDUneLigne({
           Importer quand même
         </label>
       )}
-      {ligne.sort === "importee" && candidature !== null && (
-        <button type="button" className="lien" onClick={() => ouvrirLaCandidature(candidature)}>
+      {ligne.sort === "importee" && candidature !== null && ouvrir !== undefined && (
+        <button type="button" className="lien" onClick={() => ouvrir(candidature)}>
           Voir la candidature importée de la ligne {ligne.ligne}
         </button>
       )}

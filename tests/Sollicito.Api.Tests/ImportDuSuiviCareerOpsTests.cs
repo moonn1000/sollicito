@@ -140,6 +140,43 @@ public sealed class ImportDuSuiviCareerOpsTests
     }
 
     [Fact]
+    public async Task Les_passages_de_plusieurs_candidatures_d_un_meme_import_se_corrigent_chacune_jusqu_a_envoyee()
+    {
+        // Tous les passages d'un import s'enregistrent ensemble : chaque candidature doit pourtant les garder dans leur
+        // ordre, sur lequel compte la correction du dernier changement.
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        var suivi = Encoding.UTF8.GetBytes(string.Join('\n',
+            "| Date | Company | Role | Status |",
+            "|---|---|---|---|",
+            "| 2026-11-01 | Alpha Fictif | Comptable | Hired |",
+            "| 2026-11-02 | Beta Fictif | Comptable | Offer |",
+            "| 2026-11-03 | Gamma Fictif | Comptable | Rejected |",
+            "| 2026-11-04 | Delta Fictif | Comptable | Hired |",
+            "| 2026-11-05 | Alpha Fictif | Brasseur | Interview |",
+            "| 2026-11-06 | Epsilon Fictif | Comptable | Hired |",
+            ""));
+
+        var compteRendu = await ImporterAvecSuccesAsync(api, suivi);
+
+        foreach (var (numero, statuts) in new (int, string[])[]
+        {
+            (8, ["Proposition", "Entretien", "Envoyee"]),
+            (7, ["Envoyee"]),
+            (6, ["Proposition", "Entretien", "Envoyee"]),
+            (5, ["Envoyee"]),
+            (4, ["Entretien", "Envoyee"]),
+            (3, ["Proposition", "Entretien", "Envoyee"]),
+        })
+        {
+            var id = Ligne(compteRendu, numero)["candidature"]!.GetValue<int>();
+            foreach (var statut in statuts)
+            {
+                Assert.Equal(statut, (await api.CorrigerAvecSuccesAsync(id))["statut"]!.GetValue<string>());
+            }
+        }
+    }
+
+    [Fact]
     public async Task Un_fichier_hors_du_format_est_refuse_en_entier_sans_rien_importer()
     {
         var (api, _) = await LancerAsync();

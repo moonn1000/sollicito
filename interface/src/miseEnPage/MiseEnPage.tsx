@@ -30,9 +30,9 @@ const ENTREES: readonly { ecran: Entree; libelle: string }[] = [
 ];
 
 // L'entrée de la navigation où l'on se trouve : « Coller une offre » et « Importer des offres » s'ouvrent depuis la liste
-// des offres.
+// des offres, l'import du suivi de career-ops depuis le tableau de bord.
 function entreeDe(ecran: Ecran): string {
-  return ecran.nom === "saisieDUneOffre" || ecran.nom === "importDOffres" ? "offres" : ecran.nom;
+  return ecran.nom === "saisieDUneOffre" || ecran.nom === "importDOffres" ? "offres" : ecran.nom === "importDuSuivi" ? "tableau" : ecran.nom;
 }
 
 /**
