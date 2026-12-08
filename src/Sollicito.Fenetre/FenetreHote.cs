@@ -37,6 +37,11 @@ internal sealed class FenetreHote : Form
     // Le script que l'hôte pose à la création de chaque document, cadres compris (#119) : il retire les constructeurs
     // d'une connexion WebRTC. La politique de sécurité du contenu ne s'applique pas à un script de l'hôte.
     private const string ScriptSansWebRtc = "delete globalThis.RTCPeerConnection; delete globalThis.webkitRTCPeerConnection;";
+    // Les arguments que la fenêtre donne toujours au navigateur, en tête de ceux de la version de test (#155) : le
+    // prérendu d'un lien (<link rel="prerender">) passe par le préchargement sans état, que ni la politique de sécurité du
+    // contenu ni le filtre des requêtes ne voient ; NoStatePrefetchHoldback le coupe. Chromium ne garde que le dernier
+    // --enable-features d'une ligne : la version de test n'en pose aucun.
+    private const string ArgumentsDeLaFenetre = "--enable-features=NoStatePrefetchHoldback";
     // Les demandes de brouillon reçues pendant un autre, servies dans l'ordre ; au-delà, une demande est ignorée. Un
     // brouillon relu (#47) prend place dans la même file que celui de #14.
     private const int BrouillonsEnAttenteAuPlus = 4;
@@ -98,7 +103,7 @@ internal sealed class FenetreHote : Form
         SurchargesDuNavigateur.Effacer();
         var options = new CoreWebView2EnvironmentOptions
         {
-            AdditionalBrowserArguments = _lancement.ArgumentsDuNavigateur ?? "",
+            AdditionalBrowserArguments = $"{ArgumentsDeLaFenetre} {_lancement.ArgumentsDuNavigateur}".TrimEnd(),
             AllowSingleSignOnUsingOSPrimaryAccount = false,
         };
         // Profil dans le dossier de données (ADR-0001, D10) : par défaut, WebView2 l'écrirait à côté de l'exe.
@@ -145,9 +150,10 @@ internal sealed class FenetreHote : Form
         };
         navigateur.WebMessageReceived += SurMessage;
 
-        // Toute requête vers une autre origine reçoit une réponse de la fenêtre elle-même, sans partir sur le réseau :
-        // elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003, « À vérifier »), et la
-        // politique de sécurité du contenu.
+        // Toute requête de la page vers une autre origine que le filtre voit reçoit une réponse de la fenêtre elle-même,
+        // sans partir sur le réseau : elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003,
+        // « À vérifier »), et la politique de sécurité du contenu. Le filtre ne voit ni le prérendu d'un lien, coupé par
+        // ArgumentsDeLaFenetre (#155), ni la connexion d'un lien de préconnexion, ni WebRTC, retiré de la page (#119).
         navigateur.AddWebResourceRequestedFilter(
             "*",
             CoreWebView2WebResourceContext.All,
