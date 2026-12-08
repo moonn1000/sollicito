@@ -13,7 +13,7 @@ internal static class SurchargesDuNavigateur
     private const string Prefixe = "WEBVIEW2_";
 
     // Chaque tour retire au moins une entrée d'un bloc fini ; la borne ne sert que si Windows refusait un effacement.
-    private const int ToursAuPlus = 1_000;
+    public const int ToursAuPlus = 1_000;
 
     /// <summary>Vrai si la variable est une surcharge de WebView2 : son nom commence par <c>WEBVIEW2_</c>, casse ignorée, comme Windows lit les noms.</summary>
     public static bool EstUneSurcharge(string nom) => nom.StartsWith(Prefixe, StringComparison.OrdinalIgnoreCase);
@@ -21,12 +21,12 @@ internal static class SurchargesDuNavigateur
     /// <summary>
     /// Efface du processus toute variable <c>WEBVIEW2_*</c> ; les autres restent. Le programme qui lance l'exe écrit son
     /// bloc d'environnement comme il veut, le même nom plusieurs fois compris, et Windows n'en retire qu'une entrée par
-    /// effacement : le bloc se relit jusqu'à n'en plus porter aucune. Au-delà de la borne, l'exception arrête l'ouverture
-    /// de la fenêtre plutôt que de créer le navigateur avec une surcharge.
+    /// effacement : le bloc se relit jusqu'à n'en plus porter aucune. S'il en porte encore une après le dernier tour,
+    /// l'exception arrête l'ouverture de la fenêtre plutôt que de créer le navigateur avec une surcharge.
     /// </summary>
     public static void Effacer()
     {
-        for (var tour = 0; tour < ToursAuPlus; tour++)
+        for (var tour = 0; ; tour++)
         {
             var surcharges = Environment.GetEnvironmentVariables().Keys.OfType<string>().Where(EstUneSurcharge).ToList();
             if (surcharges.Count == 0)
@@ -34,12 +34,15 @@ internal static class SurchargesDuNavigateur
                 return;
             }
 
+            if (tour == ToursAuPlus)
+            {
+                throw new InvalidOperationException("Des variables WEBVIEW2_* restent dans le processus.");
+            }
+
             foreach (var nom in surcharges)
             {
                 Environment.SetEnvironmentVariable(nom, null);
             }
         }
-
-        throw new InvalidOperationException("Des variables WEBVIEW2_* restent dans le processus.");
     }
 }

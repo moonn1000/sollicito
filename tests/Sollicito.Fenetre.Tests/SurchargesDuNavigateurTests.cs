@@ -80,6 +80,49 @@ public sealed class SurchargesDuNavigateurTests
         }
     }
 
+    [Fact]
+    public void Un_nom_present_autant_de_fois_que_la_borne_compte_de_tours_s_efface_sans_arreter_l_ouverture()
+    {
+        // Chaque tour retire une entrée du nom : le dernier tour permis retire la dernière, et rien ne reste à refuser.
+        var nom = "WEBVIEW2_SOLLICITO_BORNE_" + Guid.NewGuid().ToString("N");
+        var origine = BlocDEnvironnement.Lire();
+        try
+        {
+            BlocDEnvironnement.Poser([.. origine, .. Entrees(nom, SurchargesDuNavigateur.ToursAuPlus)]);
+
+            SurchargesDuNavigateur.Effacer();
+
+            Assert.DoesNotContain(BlocDEnvironnement.Lire(), entree => entree.StartsWith(nom + "=", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            BlocDEnvironnement.Poser(origine);
+        }
+    }
+
+    [Fact]
+    public void Un_nom_qui_reste_apres_le_dernier_tour_arrete_l_ouverture()
+    {
+        // Une entrée de plus que de tours : il en reste une, et l'exception arrête l'ouverture de la fenêtre plutôt que
+        // de créer le navigateur avec une surcharge.
+        var nom = "WEBVIEW2_SOLLICITO_BORNE_" + Guid.NewGuid().ToString("N");
+        var origine = BlocDEnvironnement.Lire();
+        try
+        {
+            BlocDEnvironnement.Poser([.. origine, .. Entrees(nom, SurchargesDuNavigateur.ToursAuPlus + 1)]);
+
+            Assert.Throws<InvalidOperationException>(SurchargesDuNavigateur.Effacer);
+
+            Assert.Single(BlocDEnvironnement.Lire(), entree => entree.StartsWith(nom + "=", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            BlocDEnvironnement.Poser(origine);
+        }
+    }
+
+    private static IEnumerable<string> Entrees(string nom, int nombre) => Enumerable.Range(1, nombre).Select(numero => $"{nom}={numero}");
+
     /// <summary>Le bloc d'environnement du processus, lu et posé tel quel par Windows, entrées cachées et doublons compris.</summary>
     private static class BlocDEnvironnement
     {
