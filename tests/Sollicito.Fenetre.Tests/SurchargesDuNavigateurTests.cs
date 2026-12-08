@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Sollicito.Fenetre.Tests;
 
 /// <summary>
@@ -51,5 +53,74 @@ public sealed class SurchargesDuNavigateurTests
                 Environment.SetEnvironmentVariable(nom, null);
             }
         }
+    }
+
+    [Fact]
+    public void Un_nom_present_plusieurs_fois_dans_le_bloc_d_environnement_s_efface_en_entier()
+    {
+        // Le programme qui lance l'exe écrit son bloc d'environnement comme il veut, le même nom plusieurs fois compris, et
+        // Windows n'en retire qu'une entrée par effacement (sonde du 08/12). Le test pose un tel bloc, le bloc d'origine
+        // plus trois entrées du même nom, dont une dans une autre casse, puis remet le bloc d'origine.
+        var nom = "WEBVIEW2_SOLLICITO_DOUBLON_" + Guid.NewGuid().ToString("N");
+        var origine = BlocDEnvironnement.Lire();
+        try
+        {
+            BlocDEnvironnement.Poser([.. origine, nom + "=premiere", nom + "=seconde", nom.ToLowerInvariant() + "=casse"]);
+            Assert.Equal("premiere", Environment.GetEnvironmentVariable(nom));
+
+            SurchargesDuNavigateur.Effacer();
+
+            Assert.Null(Environment.GetEnvironmentVariable(nom));
+            Assert.DoesNotContain(BlocDEnvironnement.Lire(), entree => entree.StartsWith(nom + "=", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            BlocDEnvironnement.Poser(origine);
+        }
+    }
+
+    /// <summary>Le bloc d'environnement du processus, lu et posé tel quel par Windows, entrées cachées et doublons compris.</summary>
+    private static class BlocDEnvironnement
+    {
+        public static List<string> Lire()
+        {
+            var bloc = GetEnvironmentStringsW();
+            Assert.NotEqual(IntPtr.Zero, bloc);
+            try
+            {
+                var entrees = new List<string>();
+                for (var position = bloc; ;)
+                {
+                    var entree = Marshal.PtrToStringUni(position)!;
+                    if (entree.Length == 0)
+                    {
+                        return entrees;
+                    }
+
+                    entrees.Add(entree);
+                    position += (entree.Length + 1) * sizeof(char);
+                }
+            }
+            finally
+            {
+                FreeEnvironmentStringsW(bloc);
+            }
+        }
+
+        public static void Poser(IEnumerable<string> entrees)
+        {
+            Assert.True(SetEnvironmentStringsW(string.Join('\0', entrees) + "\0\0"), $"SetEnvironmentStringsW : erreur {Marshal.GetLastPInvokeError()}");
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr GetEnvironmentStringsW();
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool FreeEnvironmentStringsW(IntPtr bloc);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetEnvironmentStringsW(string bloc);
     }
 }
