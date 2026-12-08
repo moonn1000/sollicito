@@ -7,6 +7,7 @@ namespace Sollicito.Fenetre.Tests;
 /// variables restent. La vraie fenêtre lancée avec deux d'entre elles se teste par Playwright
 /// (<c>interface/tests-fenetre/surcharges.test.ts</c>).
 /// </summary>
+[Collection(nameof(EnvironnementDuProcessus))]
 public sealed class SurchargesDuNavigateurTests
 {
     [Theory]
@@ -123,4 +124,13 @@ public sealed class SurchargesDuNavigateurTests
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetEnvironmentStringsW(string bloc);
     }
+}
+
+/// <summary>
+/// Les tests qui changent l'environnement du processus, bloc entier compris, tournent seuls : un test d'une autre classe,
+/// lancé en parallèle, perdrait une variable posée pendant qu'un bloc est remplacé puis remis.
+/// </summary>
+[CollectionDefinition(nameof(EnvironnementDuProcessus), DisableParallelization = true)]
+public sealed class EnvironnementDuProcessus
+{
 }
