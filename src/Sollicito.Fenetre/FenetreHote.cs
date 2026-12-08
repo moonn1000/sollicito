@@ -90,6 +90,9 @@ internal sealed class FenetreHote : Form
 
     private async Task OuvrirAsync()
     {
+        // Une variable WEBVIEW2_* du processus ajouterait des arguments au navigateur, débogage distant compris, ou
+        // remplacerait son runtime ou son profil : elles s'effacent avant de créer l'environnement (#121).
+        SurchargesDuNavigateur.Effacer();
         var options = new CoreWebView2EnvironmentOptions
         {
             AdditionalBrowserArguments = _lancement.ArgumentsDuNavigateur ?? "",
