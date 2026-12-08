@@ -59,7 +59,7 @@ public sealed class ExportDesDonneesTests : IAsyncLifetime
         using var export = JsonDocument.Parse(octets);
         var racine = export.RootElement;
         Assert.Equal("sollicito-export", racine.GetProperty("format").GetString());
-        Assert.Equal(1, racine.GetProperty("version").GetInt32());
+        Assert.Equal(2, racine.GetProperty("version").GetInt32());
         Assert.Equal("2026-11-27T13:00:00Z", racine.GetProperty("exporteLe").GetString());
         Assert.Equal(
             ["format", "version", "exporteLe", "entreprises", "contacts", "offres", "candidatures", "relances", "evenements"],
@@ -170,7 +170,7 @@ public sealed class ExportDesDonneesTests : IAsyncLifetime
         Assert.Equal(
             ["export.csv", "entreprises.csv", "contacts.csv", "offres.csv", "candidatures.csv", "relances.csv", "evenements.csv"],
             fichiers.Keys);
-        Assert.Equal([["format", "version", "exporteLe"], ["sollicito-export-csv", "1", "2026-11-27T13:00:00Z"]], fichiers["export.csv"]);
+        Assert.Equal([["format", "version", "exporteLe"], ["sollicito-export-csv", "2", "2026-11-27T13:00:00Z"]], fichiers["export.csv"]);
 
         // Des cellules écrites en dur : chaque début de formule de la base de référence reçoit une apostrophe, et le reste
         // de la valeur ne change pas ; une cellule sur deux lignes reste une seule cellule.

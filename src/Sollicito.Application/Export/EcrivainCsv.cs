@@ -28,6 +28,11 @@ public static class EcrivainCsv
     // tabulation, le retour chariot et le saut de ligne (page « CSV Injection », lue le 2026-11-27).
     private static readonly SearchValues<char> DebutsDUneFormule = SearchValues.Create("=+-@\t\r\n＝＋－＠");
 
+    // Les coupures (#127, ADR-0021) : un tableur réglé sur un autre séparateur, ou qui coupe aussi à la tabulation, fait une
+    // nouvelle cellule de ce qui les suit, au milieu d'une cellule écrite, guillemets ou pas. Une formule qui suit l'une
+    // d'elles reçoit aussi une apostrophe.
+    private static readonly SearchValues<char> Coupures = SearchValues.Create(",;\t\r\n");
+
     // Ce qui oblige à entourer une cellule de guillemets : le séparateur, un guillemet, une fin de ligne.
     private static readonly SearchValues<char> AEntourer = SearchValues.Create(";\"\r\n");
 
@@ -35,9 +40,10 @@ public static class EcrivainCsv
     private static readonly UTF8Encoding Utf8AvecBom = new(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
 
     /// <summary>
-    /// Une cellule, telle qu'elle s'écrit dans le fichier : vide pour une valeur absente ; précédée d'une apostrophe si elle
-    /// commence comme une formule ; puis entre guillemets, chaque guillemet doublé, si elle porte le séparateur, un
-    /// guillemet ou une fin de ligne. Le reste de la valeur ne change pas.
+    /// Une cellule, telle qu'elle s'écrit dans le fichier : vide pour une valeur absente ; une apostrophe devant chaque
+    /// début d'une formule qui ouvre la valeur ou suit une coupure (virgule, point-virgule, tabulation, retour chariot, saut
+    /// de ligne) ; puis entre guillemets, chaque guillemet doublé, si elle porte le séparateur, un guillemet ou une fin de
+    /// ligne. Le reste de la valeur ne change pas.
     /// </summary>
     public static string Cellule(string? valeur)
     {
@@ -46,10 +52,36 @@ public static class EcrivainCsv
             return "";
         }
 
-        var neutralisee = DebutsDUneFormule.Contains(valeur[0]) ? "'" + valeur : valeur;
+        var neutralisee = Neutraliser(valeur);
         return neutralisee.AsSpan().ContainsAny(AEntourer)
             ? "\"" + neutralisee.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
             : neutralisee;
+    }
+
+    // Une apostrophe devant le début d'une formule qui ouvre la valeur, et devant celui qui suit une coupure de la valeur
+    // d'origine. Au milieu de la valeur, une coupure qui est aussi un début (tabulation, fin de ligne) n'en reçoit pas :
+    // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une note sur plusieurs lignes garde ainsi les
+    // siennes telles quelles.
+    private static string Neutraliser(string valeur)
+    {
+        if (!DebutsDUneFormule.Contains(valeur[0]) && !valeur.AsSpan(0, valeur.Length - 1).ContainsAny(Coupures))
+        {
+            return valeur;
+        }
+
+        var neutralisee = new StringBuilder(valeur.Length + 2);
+        for (var rang = 0; rang < valeur.Length; rang++)
+        {
+            if (DebutsDUneFormule.Contains(valeur[rang])
+                && (rang == 0 || (Coupures.Contains(valeur[rang - 1]) && !Coupures.Contains(valeur[rang]))))
+            {
+                neutralisee.Append('\'');
+            }
+
+            neutralisee.Append(valeur[rang]);
+        }
+
+        return neutralisee.ToString();
     }
 
     /// <summary>
