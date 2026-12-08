@@ -5,18 +5,25 @@ using Sollicito.Api.Tests.Outils;
 namespace Sollicito.Api.Tests;
 
 /// <summary>
-/// Les routes des candidatures passent par les protections de #10 (ADR-0001, D9 ; ADR-0003) : <c>Host</c> (400),
+/// Les routes des candidatures, l'aperçu et l'import du suivi de career-ops (#64) compris, passent par les protections de
+/// #10 (ADR-0001, D9 ; ADR-0003) : <c>Host</c> (400),
 /// jeton (401), <c>Origin</c> (403), et figurent dans la documentation OpenAPI. Une requête refusée n'enregistre rien.
 /// </summary>
 public sealed class ProtectionsDesCandidaturesTests
 {
     private const string Corps = """{"entreprise":"Lumière Verte SA","poste":"Comptable","envoyeeLe":"2026-11-02T10:00"}""";
 
+    // L'import du suivi de career-ops (#64) : un tableau d'une ligne Applied, chez Lumière Verte SA, en base64.
+    private const string CorpsDuSuivi =
+        """{"contenu":"fCBEYXRlIHwgQ29tcGFueSB8IFJvbGUgfCBTdGF0dXMgfAp8LS0tfC0tLXwtLS18LS0tfAp8IDIwMjYtMTEtMDIgfCBMdW1pw6hyZSBWZXJ0ZSBTQSB8IENvbXB0YWJsZSB8IEFwcGxpZWQgfAo="}""";
+
     public static TheoryData<string, string> Routes => new()
     {
         { "GET", "/api/candidatures" },
         { "POST", "/api/candidatures" },
         { "GET", "/api/entreprises" },
+        { "POST", "/api/candidatures/import/apercu" },
+        { "POST", "/api/candidatures/import" },
     };
 
     [Theory]
@@ -25,7 +32,7 @@ public sealed class ProtectionsDesCandidaturesTests
     {
         await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
 
-        using var reponse = await api.EnvoyerAsync(new HttpMethod(methode), chemin, jeton: false, requete => Preparer(api, methode, requete));
+        using var reponse = await api.EnvoyerAsync(new HttpMethod(methode), chemin, jeton: false, requete => Preparer(api, methode, chemin, requete));
 
         Assert.Equal(HttpStatusCode.Unauthorized, reponse.StatusCode);
         Assert.Empty(await api.ListerAsync());
@@ -39,7 +46,7 @@ public sealed class ProtectionsDesCandidaturesTests
 
         using var reponse = await api.EnvoyerAsync(new HttpMethod(methode), chemin, jeton: true, requete =>
         {
-            Preparer(api, methode, requete);
+            Preparer(api, methode, chemin, requete);
             requete.Headers.Host = "localhost:" + api.Port;
         });
 
@@ -55,7 +62,7 @@ public sealed class ProtectionsDesCandidaturesTests
 
         using var reponse = await api.EnvoyerAsync(new HttpMethod(methode), chemin, jeton: true, requete =>
         {
-            Preparer(api, methode, requete);
+            Preparer(api, methode, chemin, requete);
             requete.Headers.Remove("Origin");
             requete.Headers.Add("Origin", "http://exemple.invalid");
         });
@@ -113,15 +120,26 @@ public sealed class ProtectionsDesCandidaturesTests
         Assert.NotNull(enregistrer["responses"]!["201"]);
         Assert.NotNull(enregistrer["responses"]!["400"]);
         Assert.Equal("ListerLesEntreprises", chemins["/api/entreprises"]!["get"]!["operationId"]!.GetValue<string>());
+        foreach (var (chemin, operation, codes) in new (string, string, string[])[]
+        {
+            ("/api/candidatures/import/apercu", "ExaminerUnSuiviCareerOps", ["200", "400", "413"]),
+            ("/api/candidatures/import", "ImporterUnSuiviCareerOps", ["200", "400", "409", "413"]),
+        })
+        {
+            var route = chemins[chemin]!["post"]!.AsObject();
+            Assert.Equal(operation, route["operationId"]!.GetValue<string>());
+            Assert.All(codes, code => Assert.NotNull(route["responses"]![code]));
+        }
     }
 
-    // Le corps et l'origine de l'interface pour un enregistrement ; rien pour une lecture.
-    private static void Preparer(ApiLancee api, string methode, HttpRequestMessage requete)
+    // Le corps et l'origine de l'interface pour une écriture, le corps de l'import pour ses routes ; rien pour une lecture.
+    private static void Preparer(ApiLancee api, string methode, string chemin, HttpRequestMessage requete)
     {
         if (methode == "POST")
         {
             requete.Headers.Add("Origin", api.Origine);
-            requete.Content = new StringContent(Corps, System.Text.Encoding.UTF8, "application/json");
+            var corps = chemin.StartsWith("/api/candidatures/import", StringComparison.Ordinal) ? CorpsDuSuivi : Corps;
+            requete.Content = new StringContent(corps, System.Text.Encoding.UTF8, "application/json");
         }
     }
 }

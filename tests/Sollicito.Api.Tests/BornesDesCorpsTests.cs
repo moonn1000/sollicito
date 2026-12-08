@@ -9,7 +9,8 @@ namespace Sollicito.Api.Tests;
 
 /// <summary>
 /// La borne du corps d'une requête (#98, point 3) : 256 Kio faute d'une borne propre à la route. Les routes qui lisent un
-/// long texte gardent la leur : 1 Mio pour un collage et une extraction, 3 Mio pour l'aperçu et l'import d'un fichier CSV ;
+/// long texte gardent la leur : 1 Mio pour un collage et une extraction, 3 Mio pour l'aperçu et l'import d'un fichier CSV,
+/// 6 Mio pour ceux du suivi de career-ops ;
 /// la correction d'une offre prend celle de sa saisie, 1 Mio. Aucune saisie de l'interface n'atteint la borne par défaut :
 /// ses champs s'arrêtent à 10 000 caractères.
 /// </summary>
@@ -93,6 +94,22 @@ public sealed class BornesDesCorpsTests
         using var reponse = await api.EcrireAsync(HttpMethod.Post, route, Etendu(corps, 3 * 1024 * 1024));
 
         Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/candidatures/import/apercu")]
+    [InlineData("/api/candidatures/import")]
+    public async Task L_apercu_et_l_import_d_un_suivi_career_ops_ont_une_borne_de_6_Mio(string route)
+    {
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        var suivi = System.Text.Encoding.UTF8.GetBytes("| Date | Company | Role | Status |\n|---|---|---|---|\n| 2026-11-02 | Lumière Verte SA | Comptable | Applied |\n");
+        var corps = Corps(suivi, route == "/api/candidatures/import" ? [] : null);
+
+        using var admis = await api.EcrireAsync(HttpMethod.Post, route, Etendu(corps, 6 * 1024 * 1024));
+        using var tropGros = await api.EcrireAsync(HttpMethod.Post, route, Etendu(corps, (6 * 1024 * 1024) + 1));
+
+        Assert.Equal(HttpStatusCode.OK, admis.StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tropGros.StatusCode);
     }
 
     [Theory]

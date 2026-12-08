@@ -1,8 +1,17 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Sollicito.Api.Tests.Outils;
 using Sollicito.Application.Candidatures;
+using Sollicito.Application.Contacts;
+using Sollicito.Application.Relances;
+using Sollicito.Application.Sauvegardes;
+using Sollicito.Domain.Candidatures;
+using Sollicito.Domain.Contacts;
+using Sollicito.Domain.Entreprises;
+using Sollicito.Infrastructure.Persistance;
 using static Sollicito.Api.Tests.Outils.AppelsDeLImport;
 
 namespace Sollicito.Api.Tests;
@@ -79,7 +88,7 @@ public sealed class ImportDuSuiviCareerOpsTests
     [Fact]
     public async Task L_import_enregistre_les_lignes_admises_et_le_doublon_garde_aux_statuts_rejoues_sans_relance()
     {
-        var (api, _) = await LancerAsync();
+        var (api, enregistree) = await LancerAsync();
         await using var __ = api;
 
         var compteRendu = await ImporterAvecSuccesAsync(api, Suivi, 11);
@@ -87,6 +96,10 @@ public sealed class ImportDuSuiviCareerOpsTests
         Assert.Equal("importee", Sorts(compteRendu)[7]);
         Assert.Equal("importee", Sorts(compteRendu)[11]);
         Assert.Equal("doublonPossible", Sorts(compteRendu)[6]);
+
+        // Le doublon possible gardé garde ses doublons : la ligne 7 du fichier, aucune candidature en base.
+        Assert.Equal([7], Ligne(compteRendu, 11)["lignesDuFichier"]!.AsArray().Select(numero => numero!.GetValue<int>()));
+        Assert.Empty(Ligne(compteRendu, 11)["doublons"]!.AsArray());
         Assert.Equal(3, compteRendu["comptes"]!["importees"]!.GetValue<int>());
         Assert.Equal(4, (await api.ListerAsync()).Count);
 
@@ -107,6 +120,8 @@ public sealed class ImportDuSuiviCareerOpsTests
         Assert.Equal("dejaEnregistree", Sorts(reimport)[7]);
         Assert.Equal("dejaEnregistree", Sorts(reimport)[11]);
         Assert.Equal("importee", Sorts(reimport)[6]);
+        Assert.Equal(enregistree, Ligne(reimport, 6)["doublons"]![0]!["id"]!.GetValue<int>());
+        Assert.Empty(Ligne(reimport, 6)["lignesDuFichier"]!.AsArray());
     }
 
     [Fact]
@@ -167,6 +182,129 @@ public sealed class ImportDuSuiviCareerOpsTests
         Assert.Single(await api.ListerAsync());
     }
 
+    private static readonly string Petit = Convert.ToBase64String(Encoding.UTF8.GetBytes("| Date | Company | Role | Status |\n|---|---|---|---|\n| 2026-11-01 | Lumière Verte SA | Comptable | Applied |\n"));
+
+    public static TheoryData<string, string> CorpsEtrangers => new()
+    {
+        { RouteDeLApercu, $$"""{"contenu":"{{Petit}}","nom":"applications.md"}""" },
+        { RouteDeLApercu, $$"""{"contenu":"{{Petit}}","garder":[3]}""" },
+        { RouteDeLImport, $$"""{"contenu":"{{Petit}}","chemin":"C:\\applications.md"}""" },
+        { RouteDeLImport, $$"""{"contenu":"{{Petit}}","contenu":"{{Petit}}"}""" },
+        { RouteDeLImport, $$"""{"contenu":"{{Petit}}","Contenu":"{{Petit}}"}""" },
+        { RouteDeLImport, """{"contenu":42}""" },
+        { RouteDeLImport, """{"contenu":"pas du base64 !"}""" },
+        { RouteDeLImport, $$"""{"contenu":"{{Petit}}","garder":"3"}""" },
+        { RouteDeLImport, $$"""{"contenu":"{{Petit}}","garder":["3"]}""" },
+    };
+
+    [Theory]
+    [MemberData(nameof(CorpsEtrangers))]
+    public async Task Un_corps_etranger_est_illisible_et_n_importe_rien(string route, string corps)
+    {
+        var (api, _) = await LancerAsync();
+        await using var __ = api;
+
+        using var reponse = await api.EcrireAsync(HttpMethod.Post, route, corps);
+
+        Assert.Equal(HttpStatusCode.BadRequest, reponse.StatusCode);
+        Assert.Single(await api.ListerAsync());
+    }
+
+    [Fact]
+    public async Task L_import_seul_est_precede_d_une_copie_de_la_base_et_sans_elle_rien_n_est_ecrit()
+    {
+        var (api, _) = await LancerAsync();
+        await using var __ = api;
+        await api.AttendreLaPremiereVerificationAsync();
+        var parDefaut = api.Services.GetRequiredService<DossierDeLaBase>().DossierDesSauvegardes;
+
+        // L'aperçu, un fichier refusé et un accord mal formé ne font aucune copie.
+        await ExaminerAvecSuccesAsync(api, Suivi);
+        Assert.Equal(HttpStatusCode.BadRequest, await StatutAsync(api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(Encoding.UTF8.GetBytes("Aucun tableau.\n")))));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatutAsync(api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(Suivi, [2]))));
+        Assert.DoesNotContain(api.Sauvegardes().Etat.Copies, gardee => gardee.Sorte == SorteDeCopie.AvantRestauration);
+
+        // Le dossier des sauvegardes par défaut remplacé par un fichier : la copie ne peut pas s'y écrire, rien n'est importé.
+        await AppelsDesSauvegardes.DeplacerOuRetirerAsync(parDefaut, parDefaut + "-de-cote");
+        await File.WriteAllBytesAsync(parDefaut, [], TestContext.Current.CancellationToken);
+        using (var reponse = await api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(Suivi)))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, reponse.StatusCode);
+            Assert.Equal("L'import n'est pas fait : la copie de la base, avant lui, n'a pas pu se faire.", (await AppelsDesCandidatures.LireAsync(reponse))["title"]!.GetValue<string>());
+        }
+
+        Assert.Single(await api.ListerAsync());
+        Assert.Equal(["Lumière Verte SA"], await api.EntreprisesEnBaseAsync());
+
+        // Le dossier revenu, l'import se fait, précédé de sa copie : elle porte la base d'avant lui.
+        await AppelsDesSauvegardes.DeplacerOuRetirerAsync(parDefaut, null);
+        await AppelsDesSauvegardes.DeplacerOuRetirerAsync(parDefaut + "-de-cote", parDefaut);
+        await ImporterAvecSuccesAsync(api, Suivi);
+        var copie = Assert.Single(api.Sauvegardes().Etat.Copies, gardee => gardee.Sorte == SorteDeCopie.AvantRestauration);
+        Assert.Equal(["Comptable"], AppelsDesSauvegardes.PostesDe(Path.Combine(parDefaut, copie.Nom)));
+        Assert.Equal(3, (await api.ListerAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Si_la_base_a_change_depuis_l_apercu_l_import_fait_foi()
+    {
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        var suivi = Encoding.UTF8.GetBytes("| Date | Company | Role | Status |\n|---|---|---|---|\n| 2026-11-10 | Lumière Verte SA | Comptable | Applied |\n| 2026-11-12 | Lumière Verte SA | Chauffeur | Applied |\n");
+        Assert.Equal(["aImporter", "aImporter"], Sorts(await ExaminerAvecSuccesAsync(api, suivi)).Values);
+
+        // Entre l'aperçu et l'import, la ligne 3 est saisie à la main, et une autre candidature fait de la ligne 4 un
+        // doublon possible : sans accord, elle est écartée.
+        await api.EnregistrerAvecSuccesAsync("Lumière Verte SA", "Comptable", "2026-11-10T10:00");
+        await api.EnregistrerAvecSuccesAsync("Lumière Verte SA", "Chauffeur", "2026-11-05T10:00");
+        var compteRendu = await ImporterAvecSuccesAsync(api, suivi);
+
+        Assert.Equal("dejaEnregistree", Sorts(compteRendu)[3]);
+        Assert.Equal("doublonPossible", Sorts(compteRendu)[4]);
+        Assert.Equal(2, (await api.ListerAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Deux_imports_simultanes_du_meme_fichier_n_importent_chaque_ligne_qu_une_fois()
+    {
+        var (api, _) = await LancerAsync();
+        await using var __ = api;
+
+        var reponses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(Suivi, [6, 11]))));
+
+        Assert.All(reponses, reponse => Assert.Equal(HttpStatusCode.OK, reponse.StatusCode));
+        foreach (var reponse in reponses)
+        {
+            reponse.Dispose();
+        }
+
+        // La candidature enregistrée, puis les lignes 6, 7, 11 et 13 : une seule fois chacune.
+        Assert.Equal(5, (await api.ListerAsync()).Count);
+        Assert.Equal(["Brasserie Lune Rousse", "GARAGE DU PONT FICTIF", "Lumière Verte SA"], await api.EntreprisesEnBaseAsync());
+    }
+
+    [Fact]
+    public async Task Une_panne_au_milieu_de_l_import_ne_laisse_ni_candidature_ni_entreprise()
+    {
+        await using var api = await ApiLancee.LancerAsync(builder =>
+        {
+            new HorlogeDeTest().Utiliser(builder);
+            builder.ConfigureTestServices(DepotQuiTombeAvantDeValider.Remplacer);
+        });
+        await api.EnregistrerAvecSuccesAsync("Lumière Verte SA", "Comptable", "2026-11-10T10:00");
+
+        using var reponse = await api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(Suivi, [6]));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, reponse.StatusCode);
+        Assert.Single(await api.ListerAsync());
+        Assert.Equal(["Lumière Verte SA"], await api.EntreprisesEnBaseAsync());
+    }
+
+    private static async Task<HttpStatusCode> StatutAsync(Task<HttpResponseMessage> envoi)
+    {
+        using var reponse = await envoi;
+        return reponse.StatusCode;
+    }
+
     private static async Task<JsonObject> ExaminerAvecSuccesAsync(ApiLancee api, byte[] contenu)
     {
         using var reponse = await api.EcrireAsync(HttpMethod.Post, RouteDeLApercu, Corps(contenu));
@@ -179,5 +317,76 @@ public sealed class ImportDuSuiviCareerOpsTests
         using var reponse = await api.EcrireAsync(HttpMethod.Post, RouteDeLImport, Corps(contenu, garder));
         Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
         return (await AppelsDesCandidatures.LireAsync(reponse)).AsObject();
+    }
+
+    /// <summary>
+    /// Le vrai dépôt des candidatures, dont l'écriture tombe en panne après avoir ajouté les candidatures d'un lot, avant
+    /// d'être validée : entreprises neuves, candidatures et passages sont écrits dans la transaction, puis abandonnés.
+    /// </summary>
+    private sealed class DepotQuiTombeAvantDeValider(IDepotDesCandidatures reel) : IDepotDesCandidatures
+    {
+        public static void Remplacer(IServiceCollection services)
+        {
+            var origine = services.Last(service => service.ServiceType == typeof(IDepotDesCandidatures));
+            services.AddScoped<IDepotDesCandidatures>(fournisseur =>
+                new DepotQuiTombeAvantDeValider((IDepotDesCandidatures)ActivatorUtilities.CreateInstance(fournisseur, origine.ImplementationType!)));
+        }
+
+        public async Task<IEcritureDesCandidatures> CommencerUneEcritureAsync(CancellationToken annulation) =>
+            new Ecriture(await reel.CommencerUneEcritureAsync(annulation));
+
+        public Task<IReadOnlyList<CandidatureListee>> ListerAsync(CancellationToken annulation) => reel.ListerAsync(annulation);
+
+        public Task<IReadOnlyList<EntrepriseConnue>> ListerLesEntreprisesAsync(CancellationToken annulation) => reel.ListerLesEntreprisesAsync(annulation);
+
+        public Task<CandidatureSuivie?> TrouverAsync(int id, CancellationToken annulation) => reel.TrouverAsync(id, annulation);
+
+        public Task<IReadOnlyList<ContactConnu>?> ListerLesContactsAsync(int entrepriseId, CancellationToken annulation) => reel.ListerLesContactsAsync(entrepriseId, annulation);
+
+        public Task<IReadOnlyList<RelanceSignalee>> ListerLesRelancesAFaireAsync(DateOnly auPlusTardLe, CancellationToken annulation) => reel.ListerLesRelancesAFaireAsync(auPlusTardLe, annulation);
+
+        public Task<RelancePourLeBrouillon?> LireLaRelancePourLeBrouillonAsync(int relanceId, CancellationToken annulation) => reel.LireLaRelancePourLeBrouillonAsync(relanceId, annulation);
+
+        private sealed class Ecriture(IEcritureDesCandidatures reelle) : IEcritureDesCandidatures
+        {
+            private bool _lotAjoute;
+
+            public Task<Entreprise?> TrouverLEntrepriseAsync(string cle, CancellationToken annulation) => reelle.TrouverLEntrepriseAsync(cle, annulation);
+
+            public Task<bool> EntrepriseExisteAsync(int entrepriseId, CancellationToken annulation) => reelle.EntrepriseExisteAsync(entrepriseId, annulation);
+
+            public Task<int> CompterLesCandidaturesAsync(int entrepriseId, CancellationToken annulation) => reelle.CompterLesCandidaturesAsync(entrepriseId, annulation);
+
+            public Task<int> CompterLesOffresAsync(int entrepriseId, CancellationToken annulation) => reelle.CompterLesOffresAsync(entrepriseId, annulation);
+
+            public Task<IReadOnlyList<CandidatureDUneEntreprise>> ListerLesCandidaturesAsync(int entrepriseId, CancellationToken annulation) => reelle.ListerLesCandidaturesAsync(entrepriseId, annulation);
+
+            public Task<OffreAPostuler?> TrouverLOffreAPostulerAsync(int offreId, CancellationToken annulation) => reelle.TrouverLOffreAPostulerAsync(offreId, annulation);
+
+            public Task<CandidatureSuivie?> TrouverLaCandidatureAsync(int id, CancellationToken annulation) => reelle.TrouverLaCandidatureAsync(id, annulation);
+
+            public Task<bool> SupprimerLaCandidatureAsync(int id, CancellationToken annulation) => reelle.SupprimerLaCandidatureAsync(id, annulation);
+
+            public Task<Contact?> TrouverLeContactAsync(int id, CancellationToken annulation) => reelle.TrouverLeContactAsync(id, annulation);
+
+            public Task<bool> SupprimerLeContactAsync(int id, CancellationToken annulation) => reelle.SupprimerLeContactAsync(id, annulation);
+
+            public Task AjouterAsync(Entreprise entreprise, CancellationToken annulation) => reelle.AjouterAsync(entreprise, annulation);
+
+            public Task AjouterAsync(Candidature candidature, CancellationToken annulation) => reelle.AjouterAsync(candidature, annulation);
+
+            public async Task AjouterAsync(IReadOnlyList<Candidature> candidatures, CancellationToken annulation)
+            {
+                await reelle.AjouterAsync(candidatures, annulation);
+                _lotAjoute = true;
+            }
+
+            public Task AjouterAsync(Contact contact, CancellationToken annulation) => reelle.AjouterAsync(contact, annulation);
+
+            public Task ValiderAsync(CancellationToken annulation) =>
+                _lotAjoute ? throw new InvalidOperationException("Panne simulée avant de valider l'import.") : reelle.ValiderAsync(annulation);
+
+            public ValueTask DisposeAsync() => reelle.DisposeAsync();
+        }
     }
 }
