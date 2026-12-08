@@ -8,7 +8,8 @@ namespace Sollicito.Application.Export;
 /// L'export en CSV (#49, ADR-0020 ; <c>docs/export.md</c>) : une archive ZIP d'un fichier par entité, pour un tableur, et
 /// <c>export.csv</c>, qui porte le nom et la version du format. Chaque fichier est en UTF-8 avec BOM, au séparateur
 /// <c>;</c>, aux guillemets de la RFC 4180, ses lignes finies par CRLF, avec les noms des champs du JSON en en-tête.
-/// Chaque cellule qui commence comme une formule reçoit une apostrophe en tête (<see cref="Cellule"/>). Chaque ligne s'écrit
+/// Chaque cellule qui commence comme une formule reçoit une apostrophe en tête, et chaque formule qui suit une coupure au
+/// milieu d'une cellule aussi (version 2, #127, ADR-0021 ; <see cref="Cellule"/>). Chaque ligne s'écrit
 /// dès qu'elle est lue, une entrée de l'archive à la fois : ni une table ni l'archive ne restent en mémoire. Le CSV sert à
 /// lire ses données dans un tableur ; le JSON, qui garde chaque valeur telle quelle, fait foi.
 /// </summary>
@@ -60,8 +61,8 @@ public static class EcrivainCsv
 
     // Une apostrophe devant le début d'une formule qui ouvre la valeur, et devant celui qui suit une coupure de la valeur
     // d'origine. Au milieu de la valeur, une coupure qui est aussi un début (tabulation, fin de ligne) n'en reçoit pas :
-    // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une note sur plusieurs lignes garde ainsi les
-    // siennes telles quelles.
+    // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une fin de ligne d'une note n'en reçoit donc pas,
+    // mais une ligne qui commence par un début en reçoit une, comme chaque ligne d'une liste à puces (« - A » → « '- A »).
     private static string Neutraliser(string valeur)
     {
         if (!DebutsDUneFormule.Contains(valeur[0]) && !valeur.AsSpan(0, valeur.Length - 1).ContainsAny(Coupures))
