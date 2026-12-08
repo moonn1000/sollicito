@@ -1,6 +1,6 @@
 # ADR-0021 : l'export CSV neutralise aussi une formule qui suit une coupure au milieu d'une cellule ; le format passe à la version 2
 
-- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-08 (la règle, CR et LF compris, une version 2 commune aux deux formes, une ADR neuve)
+- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-08 (la règle, CR et LF compris, une version 2 commune aux deux formes, une ADR neuve) ; le point-virgule parmi les coupures, au-delà de la lettre de #127, accepté par le pilote le 2026-12-08
 - **Date** : 2026-12-08
 - **Précise** : [ADR-0020](0020-export-des-donnees.md), « Le CSV, pour un tableur » (la neutralisation) et « Le JSON, qui fait foi » (la version)
 
@@ -10,7 +10,7 @@ L'export CSV de l'ADR-0020 sépare ses cellules par `;`, et donne une apostrophe
 
 ## Décision
 
-- **Les coupures** : la virgule, le point-virgule, la tabulation, le retour chariot et le saut de ligne. Ce sont les caractères auxquels un tableur peut couper une ligne, quel que soit son réglage. Le point-virgule y entre pour qu'un lecteur qui coupe sans tenir compte des guillemets ne trouve pas non plus de formule.
+- **Les coupures** : la virgule, le point-virgule, la tabulation, le retour chariot et le saut de ligne. Ce sont les caractères auxquels un tableur peut couper une ligne, quel que soit son réglage. Le point-virgule y entre aussi, au-delà de la lettre de #127, qui ne nomme que la virgule et la tabulation : c'est le séparateur du CSV lui-même, celui d'Excel en français, et un lecteur qui coupe à lui sans tenir compte des guillemets trouverait sinon une formule dans une cellule qui en porte un. La protection est plus stricte, et elle suit l'oracle accepté, qui coupe la ligne écrite à chacune de ces cinq coupures.
 - **La règle** : dans chaque cellule, une apostrophe s'insère devant un début d'OWASP qui ouvre la valeur, comme dans la version 1, et devant un début qui suit une coupure de la valeur d'origine. Au milieu d'une valeur, une coupure qui est aussi un début (la tabulation, une fin de ligne) ne reçoit pas d'apostrophe elle-même : le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une note sur plusieurs lignes garde ainsi ses lignes telles quelles. Les guillemets de la RFC 4180 s'appliquent ensuite, comme avant.
 - **Exemples** : `x,=1+2,` s'écrit `x,'=1+2,` ; `a\t=1` s'écrit `a\t'=1` ; `a;=1` s'écrit `"a;'=1"` ; `=1+2";=1+2`, l'exemple d'OWASP, s'écrit `"'=1+2"";'=1+2"` ; `ligne 1\r\nligne 2` ne change pas.
 - **Le contrôle** : un oracle, dans les tests de l'écrivain CSV, coupe la ligne écrite à chaque coupure et n'y trouve aucun morceau qui commence par l'un des onze débuts, pour chaque début après chaque coupure, seul, au début, au milieu et en fin de valeur.
