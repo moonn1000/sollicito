@@ -12,6 +12,7 @@ export type Ecran =
   | { nom: "offres" }
   | { nom: "saisieDUneOffre" }
   | { nom: "importDOffres" }
+  | { nom: "importDuSuivi" }
   | { nom: "reglages"; section?: "ia" }
   | { nom: "fiche"; candidature: number }
   | { nom: "modification"; candidature: number }
