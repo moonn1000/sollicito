@@ -1,6 +1,6 @@
 # ADR-0022 : import du suivi de career-ops : le tableau seul, quatre colonnes, des statuts rejoués par les passages permis, un doublon sur des champs déjà en base
 
-- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-08 ; les textes de l'écran attendent la validation mot pour mot du mainteneur
+- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-08 ; les textes de l'écran validés mot pour mot par le mainteneur le même jour, sauf trois, ajoutés en route, qui attendent sa validation
 - **Date** : 2026-12-08
 - **Précise** : [ADR-0001](0001-cadrage-architecture-v1.md), D10 (l'import, entrée non fiable : un format fermé pour schéma, des bornes, une copie de la base avant lui) ; [ADR-0004](0004-v1-resserree-paliers.md), « Ce qui attend la V2 » (la passerelle depuis career-ops, faite) ; [ADR-0005](0005-modele-de-domaine.md), « Dédoublonner les offres » (une règle de doublon pour les candidatures importées) et « Corriger un statut » (les passages rejoués à l'import) ; [ADR-0015](0015-import-csv-des-offres.md) (le transport, l'aperçu puis l'import, la transaction et la copie d'avant, repris tels quels pour un second fichier)
 
@@ -107,7 +107,7 @@ Des comptes (lignes, à importer ou importées, écartées par sorte, pas envoy�
 
 ### L'écran
 
-Un bouton du tableau de bord ouvre l'écran : le choix du fichier, l'aperçu ligne à ligne, la case de chaque doublon possible, puis la confirmation et le compte rendu. Ses textes attendent la validation mot pour mot du mainteneur ; l'écran ne paraît qu'avec eux.
+Un bouton du tableau de bord ouvre l'écran : le choix du fichier, l'aperçu ligne à ligne, la case de chaque doublon possible, puis la confirmation et le compte rendu. Ses textes sont ceux que le mainteneur a validés mot pour mot. Une candidature en base, montrée depuis l'aperçu, s'ouvre dans sa fiche : l'aperçu est alors à refaire.
 
 ## Alternatives écartées
 

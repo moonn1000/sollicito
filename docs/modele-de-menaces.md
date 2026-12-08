@@ -632,12 +632,13 @@ Le suivi de candidatures de career-ops, `data/applications.md`, est un fichier c
   - chaque borne et chaque refus, sans jamais citer une cellule ; un non-caractère Unicode qui ne fait pas échouer la lecture.
 - `JugementDUneLigneDuSuiviTests.cs` couvre le jugement d'une ligne : l'ordre du jugement, chaque motif sous sa colonne, la table des statuts, la date à 00:00, heure du poste, et les passages rejoués.
 - `tests/Sollicito.Api.Tests/ImportDuSuiviCareerOpsTests.cs` couvre les routes :
-  - l'aperçu qui n'écrit rien ; l'import, le réimport, et des passages rejoués qui se corrigent jusqu'à Envoyée ;
+  - l'aperçu qui n'écrit rien ; l'import, le réimport, et des passages rejoués qui se corrigent jusqu'à Envoyée, pour une candidature comme pour plusieurs d'un même import ;
   - le doublon possible gardé, et ses dix doublons les plus proches ;
   - les refus du fichier et du corps (champ inconnu, répété, répété à la casse près, type inattendu, base64 illisible), l'accord mal formé, un corps de plus de 6 Mio (413) ;
   - la copie d'avant, et le 409 sans elle ; la base changée depuis l'aperçu ; deux imports simultanés ; une panne qui ne laisse rien.
 - `JournauxDeLImportDuSuiviTests.cs` couvre les journaux : chaque chemin, refus, porte fermée (503) et copie impossible compris, sans une cellule, ni le fichier en base64, ni une clé d'entreprise ou un poste normalisé. Une exception n'y écrit que son type.
 - `ProtectionsDesCandidaturesTests.cs` : les deux routes, sans jeton (401), sous un autre `Host` (400) et d'une autre origine (403), n'écrivent rien, et figurent dans OpenAPI. `BornesDesCorpsTests.cs` : un corps de 6 Mio passe, un octet de plus est refusé (413).
+- `interface/src/candidatures/ImportDuSuivi.test.tsx` : l'écran, l'aperçu, l'accord, le compte rendu, chaque refus ; des cellules porteuses de balises s'affichent telles quelles, et aucune balise ne se crée. `fenetre.test.ts` : dans la vraie fenêtre, un suivi piégé, posé sans dialogue, s'examine, s'importe, et sa candidature paraît échappée au tableau de bord et dans sa fiche.
 
 ## Export
 
