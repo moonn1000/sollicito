@@ -34,6 +34,9 @@ internal sealed class FenetreHote : Form
     private readonly ExportDesDonnees _export;
     private readonly WebView2 _vue = new() { Dock = DockStyle.Fill };
     private CoreWebView2Environment? _environnement;
+    // Le script que l'hôte pose à la création de chaque document, cadres compris (#119) : il retire les constructeurs
+    // d'une connexion WebRTC. La politique de sécurité du contenu ne s'applique pas à un script de l'hôte.
+    private const string ScriptSansWebRtc = "delete globalThis.RTCPeerConnection; delete globalThis.webkitRTCPeerConnection;";
     // Les demandes de brouillon reçues pendant un autre, servies dans l'ordre ; au-delà, une demande est ignorée. Un
     // brouillon relu (#47) prend place dans la même file que celui de #14.
     private const int BrouillonsEnAttenteAuPlus = 4;
@@ -107,6 +110,9 @@ internal sealed class FenetreHote : Form
 
         var navigateur = _vue.CoreWebView2;
         Regler(navigateur.Settings);
+        // WebRTC retiré de chaque document dès sa création, avant tout script de la page (#119) : ses échanges STUN et
+        // TURN échappent au filtre des requêtes, et le runtime ne reconnaît pas la directive CSP webrtc.
+        await navigateur.AddScriptToExecuteOnDocumentCreatedAsync(ScriptSansWebRtc);
         if (_lancement.DossierDesTelechargements is { } telechargements)
         {
             // Un dossier absent ferait retomber le navigateur sur le dossier Téléchargements de l'utilisateur.
