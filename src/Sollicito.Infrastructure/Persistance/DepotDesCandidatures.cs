@@ -195,8 +195,6 @@ internal sealed class DepotDesCandidatures(BaseDeSollicito baseDeSollicito) : ID
             await baseDeSollicito.SaveChangesAsync(annulation);
         }
 
-        public Task GarderLesChangementsAsync(CancellationToken annulation) => baseDeSollicito.SaveChangesAsync(annulation);
-
         public async Task<IReadOnlyList<CandidatureDUneEntreprise>> ListerLesCandidaturesAsync(int entrepriseId, CancellationToken annulation) =>
             await baseDeSollicito.Candidatures.AsNoTracking()
                 .Where(candidature => candidature.EntrepriseId == entrepriseId)

@@ -109,12 +109,6 @@ public interface IEcritureDesCandidatures : IAsyncDisposable
     Task AjouterAsync(Contact contact, CancellationToken annulation);
 
     /// <summary>
-    /// Garde dans la transaction ce que l'écriture a changé jusqu'ici, sans la valider (#64) : les événements ajoutés
-    /// reçoivent leur identifiant, après ceux déjà gardés. Quittée sans être validée, l'écriture n'en garde rien.
-    /// </summary>
-    Task GarderLesChangementsAsync(CancellationToken annulation);
-
-    /// <summary>
     /// Garde tout ce que l'écriture a ajouté, et ce qui a changé dans les candidatures et les contacts qu'elle a
     /// trouvés. Les événements et les relances ajoutés reçoivent leur identifiant.
     /// </summary>

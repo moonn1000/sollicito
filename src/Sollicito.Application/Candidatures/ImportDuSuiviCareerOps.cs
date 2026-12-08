@@ -72,22 +72,15 @@ public sealed class ImportDuSuiviCareerOps(IDepotDesCandidatures depot, TimeProv
 
         await ecriture.AjouterAsync(candidatures, annulation);
 
-        // Les passages se rejouent par vagues, une par rang de passage, chacune gardée avant la suivante : les événements
-        // d'une candidature reçoivent ainsi des identifiants dans l'ordre de ses passages, sur lequel compte la correction
-        // du dernier changement.
-        var plusLong = aImporter.Count == 0 ? 0 : aImporter.Max(a => PassagesVers(a.Ligne.Statut).Count);
-        for (var vague = 0; vague < plusLong; vague++)
+        for (var i = 0; i < aImporter.Count; i++)
         {
-            for (var i = 0; i < aImporter.Count; i++)
+            foreach (var passage in PassagesVers(aImporter[i].Ligne.Statut))
             {
-                var passages = PassagesVers(aImporter[i].Ligne.Statut);
-                if (vague < passages.Count && !candidatures[i].EssayerDeChangerDeStatut(passages[vague], maintenant, out var refus))
+                if (!candidatures[i].EssayerDeChangerDeStatut(passage, maintenant, out var refus))
                 {
                     throw new InvalidOperationException(refus);
                 }
             }
-
-            await ecriture.GarderLesChangementsAsync(annulation);
         }
 
         await ecriture.ValiderAsync(annulation);
