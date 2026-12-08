@@ -24,7 +24,7 @@ La story #64 fait entrer dans Sollicito le suivi de candidatures tenu dans caree
 La référence est [`docs/import-career-ops.md`](../import-career-ops.md) ; l'écran en reprend l'essentiel.
 
 - **L'encodage** est celui de l'import CSV : UTF-8 décodé strictement, BOM facultatif, octet nul et BOM UTF-16 refusés. Les fins de ligne sont CRLF, LF ou CR.
-- **Le tableau lu** est le premier dont l'en-tête nomme `Date`, `Company`, `Role` et `Status`, casse et blancs de bord libres, dans l'ordre qu'on veut. Seuls ces noms canoniques comptent, sans les alias de career-ops. Le texte qui le précède (le titre, une autre table) n'est pas lu.
+- **Le tableau lu** est le premier dont l'en-tête nomme les quatre colonnes, chacune sous sa forme anglaise ou française : `Date` ; `Company` ou `Entreprise` ; `Role` ou `Rôle` ; `Status` ou `Statut`. Les noms se comparent après normalisation NFC, casse et blancs de bord libres, dans l'ordre qu'on veut, et les deux formes peuvent se mêler d'une colonne à l'autre. Une colonne écrite sous ses deux formes compte comme répétée. Aucun autre nom ne compte, ni les alias de career-ops. Le texte qui précède le tableau (le titre, une autre table) n'est pas lu.
 - **La ligne qui suit l'en-tête** le sépare des lignes : autant de cellules que lui, chacune faite de tirets, avec deux-points facultatifs aux bords (`---`, `:---:`).
 - **Une ligne du tableau** commence par `|`, blancs de tête permis ; la barre finale est facultative, comme chez career-ops. Ses cellules se coupent à chaque `|`, puis perdent leurs blancs de bord ; `—` et `-` valent une cellule vide.
 - **Les autres colonnes** ne sont ni lues ni gardées : `#`, `Via`, `Score`, `PDF`, `Report`, `Notes`, et celles qu'on ajouterait.
@@ -95,8 +95,8 @@ Une candidature importée se compare par trois valeurs que la base tient déjà,
 
 ### Les erreurs
 
-- **Un fichier refusé** l'est en entier (400 sur `contenu`), par une sorte fixée par le code : vide, taille, encodage, aucun tableau reconnu, colonne lue répétée, séparation absente, tableau coupé, trop de lignes, aucune ligne. Le refus nomme une colonne par son nom canonique, que le code fixe, jamais par une cellule.
-- **Une ligne invalide** est signalée par son numéro et ses motifs, sous `ligne` ou sous sa colonne (`date`, `company`, `role`, `status`), jamais par son contenu.
+- **Un fichier refusé** l'est en entier (400 sur `contenu`), par une sorte fixée par le code : vide, taille, encodage, aucun tableau reconnu, colonne lue répétée, séparation absente, tableau coupé, trop de lignes, aucune ligne. Le refus nomme une colonne dans la forme que l'en-tête emploie, par un nom que le code fixe, jamais par une cellule.
+- **Une ligne invalide** est signalée par son numéro et ses motifs, sous `ligne` ou sous sa colonne (`date`, `company`, `role`, `status`, quelle que soit la forme de l'en-tête), jamais par son contenu.
 - **Un accord mal formé** (un numéro qui n'est pas une ligne du tableau, ou répété) est refusé (400 sur `garder`), sans copie ni écriture. Un numéro qui désigne une autre ligne que celle d'un doublon possible est sans effet.
 - La porte de la base retient l'import pendant une restauration, comme toute requête.
 
@@ -111,7 +111,7 @@ Un bouton du tableau de bord ouvre l'écran : le choix du fichier, l'aperçu lig
 ## Alternatives écartées
 
 - **Lire aussi le TSV d'attente** : ce n'est qu'un fichier d'attente, que career-ops fusionne lui-même dans `applications.md`, et ses deux ordres de colonnes (statut puis score, ou l'inverse) se devineraient au contenu. #64 dit « tableau Markdown ou TSV » : le tableau suffit.
-- **Les alias de career-ops**, pour l'en-tête et les statuts : une trentaine de noms en plusieurs langues, une liste figée de plus, qui suivrait mal la leur. En garder deux ou trois serait arbitraire.
+- **Les alias de career-ops**, pour les statuts et pour les autres langues de l'en-tête : une trentaine de noms en plusieurs langues, une liste figée de plus, qui suivrait mal la leur. En garder deux ou trois serait arbitraire. Seule la forme française de l'en-tête est admise, à côté de l'anglaise : c'est la langue de Sollicito, et celle d'un suivi qu'on aurait traduit.
 - **Mettre à jour une candidature déjà importée** quand career-ops l'a fait avancer : un passage de plus, et une règle de rapprochement plus fragile ; une candidature changée dans Sollicito entrerait en conflit avec la ligne.
 - **Une synchronisation dans les deux sens** : Sollicito écrirait dans les fichiers d'un autre outil.
 - **Une colonne d'origine** (le `#` de career-ops) pour reconnaître le réimport : le format de l'export passerait en version 2 (ADR-0020), pour un numéro que career-ops peut réécrire.
