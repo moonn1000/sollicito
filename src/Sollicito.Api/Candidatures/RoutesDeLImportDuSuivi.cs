@@ -165,14 +165,18 @@ internal static class RoutesDeLImportDuSuivi
                 {
                     Candidature = importee.Id,
                     Doublons = importee.Doublons?.EnBase,
+                    NombreDeDoublons = importee.Doublons?.NombreEnBase,
                     LignesDuFichier = importee.Doublons is null ? null : Numeros(importee.Doublons.RangsDuFichier),
+                    NombreDeLignesDuFichier = importee.Doublons?.NombreDansLeFichier,
                 },
                 SortDUneLigneDuSuivi.DejaEnregistree deja => LigneDuSuiviRendue.Admise(numero, SortsDesLignesDuSuivi.DejaEnregistree, deja.Ligne) with { Trouvee = deja.Trouvee },
                 SortDUneLigneDuSuivi.EnDouble enDouble => LigneDuSuiviRendue.Admise(numero, SortsDesLignesDuSuivi.EnDouble, enDouble.Ligne) with { LigneDOrigine = numeroDuRang[enDouble.RangDOrigine] },
                 SortDUneLigneDuSuivi.DoublonPossible doublon => LigneDuSuiviRendue.Admise(numero, SortsDesLignesDuSuivi.DoublonPossible, doublon.Ligne) with
                 {
                     Doublons = doublon.Doublons.EnBase,
+                    NombreDeDoublons = doublon.Doublons.NombreEnBase,
                     LignesDuFichier = Numeros(doublon.Doublons.RangsDuFichier),
+                    NombreDeLignesDuFichier = doublon.Doublons.NombreDansLeFichier,
                 },
                 _ => throw new UnreachableException(),
             });
@@ -255,8 +259,10 @@ public sealed record NomsDesColonnesDuSuivi(string Date, string Company, string 
 /// <param name="Candidature">L'identifiant de la candidature importée.</param>
 /// <param name="Trouvee">La candidature déjà enregistrée, de même entreprise, même poste et même jour.</param>
 /// <param name="LigneDOrigine">La ligne d'avant du fichier, de même entreprise, même poste et même jour.</param>
-/// <param name="Doublons">Les candidatures en base de même entreprise et de même poste, envoyées un autre jour.</param>
-/// <param name="LignesDuFichier">Les lignes d'avant du fichier, de même entreprise et de même poste, à un autre jour.</param>
+/// <param name="Doublons">Les candidatures en base de même entreprise et de même poste, envoyées un autre jour : les dix plus proches au plus (<see cref="DoublonsDUneLigne.Montres"/>), par identifiant.</param>
+/// <param name="NombreDeDoublons">Le nombre de ces candidatures, en tout.</param>
+/// <param name="LignesDuFichier">Les lignes d'avant du fichier, de même entreprise et de même poste, à un autre jour : les dix plus proches au plus, dans l'ordre du fichier.</param>
+/// <param name="NombreDeLignesDuFichier">Le nombre de ces lignes, en tout.</param>
 /// <param name="Refus">Les motifs d'une ligne invalide, par colonne (date, company, role, status), ou sous « ligne ».</param>
 public sealed record LigneDuSuiviRendue(
     int Ligne,
@@ -269,14 +275,16 @@ public sealed record LigneDuSuiviRendue(
     CandidatureTrouvee? Trouvee,
     int? LigneDOrigine,
     IReadOnlyList<CandidatureTrouvee>? Doublons,
+    int? NombreDeDoublons,
     IReadOnlyList<int>? LignesDuFichier,
+    int? NombreDeLignesDuFichier,
     IReadOnlyDictionary<string, string[]>? Refus)
 {
     internal static LigneDuSuiviRendue Seule(int ligne, string sort) =>
-        new(ligne, sort, null, null, null, null, null, null, null, null, null, null);
+        new(ligne, sort, null, null, null, null, null, null, null, null, null, null, null, null);
 
     internal static LigneDuSuiviRendue Admise(int ligne, string sort, LigneAdmise admise) =>
-        new(ligne, sort, admise.NomDeLEntreprise, admise.Poste, admise.EnvoyeeLe, admise.Statut, null, null, null, null, null, null);
+        new(ligne, sort, admise.NomDeLEntreprise, admise.Poste, admise.EnvoyeeLe, admise.Statut, null, null, null, null, null, null, null, null);
 }
 
 /// <summary>Les sorts d'une ligne du tableau, tels que la réponse les écrit.</summary>

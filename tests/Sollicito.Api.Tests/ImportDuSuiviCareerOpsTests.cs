@@ -182,7 +182,34 @@ public sealed class ImportDuSuiviCareerOpsTests
         Assert.Single(await api.ListerAsync());
     }
 
-    private static readonly string Petit = Convert.ToBase64String(Encoding.UTF8.GetBytes("| Date | Company | Role | Status |\n|---|---|---|---|\n| 2026-11-01 | Lumière Verte SA | Comptable | Applied |\n"));
+    [Fact]
+    public async Task Une_ligne_ne_montre_que_ses_dix_doublons_les_plus_proches_et_leur_nombre()
+    {
+        await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);
+        static byte[] Comptable(params int[] jours) => Encoding.UTF8.GetBytes(
+            "| Date | Company | Role | Status |\n|---|---|---|---|\n"
+            + string.Concat(jours.Select(jour => $"| 2026-11-{jour:D2} | Lumière Verte SA | Comptable | Applied |\n")));
+
+        // Douze lignes, du 1er au 12 novembre (lignes 3 à 14) : la dernière a onze doublons possibles plus haut, dont elle
+        // ne montre que les dix plus proches, les lignes 4 à 13.
+        var douze = Comptable([.. Enumerable.Range(1, 12)]);
+        var derniere = Ligne(await ExaminerAvecSuccesAsync(api, douze), 14);
+        Assert.Equal(Enumerable.Range(4, 10), derniere["lignesDuFichier"]!.AsArray().Select(numero => numero!.GetValue<int>()));
+        Assert.Equal(11, derniere["nombreDeLignesDuFichier"]!.GetValue<int>());
+        Assert.Empty(derniere["doublons"]!.AsArray());
+        Assert.Equal(0, derniere["nombreDeDoublons"]!.GetValue<int>());
+
+        // Les douze importées, une ligne du 17 novembre montre les dix plus proches en base, du 3 au 12, dans leur ordre.
+        var importees = await ImporterAvecSuccesAsync(api, douze, [.. Enumerable.Range(4, 11)]);
+        var ligne = Ligne(await ExaminerAvecSuccesAsync(api, Comptable(17)), 3);
+        Assert.Equal(
+            Enumerable.Range(5, 10).Select(numero => Ligne(importees, numero)["candidature"]!.GetValue<int>()),
+            ligne["doublons"]!.AsArray().Select(doublon => doublon!["id"]!.GetValue<int>()));
+        Assert.Equal(12, ligne["nombreDeDoublons"]!.GetValue<int>());
+        Assert.Equal(0, ligne["nombreDeLignesDuFichier"]!.GetValue<int>());
+    }
+
+    private static readonly string Petit =Convert.ToBase64String(Encoding.UTF8.GetBytes("| Date | Company | Role | Status |\n|---|---|---|---|\n| 2026-11-01 | Lumière Verte SA | Comptable | Applied |\n"));
 
     public static TheoryData<string, string> CorpsEtrangers => new()
     {

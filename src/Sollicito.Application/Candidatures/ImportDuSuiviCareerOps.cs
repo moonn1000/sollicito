@@ -164,7 +164,7 @@ public sealed class ImportDuSuiviCareerOps(IDepotDesCandidatures depot, TimeProv
             }
 
             sorts[rang] = memePosteEnBase.Count > 0 || avant.Count > 0
-                ? new SortDUneLigneDuSuivi.DoublonPossible(ligne, new DoublonsDUneLigne([.. memePosteEnBase.Select(c => c.Candidature)], [.. avant.Select(a => a.Rang)]))
+                ? new SortDUneLigneDuSuivi.DoublonPossible(ligne, DoublonsDUneLigne.De(ligne.Jour, [.. memePosteEnBase.Select(c => (c.Candidature, c.Jour))], avant))
                 : jugement;
             avant.Add((rang, ligne.Jour));
         }
@@ -294,10 +294,42 @@ public sealed record LigneAdmise(string NomDeLEntreprise, string Cle, string Pos
 /// <summary>Une candidature en base qu'une ligne rencontre : son identifiant et son instant d'envoi, en UTC.</summary>
 public sealed record CandidatureTrouvee(int Id, DateTime EnvoyeeLe);
 
-/// <summary>Les doublons possibles d'une ligne : les candidatures en base, et les rangs des lignes d'avant du fichier.</summary>
-/// <param name="EnBase">Les candidatures de même entreprise et de même poste normalisé, envoyées un autre jour.</param>
-/// <param name="RangsDuFichier">Les rangs des lignes d'avant du fichier, de même entreprise et de même poste normalisé, à un autre jour.</param>
-public sealed record DoublonsDUneLigne(IReadOnlyList<CandidatureTrouvee> EnBase, IReadOnlyList<int> RangsDuFichier);
+/// <summary>
+/// Les doublons possibles d'une ligne : les candidatures en base, et les rangs des lignes d'avant du fichier. Chaque liste
+/// n'en porte que les <see cref="Montres"/> plus proches de la ligne par le jour d'envoi, dans leur ordre, et dit combien
+/// il y en a en tout : un fichier fait d'une seule entreprise et d'un seul poste ne fait pas grossir le compte rendu au
+/// carré du nombre de ses lignes.
+/// </summary>
+/// <param name="EnBase">Les candidatures de même entreprise et de même poste normalisé, envoyées un autre jour : les plus proches, par identifiant.</param>
+/// <param name="NombreEnBase">Leur nombre, en tout.</param>
+/// <param name="RangsDuFichier">Les rangs des lignes d'avant du fichier, de même entreprise et de même poste normalisé, à un autre jour : les plus proches, dans l'ordre du fichier.</param>
+/// <param name="NombreDansLeFichier">Leur nombre, en tout.</param>
+public sealed record DoublonsDUneLigne(IReadOnlyList<CandidatureTrouvee> EnBase, int NombreEnBase, IReadOnlyList<int> RangsDuFichier, int NombreDansLeFichier)
+{
+    /// <summary>Le nombre de doublons possibles que montre chaque liste, au plus.</summary>
+    public const int Montres = 10;
+
+    /// <summary>
+    /// Les doublons possibles d'une ligne de ce jour : dans chaque liste, les <see cref="Montres"/> plus proches par le
+    /// jour d'envoi, le premier dans l'ordre à écart égal, rendus dans leur ordre, et le nombre de tous.
+    /// </summary>
+    public static DoublonsDUneLigne De(
+        DateOnly jour,
+        IReadOnlyList<(CandidatureTrouvee Candidature, DateOnly Jour)> enBase,
+        IReadOnlyList<(int Rang, DateOnly Jour)> duFichier) =>
+        new(LesPlusProches(enBase, c => c.Jour, jour).Select(c => c.Candidature).ToList(), enBase.Count,
+            LesPlusProches(duFichier, a => a.Jour, jour).Select(a => a.Rang).ToList(), duFichier.Count);
+
+    private static IEnumerable<T> LesPlusProches<T>(IReadOnlyList<T> elements, Func<T, DateOnly> jourDe, DateOnly jour) =>
+        elements.Count <= Montres
+            ? elements
+            : Enumerable.Range(0, elements.Count)
+                .OrderBy(i => Math.Abs(jourDe(elements[i]).DayNumber - jour.DayNumber))
+                .ThenBy(i => i)
+                .Take(Montres)
+                .Order()
+                .Select(i => elements[i]);
+}
 
 /// <summary>Le sort d'une ligne du suivi, à l'examen comme à l'import.</summary>
 public abstract record SortDUneLigneDuSuivi
