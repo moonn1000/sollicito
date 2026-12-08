@@ -12,8 +12,8 @@ using Sollicito.Application.Sauvegardes;
 namespace Sollicito.Fenetre;
 
 /// <summary>
-/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et ne
-/// laisse rien sortir vers une autre origine (ADR-0001, D9, « Fenêtre »). Elle remet le jeton à l'interface par son
+/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et retient
+/// ce que la page enverrait vers une autre origine (ADR-0001, D9, « Fenêtre » ; ce qui reste : modèle de menaces). Elle remet le jeton à l'interface par son
 /// canal interne, lui ouvre le dialogue de dossier des sauvegardes (#26, ADR-0008), ouvre dans la messagerie le
 /// brouillon d'une relance (#14, ADR-0011), ou le texte relu de son premier jet (#47, ADR-0019), restaure une copie
 /// gardée après le oui de l'utilisateur dans son propre dialogue (#28, ADR-0012), et exporte toutes les données dans le
@@ -37,11 +37,16 @@ internal sealed class FenetreHote : Form
     // Le script que l'hôte pose à la création de chaque document, cadres compris (#119) : il retire les constructeurs
     // d'une connexion WebRTC. La politique de sécurité du contenu ne s'applique pas à un script de l'hôte.
     private const string ScriptSansWebRtc = "delete globalThis.RTCPeerConnection; delete globalThis.webkitRTCPeerConnection;";
-    // Les arguments que la fenêtre donne toujours au navigateur, en tête de ceux de la version de test (#155) : le
-    // prérendu d'un lien (<link rel="prerender">) passe par le préchargement sans état, que ni la politique de sécurité du
-    // contenu ni le filtre des requêtes ne voient ; NoStatePrefetchHoldback le coupe. Chromium ne garde que le dernier
-    // --enable-features d'une ligne : la version de test n'en pose aucun.
-    private const string ArgumentsDeLaFenetre = "--enable-features=NoStatePrefetchHoldback";
+    // Les arguments que la fenêtre donne toujours au navigateur, en tête de ceux de la version de test. Ni la politique de
+    // sécurité du contenu ni le filtre des requêtes ne voient ce qu'ils coupent :
+    // - le prérendu d'un lien (<link rel="prerender">), qui passe par le préchargement sans état : NoStatePrefetchHoldback
+    //   le coupe (#155) ;
+    // - toute résolution d'un nom d'hôte, celle d'un lien de préconnexion comprise (#156) : la règle la fait échouer, et
+    //   le navigateur ne contacte plus qu'une adresse IP. L'interface est servie depuis 127.0.0.1, une adresse IP, que
+    //   l'API est seule à écouter (AdresseDEcoute) : elle reste joignable.
+    // Chromium ne garde que la dernière occurrence d'un même argument : la version de test ne pose ni l'un ni l'autre.
+    private const string ArgumentsDeLaFenetre =
+        "--enable-features=NoStatePrefetchHoldback --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE 127.0.0.1\"";
     // Les demandes de brouillon reçues pendant un autre, servies dans l'ordre ; au-delà, une demande est ignorée. Un
     // brouillon relu (#47) prend place dans la même file que celui de #14.
     private const int BrouillonsEnAttenteAuPlus = 4;
@@ -152,8 +157,9 @@ internal sealed class FenetreHote : Form
 
         // Toute requête de la page vers une autre origine que le filtre voit reçoit une réponse de la fenêtre elle-même,
         // sans partir sur le réseau : elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003,
-        // « À vérifier »), et la politique de sécurité du contenu. Le filtre ne voit ni le prérendu d'un lien, coupé par
-        // ArgumentsDeLaFenetre (#155), ni la connexion d'un lien de préconnexion, ni WebRTC, retiré de la page (#119).
+        // « À vérifier »), et la politique de sécurité du contenu. Le filtre ne voit ni le prérendu d'un lien, ni la
+        // connexion d'un lien de préconnexion, ni une résolution de nom, que coupe ArgumentsDeLaFenetre (#155, #156), ni
+        // WebRTC, retiré de la page (#119). Une connexion vers une adresse IP, sans nom ni requête, reste possible.
         navigateur.AddWebResourceRequestedFilter(
             "*",
             CoreWebView2WebResourceContext.All,
