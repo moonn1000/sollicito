@@ -62,7 +62,8 @@ public static class EcrivainCsv
     // Une apostrophe devant le début d'une formule qui ouvre la valeur, et devant celui qui suit une coupure de la valeur
     // d'origine. Au milieu de la valeur, une coupure qui est aussi un début (tabulation, fin de ligne) n'en reçoit pas :
     // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une fin de ligne d'une note n'en reçoit donc pas,
-    // mais une ligne qui commence par un début en reçoit une, comme chaque ligne d'une liste à puces (« - A » → « '- A »).
+    // mais une ligne qui commence par =, +, -, @ ou l'une de leurs formes pleine chasse en reçoit une, comme chaque ligne
+    // d'une liste à puces - ou + (« - A » → « '- A »).
     private static string Neutraliser(string valeur)
     {
         if (!DebutsDUneFormule.Contains(valeur[0]) && !valeur.AsSpan(0, valeur.Length - 1).ContainsAny(Coupures))
