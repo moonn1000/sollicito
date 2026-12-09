@@ -12,8 +12,8 @@ using Sollicito.Application.Sauvegardes;
 namespace Sollicito.Fenetre;
 
 /// <summary>
-/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et ne
-/// laisse rien sortir vers une autre origine (ADR-0001, D9, « Fenêtre »). Elle remet le jeton à l'interface par son
+/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et retient
+/// ce que la page enverrait vers une autre origine (ADR-0001, D9, « Fenêtre » ; ce qui reste : modèle de menaces). Elle remet le jeton à l'interface par son
 /// canal interne, lui ouvre le dialogue de dossier des sauvegardes (#26, ADR-0008), ouvre dans la messagerie le
 /// brouillon d'une relance (#14, ADR-0011), ou le texte relu de son premier jet (#47, ADR-0019), restaure une copie
 /// gardée après le oui de l'utilisateur dans son propre dialogue (#28, ADR-0012), et exporte toutes les données dans le
@@ -98,7 +98,8 @@ internal sealed class FenetreHote : Form
         SurchargesDuNavigateur.Effacer();
         var options = new CoreWebView2EnvironmentOptions
         {
-            AdditionalBrowserArguments = _lancement.ArgumentsDuNavigateur ?? "",
+            // Le navigateur ne joint que l'origine de l'interface (#155, #156, #158).
+            AdditionalBrowserArguments = $"{ArgumentsDeLaFenetre.Pour(_origine)} {_lancement.ArgumentsDuNavigateur}".TrimEnd(),
             AllowSingleSignOnUsingOSPrimaryAccount = false,
         };
         // Profil dans le dossier de données (ADR-0001, D10) : par défaut, WebView2 l'écrirait à côté de l'exe.
@@ -145,9 +146,11 @@ internal sealed class FenetreHote : Form
         };
         navigateur.WebMessageReceived += SurMessage;
 
-        // Toute requête vers une autre origine reçoit une réponse de la fenêtre elle-même, sans partir sur le réseau :
-        // elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003, « À vérifier »), et la
-        // politique de sécurité du contenu.
+        // Toute requête de la page vers une autre origine que le filtre voit reçoit une réponse de la fenêtre elle-même,
+        // sans partir sur le réseau : elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003,
+        // « À vérifier »), et la politique de sécurité du contenu. Le filtre ne voit ni le prérendu d'un lien, ni une
+        // résolution de nom, ni la connexion d'un lien de préconnexion ou d'une navigation annulée, que coupe
+        // ArgumentsDeLaFenetre (#155, #156, #158), ni WebRTC, retiré de la page (#119).
         navigateur.AddWebResourceRequestedFilter(
             "*",
             CoreWebView2WebResourceContext.All,
