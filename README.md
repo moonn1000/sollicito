@@ -66,7 +66,7 @@ L'architecture de la V1 est documentée en UML dans [docs/](docs/README.md), au 
 
 ## Construire et tester
 
-Il faut le SDK .NET 10.0.404 et pnpm 11.22.0. pnpm installe lui-même, dans le projet, la version de Node.js qu'attend l'interface.
+Il faut le SDK .NET 10.0.405 et pnpm 11.22.0. pnpm installe lui-même, dans le projet, la version de Node.js qu'attend l'interface.
 
 - Solution .NET : `dotnet test --solution Sollicito.slnx` construit et teste.
 - Interface : `pnpm --dir interface run check` installe les dépendances, construit et teste.
