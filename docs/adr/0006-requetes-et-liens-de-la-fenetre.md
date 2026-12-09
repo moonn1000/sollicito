@@ -1,6 +1,6 @@
 # ADR-0006 : la fenêtre retient ses requêtes vers une autre origine
 
-- **Statut** : acceptée ; « toute requête hors de l'origine » précisé par #155 et #156 : le filtre ne voit pas tout ce que le navigateur envoie, et deux arguments du navigateur coupent le prérendu d'un lien et toute résolution d'un nom d'hôte (modèle de menaces, « Navigations et requêtes » et « Limites »)
+- **Statut** : acceptée ; « toute requête hors de l'origine » précisé par #155, #156 et #158 : le filtre ne voit pas tout ce que le navigateur envoie, et des arguments du navigateur coupent le prérendu d'un lien, toute résolution d'un nom d'hôte et toute connexion hors de l'origine, par un proxy fermé que seule l'origine contourne (modèle de menaces, « Navigations et requêtes » et « Limites »)
 - **Date** : 2026-11-19
 - **Précise** : [ADR-0003](0003-hote-interface-webview2.md), « Durcissement de la fenêtre », points « Navigation » et « Nouvelles fenêtres »
 
