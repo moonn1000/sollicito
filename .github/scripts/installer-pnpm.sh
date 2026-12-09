@@ -34,8 +34,10 @@ curl --fail --silent --show-error --location --retry 3 --output "$temp/$archive"
   "https://github.com/pnpm/pnpm/releases/download/v$version/$archive"
 echo "$EMPREINTE  $temp/$archive" | sha256sum --check --strict
 
+# Le zip des runners Windows s'extrait avec le tar de Windows (bsdtar, sous System32), qui lit le zip : les images
+# Windows n'ont plus unzip dans Git Bash, et le tar de Git Bash ne lit pas le zip (#163).
 case "$archive" in
-  *.zip) unzip -q "$temp/$archive" -d "$dossier" ;;
+  *.zip) "$(cygpath -S)/tar.exe" -xf "$(cygpath -w "$temp/$archive")" -C "$(cygpath -w "$dossier")" ;;
   *.tar.gz) tar -xzf "$temp/$archive" -C "$dossier" ;;
   *)
     echo "Refus : archive inattendue, $archive."
