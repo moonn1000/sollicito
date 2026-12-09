@@ -2,7 +2,7 @@ namespace Sollicito.Fenetre;
 
 /// <summary>Ce qui règle un lancement de la fenêtre : la version publiée, ou la version de test.</summary>
 /// <param name="DossierDeDonnees">Le dossier de données : base, sauvegardes, profil du navigateur intégré.</param>
-/// <param name="ArgumentsDuNavigateur">Arguments ajoutés au navigateur intégré ; aucun dans la version publiée.</param>
+/// <param name="ArgumentsDuNavigateur">Arguments que ce lancement ajoute au navigateur intégré, après ceux que la fenêtre donne toujours (<see cref="ArgumentsDeLaFenetre"/>) ; aucun dans la version publiée.</param>
 /// <param name="OuvreurDeLiens">Ce qui ouvre un lien externe : le navigateur par défaut dans la version publiée.</param>
 /// <param name="DossierDesTelechargements">Le dossier où tomberait un téléchargement ; celui du profil dans la version publiée.</param>
 /// <param name="NoterUneNavigationAnnulee">Ce qui note chaque navigation annulée ; rien dans la version publiée.</param>
