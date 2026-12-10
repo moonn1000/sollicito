@@ -11,6 +11,7 @@ import { MiseEnPage, type Ecran } from "./miseEnPage/MiseEnPage.tsx";
 import { ANNONCE_DU_RENONCEMENT, annonceDeLaPostulation, annonceDeLOffre, AUCUN_FILTRE, type FiltresDesOffres } from "./offres/affichage.ts";
 import { FicheDUneOffre } from "./offres/FicheDUneOffre.tsx";
 import { ImportDOffres } from "./offres/ImportDOffres.tsx";
+import { ImportDuSuivi } from "./candidatures/ImportDuSuivi.tsx";
 import { ListeDesOffres } from "./offres/ListeDesOffres.tsx";
 import { ModificationDUneOffre } from "./offres/ModificationDUneOffre.tsx";
 import { PostulerAUneOffre } from "./offres/PostulerAUneOffre.tsx";
@@ -141,6 +142,7 @@ export function App({
             nouvelleCandidature={() => naviguer({ nom: "saisie" })}
             ouvrirLaFiche={(candidature) => naviguer({ nom: "fiche", candidature })}
             ouvrirLesReglages={() => naviguer({ nom: "reglages" })}
+            importerUnSuivi={() => naviguer({ nom: "importDuSuivi" })}
             ouvrirLeBrouillon={ouvrirLeBrouillon}
             choisirUneIA={() => naviguer({ nom: "reglages", section: "ia" })}
             prendreLeFocus={navigue}
@@ -207,6 +209,8 @@ export function App({
             renoncer={() => annoncer(ANNONCE_DU_RENONCEMENT, { nom: "tableau" })}
           />
         );
+      case "importDuSuivi":
+        return <ImportDuSuivi client={connexion.client} revenir={() => naviguer({ nom: "tableau" })} ouvrirLaCandidature={ouvrirLaCandidature} />;
       case "importDOffres":
         return <ImportDOffres client={connexion.client} revenir={() => naviguer({ nom: "offres" })} ouvrirLOffre={ouvrirUneOffre} />;
       case "offre":

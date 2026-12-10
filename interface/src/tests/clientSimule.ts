@@ -6,7 +6,9 @@ import type {
   ClientDeLApi,
   ClotureDeRelanceLue,
   ComptesDuFichier,
+  ComptesDuSuivi,
   CompteRenduDUnFichier,
+  CompteRenduDUnSuivi,
   ContactConnu,
   CopieGardee,
   EntrepriseConnue,
@@ -16,6 +18,7 @@ import type {
   FicheDUneCandidature,
   FicheDUneOffre,
   LigneDuCompteRendu,
+  LigneDuSuiviRendue,
   OffreListee,
   OffreSignalee,
   RelanceLue,
@@ -238,6 +241,42 @@ export function compteRenduFictif(modifications: Partial<CompteRenduDUnFichier> 
   return { lignes: [ligneDuCompteRenduFictive()], comptes: comptesFictifs(), ...modifications };
 }
 
+/** Une ligne du suivi de career-ops (#64), à importer : la ligne 3, « Comptable », chez Lumière Verte SA, envoyée le 3 novembre. */
+export function ligneDuSuiviFictive(modifications: Partial<LigneDuSuiviRendue> = {}): LigneDuSuiviRendue {
+  return {
+    ligne: 3,
+    sort: "aImporter",
+    entreprise: "Lumière Verte SA",
+    poste: "Comptable",
+    envoyeeLe: "2026-11-02T23:00:00Z",
+    statut: "Envoyee",
+    candidature: null,
+    trouvee: null,
+    ligneDOrigine: null,
+    doublons: null,
+    nombreDeDoublons: null,
+    lignesDuFichier: null,
+    nombreDeLignesDuFichier: null,
+    refus: null,
+    ...modifications,
+  };
+}
+
+/** Les comptes d'un suivi d'une seule ligne, à importer. */
+export function comptesDuSuiviFictifs(modifications: Partial<ComptesDuSuivi> = {}): ComptesDuSuivi {
+  return { lignes: 1, aImporter: 1, importees: 0, dejaEnregistrees: 0, enDouble: 0, doublonsPossibles: 0, pasEnvoyees: 0, invalides: 0, ...modifications };
+}
+
+/** Le compte rendu d'un suivi d'une seule ligne, à importer, à l'en-tête anglais. */
+export function compteRenduDuSuiviFictif(modifications: Partial<CompteRenduDUnSuivi> = {}): CompteRenduDUnSuivi {
+  return {
+    lignes: [ligneDuSuiviFictive()],
+    comptes: comptesDuSuiviFictifs(),
+    colonnes: { date: "Date", company: "Company", role: "Role", status: "Status" },
+    ...modifications,
+  };
+}
+
 /** Le client de l'API, simulé : chaque appel est un espion qui répond ce que le test veut. */
 export function clientSimule(modifications: Partial<ClientDeLApi> = {}) {
   return {
@@ -361,6 +400,14 @@ export function clientSimule(modifications: Partial<ClientDeLApi> = {}) {
       compteRendu: compteRenduFictif({
         lignes: [ligneDuCompteRenduFictive({ sort: "importee", offre: 21 })],
         comptes: comptesFictifs({ aImporter: 0, importees: 1 }),
+      }),
+    })),
+    examinerUnSuiviCareerOps: vi.fn<ClientDeLApi["examinerUnSuiviCareerOps"]>(async () => ({ issue: "lu", compteRendu: compteRenduDuSuiviFictif() })),
+    importerUnSuiviCareerOps: vi.fn<ClientDeLApi["importerUnSuiviCareerOps"]>(async () => ({
+      issue: "lu",
+      compteRendu: compteRenduDuSuiviFictif({
+        lignes: [ligneDuSuiviFictive({ sort: "importee", candidature: 31 })],
+        comptes: comptesDuSuiviFictifs({ aImporter: 0, importees: 1 }),
       }),
     })),
     ...modifications,

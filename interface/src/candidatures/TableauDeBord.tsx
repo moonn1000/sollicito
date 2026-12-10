@@ -25,6 +25,7 @@ export function TableauDeBord({
   nouvelleCandidature,
   ouvrirLaFiche,
   ouvrirLesReglages,
+  importerUnSuivi,
   ouvrirLeBrouillon,
   choisirUneIA,
   prendreLeFocus = false,
@@ -41,6 +42,8 @@ export function TableauDeBord({
   ouvrirLaFiche: (candidature: number) => void;
   /** Ouvre les réglages, où se choisit le dossier des sauvegardes. */
   ouvrirLesReglages?: () => void;
+  /** Ouvre l'import du suivi de career-ops (#64). */
+  importerUnSuivi?: () => void;
   /** Demande à la fenêtre hôte d'ouvrir le brouillon d'une relance ; absent hors de la fenêtre. */
   ouvrirLeBrouillon?: (relance: number) => Promise<IssueDuBrouillon>;
   /** Mène à la section « IA » des réglages, depuis la carte « Connecter une IA ? » (#43). */
@@ -152,6 +155,13 @@ export function TableauDeBord({
             </table>
           )}
         </>
+      )}
+      {importerUnSuivi !== undefined && (
+        <div className="actions">
+          <button type="button" className="secondaire" onClick={importerUnSuivi}>
+            Importer depuis career-ops…
+          </button>
+        </div>
       )}
     </section>
   );

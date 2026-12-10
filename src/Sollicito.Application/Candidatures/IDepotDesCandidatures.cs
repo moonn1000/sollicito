@@ -63,6 +63,12 @@ public interface IEcritureDesCandidatures : IAsyncDisposable
     Task<int> CompterLesOffresAsync(int entrepriseId, CancellationToken annulation);
 
     /// <summary>
+    /// Les candidatures de l'entreprise de cet identifiant, pour les comparer à un suivi importé (#64) : leur
+    /// identifiant, leur poste et leur instant d'envoi, dans l'ordre de leur enregistrement, sans rien suivre.
+    /// </summary>
+    Task<IReadOnlyList<CandidatureDUneEntreprise>> ListerLesCandidaturesAsync(int entrepriseId, CancellationToken annulation);
+
+    /// <summary>
     /// L'offre de cet identifiant, telle que « Postuler » la reprend (#38) : son entreprise, son poste, et la candidature
     /// qui la désigne déjà, s'il y en a une. Rien si elle n'existe pas.
     /// </summary>
@@ -96,6 +102,9 @@ public interface IEcritureDesCandidatures : IAsyncDisposable
     /// <summary>Ajoute une candidature, qui reçoit aussitôt son identifiant.</summary>
     Task AjouterAsync(Candidature candidature, CancellationToken annulation);
 
+    /// <summary>Ajoute des candidatures en une fois (#64) : chacune reçoit aussitôt son identifiant.</summary>
+    Task AjouterAsync(IReadOnlyList<Candidature> candidatures, CancellationToken annulation);
+
     /// <summary>Ajoute un contact, qui reçoit aussitôt son identifiant.</summary>
     Task AjouterAsync(Contact contact, CancellationToken annulation);
 
@@ -112,6 +121,12 @@ public interface IEcritureDesCandidatures : IAsyncDisposable
 /// <param name="Poste">Son poste, tel qu'enregistré.</param>
 /// <param name="CandidatureId">La candidature qui la désigne déjà, ou rien.</param>
 public sealed record OffreAPostuler(int Id, EntrepriseConnue? Entreprise, string Poste, int? CandidatureId);
+
+/// <summary>Ce que l'import d'un suivi lit d'une candidature en base (#64).</summary>
+/// <param name="Id">Son identifiant.</param>
+/// <param name="Poste">Son poste, tel qu'enregistré.</param>
+/// <param name="EnvoyeeLe">Son instant d'envoi, en UTC.</param>
+public sealed record CandidatureDUneEntreprise(int Id, string Poste, DateTime EnvoyeeLe);
 
 /// <summary>Une candidature, son historique et ses relances compris, et son entreprise.</summary>
 /// <param name="Candidature">La candidature, avec tous ses événements et ses relances, dans l'ordre de leur enregistrement.</param>

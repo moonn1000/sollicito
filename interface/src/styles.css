@@ -176,6 +176,12 @@ button {
   font-weight: 600;
 }
 
+/* L'import du suivi de career-ops (#64) : les en-têtes, le numéro, la date et le statut d'une ligne ne se coupent pas. */
+.lignes-du-suivi th,
+.lignes-du-suivi .sans-coupure {
+  white-space: nowrap;
+}
+
 .saisie {
   display: grid;
   gap: 1rem;

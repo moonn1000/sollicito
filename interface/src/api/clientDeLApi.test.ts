@@ -471,6 +471,41 @@ test("un fichier refusé rend son motif ; un corps trop gros, celui de la taille
   await expect(creerClientDeLApi(JETON_FICTIF, apiQuiRepond(new Response(null, { status: 503 }))).examinerUnFichierCsv(new ArrayBuffer(1))).rejects.toBeInstanceOf(ErreurDeLApi);
 });
 
+test("l'aperçu et l'import du suivi de career-ops envoient ses seuls octets, en base64, et l'import ses lignes gardées (#64)", async () => {
+  const envoyer = vi.fn<typeof fetch>(async () => Response.json({ lignes: [], comptes: {}, colonnes: {} }, { status: 200 }));
+  const client = creerClientDeLApi(JETON_FICTIF, envoyer);
+  const octets = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode("| Date | Company | Role | Status |\n"), 0xff]);
+
+  expect((await client.examinerUnSuiviCareerOps(octets.buffer)).issue).toBe("lu");
+  expect((await client.importerUnSuiviCareerOps(octets.buffer, [5, 9])).issue).toBe("lu");
+
+  const [[cheminDeLApercu, apercu], [cheminDeLImport, importer]] = envoyer.mock.calls;
+  expect(cheminDeLApercu).toBe("/api/candidatures/import/apercu");
+  expect(cheminDeLImport).toBe("/api/candidatures/import");
+  expect(apercu?.method).toBe("POST");
+  const corpsDeLApercu = JSON.parse(apercu!.body as string) as Record<string, unknown>;
+  expect(Object.keys(corpsDeLApercu)).toEqual(["contenu"]);
+  expect(Uint8Array.from(atob(corpsDeLApercu.contenu as string), (caractere) => caractere.charCodeAt(0))).toEqual(octets);
+  expect(JSON.parse(importer!.body as string)).toEqual({ contenu: corpsDeLApercu.contenu, garder: [5, 9] });
+});
+
+test("un suivi refusé rend son motif ; un corps trop gros, celui des 4 Mo ; une copie d'avant manquée, le sien ; une autre réponse lève une erreur (#64)", async () => {
+  const refuse = Response.json({ errors: { contenu: ["Le tableau n'a aucune ligne."] } }, { status: 400 });
+  expect(await creerClientDeLApi(JETON_FICTIF, apiQuiRepond(refuse)).examinerUnSuiviCareerOps(new ArrayBuffer(1))).toEqual({
+    issue: "refuse",
+    motif: "Le tableau n'a aucune ligne.",
+  });
+  expect(await creerClientDeLApi(JETON_FICTIF, apiQuiRepond(new Response(null, { status: 413 }))).importerUnSuiviCareerOps(new ArrayBuffer(1), [])).toEqual({
+    issue: "refuse",
+    motif: "Le fichier dépasse 4 Mo.",
+  });
+  const copieManquee = Response.json({ title: "L'import n'est pas fait : la copie de la base, avant lui, n'a pas pu se faire.", status: 409 }, { status: 409 });
+  expect(await creerClientDeLApi(JETON_FICTIF, apiQuiRepond(copieManquee)).importerUnSuiviCareerOps(new ArrayBuffer(1), [])).toEqual({ issue: "copieImpossible" });
+  const accordRefuse = Response.json({ errors: { garder: ["Les lignes gardées doivent être des lignes du tableau, chacune une fois."] } }, { status: 400 });
+  await expect(creerClientDeLApi(JETON_FICTIF, apiQuiRepond(accordRefuse)).importerUnSuiviCareerOps(new ArrayBuffer(1), [99])).rejects.toBeInstanceOf(ErreurDeLApi);
+  await expect(creerClientDeLApi(JETON_FICTIF, apiQuiRepond(new Response(null, { status: 503 }))).examinerUnSuiviCareerOps(new ArrayBuffer(1))).rejects.toBeInstanceOf(ErreurDeLApi);
+});
+
 const OFFRE = { texte: "Offre fictive.", entreprise: "Lumière Verte SA", poste: "Comptable", lieu: "", publieeLe: "", adresse: "" };
 
 test("une offre se colle en POST, l'accord ne part qu'avec garderLesDeux, et sa fiche se lit par son seul identifiant (#36)", async () => {
