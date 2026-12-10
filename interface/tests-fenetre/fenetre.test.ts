@@ -674,6 +674,50 @@ test("un fichier CSV piégé s'examine, s'importe en une fois, et ses offres par
   await page.getByRole("button", { name: "Effacer les filtres", exact: true }).click();
 });
 
+test("un suivi career-ops piégé s'examine, s'importe en une fois, et ses candidatures paraissent échappées (#64)", async () => {
+  const { page } = fenetre;
+  const poste = "<img src=x onerror=alert(1)> Verrier";
+  await rechargerLInterface();
+  await page.getByRole("button", { name: "Tableau de bord", exact: true }).click();
+  await page.getByRole("button", { name: "Importer depuis career-ops…", exact: true }).click();
+  await page.getByRole("heading", { level: 2, name: "Importer votre suivi career-ops" }).waitFor();
+
+  // Un suivi avec BOM et fins de ligne CRLF, à l'en-tête français, posé sans dialogue : une ligne piégée Hired, une ligne
+  // en gras Applied, une pas envoyée, une date refusée. La page n'en lit que les octets.
+  const contenu =
+    [
+      `${String.fromCharCode(0xfeff)}# Suivi fictif`,
+      "",
+      "| # | Date | Entreprise | Rôle | Statut | Notes |",
+      "|---|---|---|---|---|---|",
+      `| 1 | 2026-11-03 | Verrerie Fictive | ${poste} | Hired | <script>alert('fictif')</script> |`,
+      "| 2 | 2026-11-04 | Atelier Fictif | **Soudeur** | Applied | — |",
+      "| 3 | 2026-11-05 | Garage Fictif | Mécanicien | Discarded | — |",
+      "| 4 | 03/11/2026 | Garage Fictif | Mécanicien | Applied | — |",
+    ].join("\r\n") + "\r\n";
+  await page.getByLabel("Fichier applications.md").setInputFiles({ name: "applications.md", mimeType: "text/markdown", buffer: Buffer.from(contenu, "utf8") });
+
+  // L'aperçu : les deux premières lignes à importer, en texte, telles que lues ; la troisième pas envoyée, la quatrième invalide.
+  await page.getByRole("heading", { level: 3, name: "Aperçu : rien n'est encore importé." }).waitFor();
+  const apercu = page.getByRole("table", { name: "Ce que Sollicito ferait de chaque ligne." });
+  expect(await apercu.getByRole("row").nth(1).getByRole("cell").allTextContents()).toEqual(["5", "Verrerie Fictive", poste, "03/11/2026", "Acceptée", "À importer"]);
+  expect(await apercu.getByRole("row").nth(2).getByRole("cell").nth(2).textContent()).toBe("**Soudeur**");
+  await apercu.getByText("Pas envoyée", { exact: true }).waitFor();
+  await apercu.getByText("colonne Date : La date s'écrit AAAA-MM-JJ, par exemple 2026-06-20.").waitFor();
+  expect(await page.locator("main img, main script, main strong").count()).toBe(0);
+
+  await page.getByRole("button", { name: "Importer 2 candidatures", exact: true }).click();
+  await page.getByRole("heading", { level: 3, name: "Compte rendu" }).waitFor();
+  await page.getByText("2 candidatures importées.", { exact: true }).waitFor();
+
+  // Le tableau de bord montre la candidature importée ; sa fiche, son poste échappé.
+  await page.getByRole("button", { name: "Revenir au tableau de bord", exact: true }).click();
+  await page.getByRole("button", { name: `${poste}, chez Verrerie Fictive : ouvrir la fiche` }).click();
+  await page.getByRole("heading", { level: 2, name: "Fiche de la candidature" }).waitFor();
+  await page.getByText(poste, { exact: true }).first().waitFor();
+  expect(await page.locator("main img, main script").count()).toBe(0);
+});
+
 test("fermer la fenêtre arrête l'API, et le jeton n'est écrit dans aucun fichier", async () => {
   const { origineDeLApi, dossierDeDonnees } = fenetre;
 

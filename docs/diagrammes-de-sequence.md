@@ -1,6 +1,6 @@
 # Diagrammes de séquence de la V1
 
-- **Mis à jour le** : 2026-11-28, avec #59
+- **Mis à jour le** : 2026-11-28, avec #59 ; 2026-12-08, avec #64
 - **Décisions** : [ADR-0001](adr/0001-cadrage-architecture-v1.md), D12 (diagrammes UML dans `docs/`) ; [ADR-0003](adr/0003-hote-interface-webview2.md) (hôte de l'interface, canal du jeton) ; [ADR-0004](adr/0004-v1-resserree-paliers.md) (V1 resserrée, livrée en paliers) ; [ADR-0011](adr/0011-relances-et-brouillon.md) (brouillon d'une relance) ; [ADR-0015](adr/0015-import-csv-des-offres.md) (import d'un fichier CSV) ; [ADR-0019](adr/0019-brouillon-de-relance-redige-par-l-ia.md) (brouillon rédigé par l'IA)
 - **Périmètre** : quatre parcours clés de la V1, tels que le code les fait. De quoi Sollicito est fait : [vues d'architecture](vues-d-architecture.md), et sa [vue des composants](vues-d-architecture.md#vue-des-composants)
 
@@ -242,6 +242,8 @@ sequenceDiagram
 | Encadré posé sur des lignes verticales | une précision sur ces participants |
 
 Les deux requêtes passent les contrôles du parcours précédent. `ImportDesOffres` écrit par les ports `IDepotDesOffres` et `IEcritureDesOffres` ; son format : [import CSV](import-csv.md).
+
+L'import du suivi de career-ops (#64, [ADR-0022](adr/0022-import-du-suivi-career-ops.md)) suit la même séquence, sans diagramme à part : ses routes `POST /api/candidatures/import/apercu` et `POST /api/candidatures/import` (`RoutesDeLImportDuSuivi`), la même copie d'avant, puis son cœur `ImportDuSuiviCareerOps`, qui écrit les candidatures et leurs entreprises neuves par les ports `IDepotDesCandidatures` et `IEcritureDesCandidatures`, en une transaction. Son format : [import career-ops](import-career-ops.md).
 
 L'import des offres du Forem, en tâche de fond, attend la V2 (ADR-0004, D4). La seule tâche de fond de la V1 est la sauvegarde automatique (`SauvegardesAutomatiques`, #26, [ADR-0008](adr/0008-sauvegardes-de-la-base.md)) : au lancement, la copie du jour si elle manque ; toutes les heures, celle d'un nouveau jour, ou un nouvel essai après un échec ; à la fermeture, la copie du jour refaite.
 

@@ -547,6 +547,94 @@ export const TAILLE_MAXIMALE_DU_FICHIER = 2 * 1024 * 1024;
 /** Le refus d'un fichier trop gros, celui de l'API (#40). */
 export const FICHIER_TROP_GROS = "Le fichier dépasse 2 Mo : découpez-le en plusieurs fichiers.";
 
+/**
+ * Le sort d'une ligne du suivi de career-ops (#64, ADR-0022) : ceux d'une ligne de CSV, et « pas envoyée », pour une
+ * ligne dont le statut dit que la candidature n'est pas partie.
+ */
+export type SortDUneLigneDuSuivi = SortDUneLigne | "pasEnvoyee";
+
+/** Une candidature en base qu'une ligne du suivi rencontre : son identifiant et son instant d'envoi, en UTC. */
+export interface CandidatureTrouvee {
+  id: number;
+  envoyeeLe: string;
+}
+
+/**
+ * Une ligne du tableau du suivi, telle que l'API en rend compte (#64). Une ligne invalide ne porte que son numéro et ses
+ * motifs, une ligne pas envoyée son numéro seul ; une ligne admise, ce qu'elle fait entrer, et ce qui explique son sort.
+ */
+export interface LigneDuSuiviRendue {
+  /** Son numéro dans le fichier : la première ligne est la ligne 1. */
+  ligne: number;
+  sort: SortDUneLigneDuSuivi;
+  entreprise: string | null;
+  poste: string | null;
+  /** L'instant de l'envoi, en UTC : la date de la ligne à 00:00, heure du poste. */
+  envoyeeLe: string | null;
+  /** Le statut où la candidature arrive. */
+  statut: StatutDeCandidature | null;
+  /** L'identifiant de la candidature importée. */
+  candidature: number | null;
+  /** La candidature déjà enregistrée, de même entreprise, même poste et même jour. */
+  trouvee: CandidatureTrouvee | null;
+  /** La ligne d'avant du fichier, de même entreprise, même poste et même jour. */
+  ligneDOrigine: number | null;
+  /** Les candidatures en base de même entreprise et de même poste, à un autre jour : les dix plus proches au plus. */
+  doublons: CandidatureTrouvee[] | null;
+  /** Leur nombre, en tout. */
+  nombreDeDoublons: number | null;
+  /** Les lignes d'avant du fichier, de même entreprise et de même poste, à un autre jour : les dix plus proches au plus. */
+  lignesDuFichier: number[] | null;
+  /** Leur nombre, en tout. */
+  nombreDeLignesDuFichier: number | null;
+  /** Les motifs d'une ligne invalide, par colonne (date, company, role, status), ou sous « ligne ». */
+  refus: Record<string, string[]> | null;
+}
+
+/** Les comptes d'un suivi (#64). */
+export interface ComptesDuSuivi {
+  /** Les lignes du tableau. */
+  lignes: number;
+  aImporter: number;
+  importees: number;
+  dejaEnregistrees: number;
+  enDouble: number;
+  /** À l'aperçu, en attente de l'accord ; à l'import, écartés. */
+  doublonsPossibles: number;
+  pasEnvoyees: number;
+  invalides: number;
+}
+
+/** Le nom de chaque colonne lue, sous la forme de l'en-tête (Company ou Entreprise…), fixé par le code. */
+export interface NomsDesColonnesDuSuivi {
+  date: string;
+  company: string;
+  role: string;
+  status: string;
+}
+
+/** Le compte rendu d'un suivi, à l'aperçu comme à l'import : chaque ligne, dans l'ordre du fichier, les comptes et les colonnes. */
+export interface CompteRenduDUnSuivi {
+  lignes: LigneDuSuiviRendue[];
+  comptes: ComptesDuSuivi;
+  colonnes: NomsDesColonnesDuSuivi;
+}
+
+/**
+ * Ce que rendent l'aperçu et l'import du suivi (#64) : le compte rendu, le motif du refus du fichier entier, ou, à
+ * l'import seulement, la copie de la base avant lui qui n'a pas pu se faire : rien n'est importé.
+ */
+export type ResultatDuSuivi =
+  | { issue: "lu"; compteRendu: CompteRenduDUnSuivi }
+  | { issue: "refuse"; motif: string }
+  | { issue: "copieImpossible" };
+
+/** La taille la plus grande du suivi, en octets : 4 Mo (#64). */
+export const TAILLE_MAXIMALE_DU_SUIVI = 4 * 1024 * 1024;
+
+/** Le refus d'un suivi trop gros, celui de l'API (#64). */
+export const SUIVI_TROP_GROS = "Le fichier dépasse 4 Mo.";
+
 /** Une réponse de l'API en erreur : jeton refusé, origine refusée, route inconnue… */
 export class ErreurDeLApi extends Error {
   readonly statut: number;
@@ -682,6 +770,16 @@ export interface ClientDeLApi {
    * possible que si sa ligne est dans `garder`.
    */
   importerUnFichierCsv(contenu: ArrayBuffer, garder: readonly number[]): Promise<ResultatDuFichier>;
+  /**
+   * L'aperçu de l'import du suivi de career-ops (#64) : ce que l'import ferait de chaque ligne du tableau, sans rien
+   * écrire. L'API ne reçoit que les octets du fichier, en base64 : ni son chemin, ni son nom.
+   */
+  examinerUnSuiviCareerOps(contenu: ArrayBuffer): Promise<ResultatDuSuivi>;
+  /**
+   * Importe le suivi de career-ops (#64), en une seule transaction : l'API refait l'examen, et ne garde un doublon
+   * possible que si sa ligne est dans `garder`.
+   */
+  importerUnSuiviCareerOps(contenu: ArrayBuffer, garder: readonly number[]): Promise<ResultatDuSuivi>;
 }
 
 /**
@@ -1012,7 +1110,36 @@ export function creerClientDeLApi(jeton: string, envoyer: typeof fetch = fetch):
     examinerUnFichierCsv: async (contenu) => lireLeCompteRendu(await ecrire("/api/offres/import/apercu", { contenu: enBase64(contenu) })),
     importerUnFichierCsv: async (contenu, garder) =>
       lireLeCompteRendu(await ecrire("/api/offres/import", { contenu: enBase64(contenu), garder: [...garder] })),
+    examinerUnSuiviCareerOps: async (contenu) =>
+      lireLeCompteRenduDuSuivi(await ecrire("/api/candidatures/import/apercu", { contenu: enBase64(contenu) })),
+    importerUnSuiviCareerOps: async (contenu, garder) =>
+      lireLeCompteRenduDuSuivi(await ecrire("/api/candidatures/import", { contenu: enBase64(contenu), garder: [...garder] })),
   };
+}
+
+// Le compte rendu du suivi (200), le refus du fichier (400, sur « contenu »), un corps trop gros (413), ou, à l'import, la
+// copie de la base avant lui qui n'a pas pu se faire (409). Toute autre réponse lève une erreur.
+async function lireLeCompteRenduDuSuivi(reponse: Response): Promise<ResultatDuSuivi> {
+  if (reponse.status === 200) {
+    return { issue: "lu", compteRendu: (await reponse.json()) as CompteRenduDUnSuivi };
+  }
+
+  if (reponse.status === 400) {
+    const motif = lireLesRefus(await reponse.json().catch(() => undefined), ["contenu"] as const)?.contenu?.[0];
+    if (motif !== undefined) {
+      return { issue: "refuse", motif };
+    }
+  }
+
+  if (reponse.status === 413) {
+    return { issue: "refuse", motif: SUIVI_TROP_GROS };
+  }
+
+  if (reponse.status === 409) {
+    return { issue: "copieImpossible" };
+  }
+
+  throw new ErreurDeLApi(reponse.status);
 }
 
 // Le compte rendu (200), le refus du fichier (400, sur « contenu »), un corps trop gros (413), refusé avant d'être lu :

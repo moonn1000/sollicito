@@ -1,10 +1,10 @@
 # Cas d'utilisation de la V1
 
-- **Mis à jour le** : 2026-11-27, avec #38, puis avec #40, puis avec #49
-- **Décisions** : [ADR-0004](adr/0004-v1-resserree-paliers.md) (ce que livre la V1, ses paliers, sa règle de coupe) ; [ADR-0001](adr/0001-cadrage-architecture-v1.md), D7 et D8 (IA facultative, l'humain valide chaque envoi) ; [ADR-0011](adr/0011-relances-et-brouillon.md) (relances, contacts, brouillon et délai par défaut)
+- **Mis à jour le** : 2026-11-27, avec #38, puis avec #40, puis avec #49 ; 2026-12-08, avec #64
+- **Décisions** : [ADR-0004](adr/0004-v1-resserree-paliers.md) (ce que livre la V1, ses paliers, sa règle de coupe) ; [ADR-0001](adr/0001-cadrage-architecture-v1.md), D7 et D8 (IA facultative, l'humain valide chaque envoi) ; [ADR-0011](adr/0011-relances-et-brouillon.md) (relances, contacts, brouillon et délai par défaut) ; [ADR-0022](adr/0022-import-du-suivi-career-ops.md) (l'import du suivi de career-ops, un cas de la V2)
 - **Périmètre** : ce que la personne en recherche d'emploi fait dans Sollicito en V1, palier par palier. Les règles de chaque cas sont dans le [modèle de domaine](modele-de-domaine.md), leurs protections dans le [modèle de menaces](modele-de-menaces.md) ; les systèmes extérieurs sont ceux des [vues d'architecture](vues-d-architecture.md).
 
-Chaque cas porte le palier qui le livre, de P1 à P5 (ADR-0004, « Paliers ») ; l'avancement se suit dans les [jalons](https://github.com/moonn1000/sollicito/milestones). Le diagramme suit la syntaxe bêta des cas d'utilisation de Mermaid 12 ; le tableau qui le suit fait foi.
+Chaque cas porte le palier qui le livre, de P1 à P5 (ADR-0004, « Paliers »), ou V2 pour un cas de la V2 déjà livré ; l'avancement se suit dans les [jalons](https://github.com/moonn1000/sollicito/milestones). Le diagramme suit la syntaxe bêta des cas d'utilisation de Mermaid 12 ; le tableau qui le suit fait foi.
 
 ## Diagramme
 
@@ -30,6 +30,7 @@ systemBoundary candidatures["Candidatures"]@{ type: package }
   historique("Relire l'historique daté d'une candidature") <<P2>>
   modifier("Modifier une candidature") <<P2>>
   supprimer("Supprimer une candidature") <<P2>>
+  careerops("Importer son suivi depuis career-ops") <<V2>>
 end
 systemBoundary relances["Relances et contacts"]@{ type: package }
   suivre("Suivre ses relances à échéance") <<P3>>
@@ -61,6 +62,7 @@ personne -- noter
 personne -- historique
 personne -- modifier
 personne -- supprimer
+personne -- careerops
 personne -- suivre
 personne -- brouillon
 personne -- contact
@@ -87,7 +89,7 @@ postuler ..> : include enregistrer
 | Bonhomme | un acteur : la personne en recherche d'emploi, qui se sert de Sollicito, ou un système extérieur qui prend part au cas |
 | Ellipse | un cas d'utilisation |
 | Paquetage | un domaine de Sollicito ; ensemble, ils forment le système |
-| «P1» à «P5» | le palier qui livre le cas |
+| «P1» à «P5», «V2» | le palier qui livre le cas, ou la V2 pour un cas de la V2 déjà livré |
 | ‡ | une des cinq fonctions que la règle de coupe peut faire passer en V2 (ADR-0004, « Règle de coupe ») |
 | Trait plein | un acteur prend part au cas |
 | Trait pointillé «extend» | un cas facultatif, qui en complète un autre ; la flèche va vers le cas complété |
@@ -106,6 +108,7 @@ postuler ..> : include enregistrer
 | Candidatures | Relire l'historique daté d'une candidature | [#12](https://github.com/moonn1000/sollicito/issues/12) | P2 |
 | Candidatures | Modifier une candidature : entreprise, poste, date d'envoi, et le nom d'une entreprise | [#25](https://github.com/moonn1000/sollicito/issues/25) | P2 |
 | Candidatures | Supprimer une candidature | [#25](https://github.com/moonn1000/sollicito/issues/25) | P2 |
+| Candidatures | Importer son suivi depuis career-ops : un aperçu ligne par ligne, chaque doublon possible gardé ou non, puis l'import en une fois, précédé d'une copie de la base ; les statuts rejoués par les passages permis, sans relance | [#64](https://github.com/moonn1000/sollicito/issues/64) | V2 |
 | Relances et contacts | Suivre ses relances à échéance : planifier une relance, la changer, voir celles qui sont échues ou de la semaine, la marquer faite ou abandonnée | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
 | Relances et contacts | Ouvrir le brouillon d'une relance dans sa messagerie, que l'utilisateur envoie lui-même | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
 | Relances et contacts | Tenir les contacts d'une entreprise : nom, adresse e-mail ; les ajouter, les corriger, les supprimer | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
@@ -129,6 +132,6 @@ Ces cas ne sont pas dessinés : ils attendent la V2 (ADR-0004, « Ce qui attend 
 - Recevoir les offres du Forem, de l'API du VDAB, ou importer une offre par son adresse.
 - Construire son profil, obtenir un score de correspondance entre une offre et son profil, se faire aider pour ses CV et ses lettres, joindre des documents à une candidature.
 - Choisir un autre fournisseur d'IA, dont Mistral, ou un modèle local avec Ollama (#45).
-- Rechercher et filtrer ses candidatures, être prévenu d'une relance échue par une notification Windows, recharger un export, importer son suivi depuis career-ops.
+- Rechercher et filtrer ses candidatures, être prévenu d'une relance échue par une notification Windows, recharger un export.
 - Installer et désinstaller Sollicito sans perdre ses données.
 - Déposer le brouillon d'une relance dans Gmail ou Outlook, sans l'envoyer.
