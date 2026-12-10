@@ -141,6 +141,8 @@ Ouvrez alors la [page de téléchargement de WebView2](https://developer.microso
 
 Avec Claude, créez une clé limitée à un seul workspace : Sollicito n'envoie pas l'identifiant de workspace que la documentation d'Anthropic demande pour les autres clés[^workspace]. Ce qu'Anthropic ou OpenAI gardent de vos demandes relève de leurs conditions : lisez-les avant de choisir.
 
+**Les relances.** Elles se planifient dans la fiche d'une candidature : dans le « Tableau de bord », cliquez sur le poste pour l'ouvrir, puis, dans la section « Relance », sur « Planifier une relance ». Ce bouton n'apparaît que si la candidature n'est pas close et n'a pas déjà une relance à faire. Une fois la relance planifiée, « Préparer le brouillon » ouvre un brouillon dans votre messagerie : c'est vous qui l'envoyez.
+
 ## Installer une nouvelle version
 
 Sollicito ne se met pas à jour tout seul. Pour changer de version :
