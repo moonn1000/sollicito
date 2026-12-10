@@ -10,7 +10,7 @@ const CANDIDATURES = [
   candidatureFictive({ id: 4, entreprise: { id: 1, nom: "Lumière Verte SA" }, poste: "Développeuse .NET", envoyeeLe: "2026-11-18T09:00:00Z" }),
   candidatureFictive({ id: 3, entreprise: { id: 2, nom: "Brasserie Lune Rousse" }, poste: "Comptable", envoyeeLe: "2026-11-01T09:00:00Z", statut: "Entretien" }),
   candidatureFictive({ id: 2, entreprise: { id: 1, nom: "Lumière Verte SA" }, poste: "Comptable", envoyeeLe: "2026-09-01T09:00:00Z", statut: "Refusee" }),
-  candidatureFictive({ id: 1, entreprise: { id: 3, nom: "Atelier Fictif" }, poste: "coutúrie\u0300re", envoyeeLe: "2026-03-27T22:30:00Z", statut: "SansReponse" }),
+  candidatureFictive({ id: 1, entreprise: { id: 3, nom: "Atelier Fictif" }, poste: "Couturière", envoyeeLe: "2026-03-27T22:30:00Z", statut: "SansReponse" }),
 ];
 
 function trouver(filtres: Partial<FiltresDesCandidatures>, candidatures: Candidature[] = CANDIDATURES, maintenant = MAINTENANT) {

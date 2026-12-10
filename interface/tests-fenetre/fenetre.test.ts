@@ -367,7 +367,12 @@ test("la recherche et les filtres du tableau de bord se font dans la page, sans 
   await page.getByRole("button", { name: poste }).waitFor();
   await page.waitForLoadState("networkidle");
   const requetes: string[] = [];
-  const noter = (requete: Request) => requetes.push(requete.url());
+  // Le tableau de bord relit seul l'état des sauvegardes, toutes les 30 secondes : cette requête n'est pas de la recherche.
+  const noter = (requete: Request) => {
+    if (new URL(requete.url()).pathname !== "/api/sauvegardes") {
+      requetes.push(requete.url());
+    }
+  };
   page.on("request", noter);
 
   // Un texte piégé ne crée rien, et la liste vide ne le reprend pas.
