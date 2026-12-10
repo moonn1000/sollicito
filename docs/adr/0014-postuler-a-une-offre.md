@@ -1,6 +1,6 @@
 # ADR-0014 : postuler à une offre, le lien porté par la candidature, l'entreprise d'abord sur l'offre, la liste filtrée dans la page
 
-- **Statut** : acceptée
+- **Statut** : acceptée ; précisée le 2026-12-10 (#29) : la recherche et les filtres des candidatures, laissés en V2, se font eux aussi dans la page, aux règles de « La liste des offres, filtrée dans la page »
 - **Date** : 2026-11-22
 - **Précise** : [ADR-0001](0001-cadrage-architecture-v1.md), D5 (une offre fait l'objet d'au plus une candidature : le lien en base) ; [ADR-0004](0004-v1-resserree-paliers.md), « Ce qui attend la V2 » (la liste des offres se filtre dès la V1 ; la recherche et les filtres des candidatures restent en V2) ; [ADR-0005](0005-modele-de-domaine.md) et [ADR-0013](0013-offres-collees.md) (« Postuler » : l'entreprise et le poste de l'offre, l'offre sans entreprise, le doublon possible déjà postulé) ; [ADR-0007](0007-historique-en-vigueur-et-nom-corrige.md) (le nom corrigé d'une entreprise, qui s'affiche aussi dans ses offres)
 

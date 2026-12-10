@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import type { ClientDeLApi } from "../api/clientDeLApi.ts";
 import { clientSimule, comptesDuSuiviFictifs, compteRenduDuSuiviFictif, ligneDuSuiviFictive } from "../tests/clientSimule.ts";
 import { ImportDuSuivi } from "./ImportDuSuivi.tsx";
+import { AUCUN_FILTRE } from "./filtres.ts";
 import { TableauDeBord } from "./TableauDeBord.tsx";
 
 const PIEGE = "<img src=x onerror=alert(1)><script>alert('fictif')</script><b>gras</b>";
@@ -207,7 +208,7 @@ test("un examen qui échoue le dit", async () => {
 
 test("le tableau de bord ouvre l'import du suivi", () => {
   const importerUnSuivi = vi.fn();
-  render(<TableauDeBord client={clientSimule()} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} importerUnSuivi={importerUnSuivi} />);
+  render(<TableauDeBord client={clientSimule()} filtres={AUCUN_FILTRE} changerLesFiltres={vi.fn()} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} importerUnSuivi={importerUnSuivi} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Importer depuis career-ops…" }));
 

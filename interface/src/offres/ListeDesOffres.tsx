@@ -1,17 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClientDeLApi, OffreListee, SourceDOffre } from "../api/clientDeLApi.ts";
 import { afficherLInstant, LIBELLES_DES_STATUTS } from "../candidatures/affichage.ts";
-import {
-  AUCUN_FILTRE,
-  filtreActif,
-  filtrerLesOffres,
-  LIBELLES_DES_PERIODES,
-  LIBELLES_DES_SOURCES,
-  PERIODES_D_AJOUT,
-  RECHERCHE_AU_PLUS,
-  type FiltresDesOffres,
-  type PeriodeDAjout,
-} from "./affichage.ts";
+import { LIBELLES_DES_DERNIERS_JOURS, PERIODES, RECHERCHE_AU_PLUS, type Periode } from "../filtres/filtres.ts";
+import { AUCUN_FILTRE, filtreActif, filtrerLesOffres, LIBELLES_DES_SOURCES, type FiltresDesOffres } from "./affichage.ts";
 
 type Chargement = { etape: "chargement" } | { etape: "prete"; offres: OffreListee[] } | { etape: "echec" };
 
@@ -119,7 +110,7 @@ export function ListeDesOffres({
       )}
       {chargement.etape === "prete" && offres.length > 0 && (
         <>
-          <form className="filtres-des-offres" role="search" aria-label="Filtrer les offres" onSubmit={(evenement) => evenement.preventDefault()}>
+          <form className="filtres-de-la-liste" role="search" aria-label="Filtrer les offres" onSubmit={(evenement) => evenement.preventDefault()}>
             <div className="champ">
               <label htmlFor="recherche-des-offres">Rechercher</label>
               <input
@@ -156,11 +147,11 @@ export function ListeDesOffres({
               <select
                 id="periode-des-offres"
                 value={filtres.periode}
-                onChange={(evenement) => changer({ periode: evenement.target.value as PeriodeDAjout })}
+                onChange={(evenement) => changer({ periode: evenement.target.value as Periode })}
               >
-                {PERIODES_D_AJOUT.map((periode) => (
+                {PERIODES.map((periode) => (
                   <option key={periode} value={periode}>
-                    {LIBELLES_DES_PERIODES[periode]}
+                    {periode === "toutes" ? "Toutes" : LIBELLES_DES_DERNIERS_JOURS[periode]}
                   </option>
                 ))}
               </select>
@@ -173,7 +164,7 @@ export function ListeDesOffres({
               </div>
             )}
           </form>
-          <p className="compte-des-offres" role="status">
+          <p className="compte-de-la-liste" role="status">
             {compter(visibles.length, offres.length)}
           </p>
           {visibles.length === 0 ? (

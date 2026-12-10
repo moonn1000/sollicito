@@ -29,7 +29,7 @@ Si le calendrier glisse, cinq de ces fonctions peuvent passer en V2, dans un ord
 - Les offres du Forem et du VDAB, et l'import d'une offre par son adresse, une fois réglées la licence des données et la collecte.
 - Le score de correspondance entre une offre et son profil, l'aide à la rédaction des CV et des lettres, la construction du profil et les documents joints.
 - D'autres fournisseurs d'IA, dont Mistral.
-- La recherche et les filtres, la notification Windows d'une relance échue, le rechargement d'un export et l'import d'un suivi tenu dans career-ops, un autre outil de recherche d'emploi.
+- La notification Windows d'une relance échue et le rechargement d'un export.
 - Un installeur, l'étude du chiffrement des sauvegardes, une fenêtre qui ignore les réglages extérieurs capables de l'ouvrir au débogage, le détail des réglages de Windows qui limitent ce qui quitte la machine, et les guides complets.
 - Le dépôt des brouillons de relance dans Gmail ou Outlook, jamais envoyés, après son propre ADR.
 

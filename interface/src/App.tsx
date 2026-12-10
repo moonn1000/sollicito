@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import type { Candidature, ClientDeLApi, CopieGardee, FicheDUneCandidature as Fiche } from "./api/clientDeLApi.ts";
 import { FicheDUneCandidature } from "./candidatures/FicheDUneCandidature.tsx";
+import { AUCUN_FILTRE as AUCUN_FILTRE_DES_CANDIDATURES, type FiltresDesCandidatures } from "./candidatures/filtres.ts";
 import { ModificationDUneCandidature } from "./candidatures/ModificationDUneCandidature.tsx";
 import { SaisieDUneCandidature } from "./candidatures/SaisieDUneCandidature.tsx";
 import { TableauDeBord } from "./candidatures/TableauDeBord.tsx";
@@ -65,6 +66,8 @@ export function App({
   const [navigue, setNavigue] = useState(false);
   // Les filtres de la liste des offres (#38), gardés le temps de la session, en mémoire seulement : jamais écrits.
   const [filtresDesOffres, setFiltresDesOffres] = useState<FiltresDesOffres>(AUCUN_FILTRE);
+  // De même pour ceux des candidatures, au tableau de bord (#29).
+  const [filtresDesCandidatures, setFiltresDesCandidatures] = useState<FiltresDesCandidatures>(AUCUN_FILTRE_DES_CANDIDATURES);
 
   useEffect(() => {
     let affichee = true;
@@ -134,6 +137,8 @@ export function App({
           <TableauDeBord
             client={connexion.client}
             annonce={annonce}
+            filtres={filtresDesCandidatures}
+            changerLesFiltres={setFiltresDesCandidatures}
             nouvelleCandidature={() => naviguer({ nom: "saisie" })}
             ouvrirLaFiche={(candidature) => naviguer({ nom: "fiche", candidature })}
             ouvrirLesReglages={() => naviguer({ nom: "reglages" })}
