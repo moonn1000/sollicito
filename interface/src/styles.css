@@ -697,7 +697,7 @@ button {
    et l'aperçu d'une autre offre, ouvert sur place dans la saisie d'une offre (suites de #36). Le tableau reprend celui
    des candidatures. */
 
-.filtres-des-offres {
+.filtres-de-la-liste {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -705,19 +705,19 @@ button {
   margin: 1rem 0 0.5rem;
 }
 
-.filtres-des-offres .champ {
+.filtres-de-la-liste .champ {
   flex: 1 1 11rem;
 }
 
-.filtres-des-offres .champ:first-child {
+.filtres-de-la-liste .champ:first-child {
   flex-basis: 18rem;
 }
 
-.filtres-des-offres .aide {
+.filtres-de-la-liste .aide {
   margin: 0;
 }
 
-.compte-des-offres {
+.compte-de-la-liste {
   margin: 0 0 0.5rem;
   color: var(--texte-discret);
 }

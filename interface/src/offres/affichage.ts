@@ -1,5 +1,6 @@
 import type { CandidatureDeLOffre, FicheDUneOffre, OffreListee, OffreSignalee, SourceDOffre } from "../api/clientDeLApi.ts";
-import { afficherLInstant, LIBELLES_DES_STATUTS, simplifier } from "../candidatures/affichage.ts";
+import { afficherLInstant, LIBELLES_DES_STATUTS } from "../candidatures/affichage.ts";
+import { rechercher, situerDansLaPeriode, type Periode } from "../filtres/filtres.ts";
 import { afficherLeJour, jourDeLEnvoi } from "../relances/affichage.ts";
 
 /** Les sources d'une offre, en toutes lettres. */
@@ -48,20 +49,6 @@ export function annonceDeLaPostulation(candidature: { poste: string; entreprise:
   return `Candidature enregistrée depuis l'offre : ${candidature.poste}, chez ${candidature.entreprise.nom}.`;
 }
 
-/** Les périodes du filtre par date d'ajout (#38) : toutes, ou les derniers jours, aujourd'hui compris. */
-export type PeriodeDAjout = "toutes" | "7" | "30" | "90";
-
-/** Les périodes, dans l'ordre où le filtre les propose. */
-export const PERIODES_D_AJOUT: readonly PeriodeDAjout[] = ["toutes", "7", "30", "90"];
-
-/** Les périodes, en toutes lettres. */
-export const LIBELLES_DES_PERIODES: Record<PeriodeDAjout, string> = {
-  toutes: "Toutes",
-  "7": "Ces 7 derniers jours",
-  "30": "Ces 30 derniers jours",
-  "90": "Ces 90 derniers jours",
-};
-
 /**
  * Les filtres de la liste des offres (#38). Ils ne servent que dans la page, sur la liste déjà lue : rien de la
  * recherche ne quitte l'interface, ni dans une adresse, ni dans un corps.
@@ -71,14 +58,12 @@ export interface FiltresDesOffres {
   texte: string;
   /** Une source, ou toutes. */
   source: SourceDOffre | "toutes";
-  periode: PeriodeDAjout;
+  /** La période d'ajout. */
+  periode: Periode;
 }
 
 /** Aucun filtre : toutes les offres. */
 export const AUCUN_FILTRE: FiltresDesOffres = { texte: "", source: "toutes", periode: "toutes" };
-
-/** La longueur la plus grande du texte cherché. */
-export const RECHERCHE_AU_PLUS = 200;
 
 /** Vrai si un filtre au moins est posé, texte de blancs compris : « Effacer les filtres » le remet à zéro. */
 export function filtreActif(filtres: FiltresDesOffres): boolean {
@@ -92,26 +77,14 @@ export function filtreActif(filtres: FiltresDesOffres): boolean {
  * - la période : le jour local d'ajout est l'un des derniers jours choisis, aujourd'hui compris.
  */
 export function filtrerLesOffres(offres: readonly OffreListee[], filtres: FiltresDesOffres, maintenant: Date): OffreListee[] {
-  const mots = simplifier(filtres.texte).split(" ").filter((mot) => mot.length > 0);
-  const depuis = filtres.periode === "toutes" ? undefined : premierJour(maintenant, Number(filtres.periode));
-  return offres.filter((offre) => {
-    if (filtres.source !== "toutes" && offre.source !== filtres.source) {
-      return false;
-    }
-
-    if (depuis !== undefined && jourDeLEnvoi(offre.ajouteeLe) < depuis) {
-      return false;
-    }
-
-    const champs = [offre.poste, offre.entreprise?.nom ?? "", offre.lieu ?? ""].map(simplifier);
-    return mots.every((mot) => champs.some((champ) => champ.includes(mot)));
-  });
-}
-
-// Le premier jour local d'une période de n jours qui finit aujourd'hui : « 7 derniers jours » commence six jours avant.
-function premierJour(maintenant: Date, jours: number): string {
-  const debut = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - (jours - 1), 12);
-  return jourDeLEnvoi(debut.toISOString());
+  const repond = rechercher(filtres.texte);
+  const tombeDansLaPeriode = situerDansLaPeriode(filtres.periode, maintenant);
+  return offres.filter(
+    (offre) =>
+      (filtres.source === "toutes" || offre.source === filtres.source) &&
+      tombeDansLaPeriode(offre.ajouteeLe) &&
+      repond([offre.poste, offre.entreprise?.nom ?? "", offre.lieu ?? ""]),
+  );
 }
 
 /** Le bouton qui demande à l'IA de proposer les champs d'une offre collée (#46), et son libellé pendant la demande. */
