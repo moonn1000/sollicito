@@ -69,8 +69,9 @@ describe("la période d'envoi", () => {
   });
 
   test("compte des jours, pas des heures, à travers le passage à l'heure d'été", () => {
-    // Le 29/03/2026 n'a que 23 heures : les sept jours qui finissent le 30/03 commencent quand même le 24/03 à minuit.
-    expect(gardees("7", "2026-03-30T10:00:00Z", "2026-03-23T22:30:00Z", "2026-03-23T23:30:00Z")).toEqual(["2026-03-23T23:30:00Z"]);
+    // Le 29/03/2026 n'a que 23 heures. Le 31/03 à 00:30, six fois 24 heures ramènent au 24/03 à 23:30 ; les sept jours
+    // commencent pourtant le 25/03 à minuit.
+    expect(gardees("7", "2026-03-30T22:30:00Z", "2026-03-24T22:30:00Z", "2026-03-24T23:30:00Z")).toEqual(["2026-03-24T23:30:00Z"]);
   });
 });
 

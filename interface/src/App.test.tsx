@@ -313,6 +313,35 @@ test("les filtres du tableau de bord restent quand on ouvre une fiche, puis qu'o
   expect(listerLesCandidatures.mock.calls.every((appel) => appel.length === 0)).toBe(true);
 });
 
+test("enregistrer une candidature garde les filtres du tableau de bord, même quand ils la cachent (#29)", async () => {
+  const enregistrees = [
+    candidatureFictive({ id: 1, entreprise: { id: 2, nom: "Brasserie Lune Rousse" }, statut: "Entretien" }),
+    candidatureFictive({ id: 2 }),
+  ];
+  const client = clientSimule({
+    listerLesCandidatures: async () => [...enregistrees],
+    enregistrerUneCandidature: async (saisie) => {
+      const candidature = candidatureFictive({ id: 3, entreprise: { id: 3, nom: saisie.entreprise }, poste: saisie.poste });
+      enregistrees.unshift(candidature);
+      return { enregistree: true, candidature };
+    },
+  });
+  render(<App connecter={async () => client} />);
+  fireEvent.change(await screen.findByLabelText("Rechercher"), { target: { value: "brasserie" } });
+  fireEvent.change(screen.getByLabelText("Statut"), { target: { value: "Entretien" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Nouvelle candidature" }));
+  fireEvent.change(screen.getByLabelText("Entreprise"), { target: { value: "Atelier Fictif" } });
+  fireEvent.change(screen.getByLabelText("Poste"), { target: { value: "Couturière" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enregistrer la candidature" }));
+
+  // L'annonce dit l'enregistrement, et le compte, que des candidatures ne se voient pas.
+  expect(await screen.findByText("Candidature enregistrée : Couturière, chez Atelier Fictif.")).toBeDefined();
+  expect(await screen.findByText("1 candidature sur 3")).toBeDefined();
+  expect(screen.getByLabelText<HTMLInputElement>("Rechercher").value).toBe("brasserie");
+  expect(screen.getByLabelText<HTMLSelectElement>("Statut").value).toBe("Entretien");
+});
+
 test("la carte « Connecter une IA ? » mène à la section « IA » des réglages, qui prend le focus (#43)", async () => {
   render(<App connecter={async () => clientSimule({ lireLEtatDeLIA: async () => etatDeLIAFictif({ choisi: false }) })} />);
 
