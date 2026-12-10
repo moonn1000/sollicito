@@ -101,9 +101,8 @@ public sealed class LancementDeLaBaseTests
                 var refus = await Assert.ThrowsAnyAsync<Exception>(() => LancerAsync(dossier, builder => builder
                     .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection([new("Logging:LogLevel:Default", "Trace")]))
                     .ConfigureLogging(journaux => journaux.AddProvider(capture))));
-                // Un dépassement n'est pas le refus attendu (#132). Le type du refus n'est pas exigé : sous l'hôte des tests, un
-                // lancement qui échoue peut rendre ObjectDisposedException à la place de son erreur (#88, point 19). Le témoin
-                // du journal, plus bas, dit que c'est bien ce refus. Un dépassement est relancé tel quel, avec sa pile.
+                // Un dépassement n'est pas le refus attendu (#132) : il est relancé tel quel, avec sa pile. Le témoin du
+                // journal, plus bas, dit que c'est bien ce refus.
                 if (refus is TimeoutException)
                 {
                     ExceptionDispatchInfo.Throw(refus);

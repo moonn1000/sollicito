@@ -21,7 +21,7 @@ namespace Sollicito.Api.Tests.Outils;
 /// </summary>
 public sealed class ApiLancee : IAsyncLifetime
 {
-    private readonly WebApplicationFactory<Program> _racine = new();
+    private readonly UsineDeLApi _racine;
     private readonly WebApplicationFactory<Program> _usine;
 
     /// <summary>L'API telle qu'elle se lance, en environnement de développement (celui des tests).</summary>
@@ -30,8 +30,9 @@ public sealed class ApiLancee : IAsyncLifetime
     {
     }
 
-    private ApiLancee(Action<IWebHostBuilder> ajuster)
+    private ApiLancee(Action<IWebHostBuilder> ajuster, Action? avantLEcoute = null)
     {
+        _racine = new UsineDeLApi(avantLEcoute);
         _usine = _racine.WithWebHostBuilder(builder =>
         {
             // Avant les réglages du test, qui peuvent encore le remplacer.
@@ -96,10 +97,13 @@ public sealed class ApiLancee : IAsyncLifetime
         .Replace("{origine}", Origine, StringComparison.Ordinal)
         .Replace("{jeton}", Jeton, StringComparison.Ordinal);
 
-    /// <summary>Lance l'API après avoir ajusté sa construction (environnement, configuration, journaux).</summary>
-    public static async Task<ApiLancee> LancerAsync(Action<IWebHostBuilder> ajuster)
+    /// <summary>
+    /// Lance l'API après avoir ajusté sa construction (environnement, configuration, journaux). Un lancement qui échoue rend
+    /// son erreur (<see cref="UsineDeLApi"/>) ; <paramref name="avantLEcoute"/> ne sert qu'au test de cette garantie.
+    /// </summary>
+    public static async Task<ApiLancee> LancerAsync(Action<IWebHostBuilder> ajuster, Action? avantLEcoute = null)
     {
-        var api = new ApiLancee(ajuster);
+        var api = new ApiLancee(ajuster, avantLEcoute);
         try
         {
             await api.InitializeAsync();
