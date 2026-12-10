@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.1](https://github.com/moonn1000/sollicito/compare/v1.0.0...v1.0.1) (2026-12-09)
+
+
+### Corrections
+
+* **deps:** embarquer .NET 10.0.16, qui corrige des failles de sécurité ([#167](https://github.com/moonn1000/sollicito/issues/167)) ([e276390](https://github.com/moonn1000/sollicito/commit/e2763908be0aac501dea29e167f4fc825f94a045))
+* **export:** neutraliser une formule après une virgule ou une tabulation dans le CSV ([#161](https://github.com/moonn1000/sollicito/issues/161)) ([d1da574](https://github.com/moonn1000/sollicito/commit/d1da574f7604e70c572b564df42d85943052e9cf))
+* **fenetre:** bloquer WebRTC dans la fenêtre ([#154](https://github.com/moonn1000/sollicito/issues/154)) ([7806a58](https://github.com/moonn1000/sollicito/commit/7806a58667268888b6bd45cfdca0ac7e61b7fb9d))
+* **fenetre:** couper les crochets de démarrage de .NET ([#153](https://github.com/moonn1000/sollicito/issues/153)) ([91650e8](https://github.com/moonn1000/sollicito/commit/91650e8780b72ee7f4b268528a30ae6e4926eda9))
+* **fenetre:** écarter les variables WEBVIEW2_* avant de créer le navigateur intégré ([#151](https://github.com/moonn1000/sollicito/issues/151)) ([47ec14c](https://github.com/moonn1000/sollicito/commit/47ec14cd889387640c0d1f140ba277056abbcc43))
+* **fenetre:** ne laisser la fenêtre joindre que l'application ([#159](https://github.com/moonn1000/sollicito/issues/159)) ([67ea496](https://github.com/moonn1000/sollicito/commit/67ea4965847f1f7d73a6dfcd0f9ba59a95a457bb))
+
 ## 1.0.0 (2026-12-01)
 
 

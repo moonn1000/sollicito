@@ -9,6 +9,11 @@
     <RootNamespace>Sollicito.Fenetre</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Les crochets de démarrage de .NET coupés (#120) : DOTNET_STARTUP_HOOKS ferait charger un assembly de son choix
+         avant Main, et l'exe, qui n'est pas élagué, les honorait. Le réglage vaut pour toutes les configurations, la
+         version de test comprise, dont un test le garde (interface/tests-fenetre/crochets.test.ts). Effet de bord : plus
+         de rechargement à chaud (dotnet watch) pour ce projet. -->
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
   <!-- Publication : un exe autonome d'un seul fichier, compressé (ADR-0009), runtimes .NET embarqués, bibliothèques

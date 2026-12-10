@@ -115,7 +115,7 @@ Un bouton du tableau de bord ouvre l'écran : le choix du fichier, l'aperçu lig
 - **Les alias de career-ops**, pour les statuts et pour les autres langues de l'en-tête : une trentaine de noms en plusieurs langues, une liste figée de plus, qui suivrait mal la leur. En garder deux ou trois serait arbitraire. Seule la forme française de l'en-tête est admise, à côté de l'anglaise : c'est la langue de Sollicito, et celle d'un suivi qu'on aurait traduit.
 - **Mettre à jour une candidature déjà importée** quand career-ops l'a fait avancer : un passage de plus, et une règle de rapprochement plus fragile ; une candidature changée dans Sollicito entrerait en conflit avec la ligne.
 - **Une synchronisation dans les deux sens** : Sollicito écrirait dans les fichiers d'un autre outil.
-- **Une colonne d'origine** (le `#` de career-ops) pour reconnaître le réimport : le format de l'export passerait en version 2 (ADR-0020), pour un numéro que career-ops peut réécrire.
+- **Une colonne d'origine** (le `#` de career-ops) pour reconnaître le réimport : le format de l'export changerait encore de version (ADR-0020, ADR-0021), pour un numéro que career-ops peut réécrire.
 - **La règle stricte seule**, sans doublon possible : la même candidature, datée autrement dans les deux outils, entrerait deux fois sans un mot.
 - **`Discarded` en Retirée** : rien ne dit si la candidature était partie, et career-ops y range aussi les candidatures sans réponse. **`Assessment` en Entretien** : une épreuve en ligne n'est pas un entretien.
 - **La date à midi** : future pour une ligne du jour avant midi. **La date du passage à `Applied`**, lue dans `status-log.tsv` : un second fichier, et un second format.

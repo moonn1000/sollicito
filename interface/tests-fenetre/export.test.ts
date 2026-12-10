@@ -107,7 +107,7 @@ test("un export JSON s'enregistre dans le fichier choisi, sans que la page ni le
       candidatures: { poste: string }[];
     };
     expect(export_.format).toBe("sollicito-export");
-    expect(export_.version).toBe(1);
+    expect(export_.version).toBe(2);
     expect(export_.entreprises.map((entreprise) => entreprise.nom)).toEqual(["Atelier Éole Fictif-Export"]);
     expect(export_.candidatures.map((candidature) => candidature.poste)).toEqual(["Comptable « senior » Poste-Export"]);
     // Rien de provisoire ne reste à côté de l'export.

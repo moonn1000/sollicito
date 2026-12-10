@@ -22,9 +22,9 @@ public sealed class ExportEnCsvTests
     [InlineData("+32 4 123 45 67", "'+32 4 123 45 67")]
     [InlineData("-5", "'-5")]
     [InlineData("@SOMME(A1:A2)", "'@SOMME(A1:A2)")]
-    [InlineData("\t=1+1", "'\t=1+1")]
-    [InlineData("\r=1+1", "\"'\r=1+1\"")]
-    [InlineData("\n=1+1", "\"'\n=1+1\"")]
+    [InlineData("\t=1+1", "'\t'=1+1")]
+    [InlineData("\r=1+1", "\"'\r'=1+1\"")]
+    [InlineData("\n=1+1", "\"'\n'=1+1\"")]
     [InlineData("＝1+1", "'＝1+1")]
     [InlineData("＋1", "'＋1")]
     [InlineData("－1", "'－1")]
@@ -54,11 +54,65 @@ public sealed class ExportEnCsvTests
     [InlineData("dit \"oui\"", "\"dit \"\"oui\"\"\"")]
     [InlineData("ligne 1\nligne 2", "\"ligne 1\nligne 2\"")]
     [InlineData("ligne 1\r\nligne 2", "\"ligne 1\r\nligne 2\"")]
-    [InlineData("=1+2\";=1+2", "\"'=1+2\"\";=1+2\"")]
+    [InlineData("=1+2\";=1+2", "\"'=1+2\"\";'=1+2\"")]
     [InlineData("a,b", "a,b")]
     public void Une_cellule_qui_porte_le_separateur_un_guillemet_ou_une_fin_de_ligne_s_entoure_de_guillemets(string valeur, string attendue)
     {
         Assert.Equal(attendue, EcrivainCsv.Cellule(valeur));
+    }
+
+    // #127 : un tableur réglé sur un autre séparateur, ou qui coupe aussi à la tabulation, fait une nouvelle cellule de ce
+    // qui suit une virgule, un point-virgule, une tabulation ou une fin de ligne, guillemets ou pas.
+    [Theory]
+    [InlineData("x,=1+2,", "x,'=1+2,")]
+    [InlineData("Dupont,+32 4 123 45 67", "Dupont,'+32 4 123 45 67")]
+    [InlineData("a,-5", "a,'-5")]
+    [InlineData("a,@SOMME(A1)", "a,'@SOMME(A1)")]
+    [InlineData("a,＝1", "a,'＝1")]
+    [InlineData("a\t=1", "a\t'=1")]
+    [InlineData("a;=1", "\"a;'=1\"")]
+    [InlineData("a\n=1", "\"a\n'=1\"")]
+    [InlineData("a\r\n=1", "\"a\r\n'=1\"")]
+    [InlineData("a,\t=1", "a,\t'=1")]
+    [InlineData("=1,=2", "'=1,'=2")]
+    public void Une_formule_apres_une_coupure_dans_une_cellule_recoit_une_apostrophe(string valeur, string attendue)
+    {
+        Assert.Equal(attendue, EcrivainCsv.Cellule(valeur));
+    }
+
+    // Ce qui reste hors de la règle : une espace ou un guillemet entre la coupure et la formule, et une coupure qui n'en
+    // précède aucune.
+    [Theory]
+    [InlineData("a, =1", "a, =1")]
+    [InlineData("a,\"=1", "\"a,\"\"=1\"")]
+    [InlineData("1,5", "1,5")]
+    [InlineData("a,b\tc", "a,b\tc")]
+    public void Une_coupure_qui_ne_precede_pas_une_formule_ne_change_rien(string valeur, string attendue)
+    {
+        Assert.Equal(attendue, EcrivainCsv.Cellule(valeur));
+    }
+
+    [Fact]
+    public void Aucun_morceau_d_une_ligne_ecrite_coupee_a_une_coupure_ne_commence_comme_une_formule()
+    {
+        // L'oracle : chaque début d'une formule, après chaque coupure, seul, au début, au milieu, en fin de valeur, et
+        // collé à une autre coupure. La ligne écrite, coupée à la virgule, au point-virgule, à la tabulation, au retour
+        // chariot et au saut de ligne, ne donne aucun morceau qui commence comme une formule.
+        const string Coupures = ",;\t\r\n";
+        const string Debuts = "=+-@\t\r\n＝＋－＠";
+        var valeurs = new List<string>();
+        foreach (var coupure in Coupures)
+        {
+            foreach (var debut in Debuts)
+            {
+                valeurs.AddRange([$"{coupure}{debut}1", $"x{coupure}{debut}1", $"x{coupure}{debut}", $"{debut}{coupure}{debut}", $"x{coupure}{coupure}{debut}1", $"\"{coupure}{debut}1\""]);
+            }
+        }
+
+        var ligne = string.Join(EcrivainCsv.Separateur, valeurs.Select(EcrivainCsv.Cellule));
+        var morceaux = ligne.Split([',', ';', '\t', '\r', '\n']);
+
+        Assert.DoesNotContain(morceaux, morceau => morceau.Length > 0 && Debuts.Contains(morceau[0], StringComparison.Ordinal));
     }
 
     [Fact]
@@ -96,7 +150,7 @@ public sealed class ExportEnCsvTests
             Assert.Equal(new DateTime(2026, 11, 27, 14, 0, 0), entree.LastWriteTime.DateTime);
         }
 
-        Assert.Equal(["format;version;exporteLe", "sollicito-export-csv;1;2026-11-27T13:00:00Z", ""], fichiers["export.csv"]);
+        Assert.Equal(["format;version;exporteLe", "sollicito-export-csv;2;2026-11-27T13:00:00Z", ""], fichiers["export.csv"]);
         Assert.Equal(["id;nom;cle", "1;'-Moins SA;moins", "2;Atelier Éole & Fils;atelier eole fils", ""], fichiers["entreprises.csv"]);
         Assert.Equal(["id;entrepriseId;nom;email", "3;2;\"Zoé ; Lefèvre\";zoe@exemple.invalid", ""], fichiers["contacts.csv"]);
         Assert.Equal(

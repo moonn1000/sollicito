@@ -47,7 +47,7 @@ public sealed class ExportEnJsonTests
             """
             {
               "format": "sollicito-export",
-              "version": 1,
+              "version": 2,
               "exporteLe": "2026-11-27T13:00:00Z",
               "entreprises": [
                 {

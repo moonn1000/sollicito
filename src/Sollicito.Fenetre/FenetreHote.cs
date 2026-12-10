@@ -12,8 +12,8 @@ using Sollicito.Application.Sauvegardes;
 namespace Sollicito.Fenetre;
 
 /// <summary>
-/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et ne
-/// laisse rien sortir vers une autre origine (ADR-0001, D9, « Fenêtre »). Elle remet le jeton à l'interface par son
+/// La fenêtre hôte de l'ADR-0003 : WebView2 dans une fenêtre WinForms, qui n'affiche que l'interface locale et retient
+/// ce que la page enverrait vers une autre origine (ADR-0001, D9, « Fenêtre » ; ce qui reste : modèle de menaces). Elle remet le jeton à l'interface par son
 /// canal interne, lui ouvre le dialogue de dossier des sauvegardes (#26, ADR-0008), ouvre dans la messagerie le
 /// brouillon d'une relance (#14, ADR-0011), ou le texte relu de son premier jet (#47, ADR-0019), restaure une copie
 /// gardée après le oui de l'utilisateur dans son propre dialogue (#28, ADR-0012), et exporte toutes les données dans le
@@ -34,6 +34,9 @@ internal sealed class FenetreHote : Form
     private readonly ExportDesDonnees _export;
     private readonly WebView2 _vue = new() { Dock = DockStyle.Fill };
     private CoreWebView2Environment? _environnement;
+    // Le script que l'hôte pose à la création de chaque document, cadres compris (#119) : il retire les constructeurs
+    // d'une connexion WebRTC. La politique de sécurité du contenu ne s'applique pas à un script de l'hôte.
+    private const string ScriptSansWebRtc = "delete globalThis.RTCPeerConnection; delete globalThis.webkitRTCPeerConnection;";
     // Les demandes de brouillon reçues pendant un autre, servies dans l'ordre ; au-delà, une demande est ignorée. Un
     // brouillon relu (#47) prend place dans la même file que celui de #14.
     private const int BrouillonsEnAttenteAuPlus = 4;
@@ -95,7 +98,8 @@ internal sealed class FenetreHote : Form
         SurchargesDuNavigateur.Effacer();
         var options = new CoreWebView2EnvironmentOptions
         {
-            AdditionalBrowserArguments = _lancement.ArgumentsDuNavigateur ?? "",
+            // Le navigateur ne joint que l'origine de l'interface (#155, #156, #158).
+            AdditionalBrowserArguments = $"{ArgumentsDeLaFenetre.Pour(_origine)} {_lancement.ArgumentsDuNavigateur}".TrimEnd(),
             AllowSingleSignOnUsingOSPrimaryAccount = false,
         };
         // Profil dans le dossier de données (ADR-0001, D10) : par défaut, WebView2 l'écrirait à côté de l'exe.
@@ -107,6 +111,9 @@ internal sealed class FenetreHote : Form
 
         var navigateur = _vue.CoreWebView2;
         Regler(navigateur.Settings);
+        // WebRTC retiré de chaque document dès sa création, avant tout script de la page (#119) : ses échanges STUN et
+        // TURN échappent au filtre des requêtes, et le runtime ne reconnaît pas la directive CSP webrtc.
+        await navigateur.AddScriptToExecuteOnDocumentCreatedAsync(ScriptSansWebRtc);
         if (_lancement.DossierDesTelechargements is { } telechargements)
         {
             // Un dossier absent ferait retomber le navigateur sur le dossier Téléchargements de l'utilisateur.
@@ -139,9 +146,11 @@ internal sealed class FenetreHote : Form
         };
         navigateur.WebMessageReceived += SurMessage;
 
-        // Toute requête vers une autre origine reçoit une réponse de la fenêtre elle-même, sans partir sur le réseau :
-        // elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003, « À vérifier »), et la
-        // politique de sécurité du contenu.
+        // Toute requête de la page vers une autre origine que le filtre voit reçoit une réponse de la fenêtre elle-même,
+        // sans partir sur le réseau : elle double l'annulation des navigations, qui laisse partir sa requête (ADR-0003,
+        // « À vérifier »), et la politique de sécurité du contenu. Le filtre ne voit ni le prérendu d'un lien, ni une
+        // résolution de nom, ni la connexion d'un lien de préconnexion ou d'une navigation annulée, que coupe
+        // ArgumentsDeLaFenetre (#155, #156, #158), ni WebRTC, retiré de la page (#119).
         navigateur.AddWebResourceRequestedFilter(
             "*",
             CoreWebView2WebResourceContext.All,

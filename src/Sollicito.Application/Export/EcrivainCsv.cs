@@ -8,7 +8,8 @@ namespace Sollicito.Application.Export;
 /// L'export en CSV (#49, ADR-0020 ; <c>docs/export.md</c>) : une archive ZIP d'un fichier par entité, pour un tableur, et
 /// <c>export.csv</c>, qui porte le nom et la version du format. Chaque fichier est en UTF-8 avec BOM, au séparateur
 /// <c>;</c>, aux guillemets de la RFC 4180, ses lignes finies par CRLF, avec les noms des champs du JSON en en-tête.
-/// Chaque cellule qui commence comme une formule reçoit une apostrophe en tête (<see cref="Cellule"/>). Chaque ligne s'écrit
+/// Chaque cellule qui commence comme une formule reçoit une apostrophe en tête, et chaque formule qui suit une coupure au
+/// milieu d'une cellule aussi (version 2, #127, ADR-0021 ; <see cref="Cellule"/>). Chaque ligne s'écrit
 /// dès qu'elle est lue, une entrée de l'archive à la fois : ni une table ni l'archive ne restent en mémoire. Le CSV sert à
 /// lire ses données dans un tableur ; le JSON, qui garde chaque valeur telle quelle, fait foi.
 /// </summary>
@@ -28,6 +29,11 @@ public static class EcrivainCsv
     // tabulation, le retour chariot et le saut de ligne (page « CSV Injection », lue le 2026-11-27).
     private static readonly SearchValues<char> DebutsDUneFormule = SearchValues.Create("=+-@\t\r\n＝＋－＠");
 
+    // Les coupures (#127, ADR-0021) : un tableur réglé sur un autre séparateur, ou qui coupe aussi à la tabulation, fait une
+    // nouvelle cellule de ce qui les suit, au milieu d'une cellule écrite, guillemets ou pas. Une formule qui suit l'une
+    // d'elles reçoit aussi une apostrophe.
+    private static readonly SearchValues<char> Coupures = SearchValues.Create(",;\t\r\n");
+
     // Ce qui oblige à entourer une cellule de guillemets : le séparateur, un guillemet, une fin de ligne.
     private static readonly SearchValues<char> AEntourer = SearchValues.Create(";\"\r\n");
 
@@ -35,9 +41,10 @@ public static class EcrivainCsv
     private static readonly UTF8Encoding Utf8AvecBom = new(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
 
     /// <summary>
-    /// Une cellule, telle qu'elle s'écrit dans le fichier : vide pour une valeur absente ; précédée d'une apostrophe si elle
-    /// commence comme une formule ; puis entre guillemets, chaque guillemet doublé, si elle porte le séparateur, un
-    /// guillemet ou une fin de ligne. Le reste de la valeur ne change pas.
+    /// Une cellule, telle qu'elle s'écrit dans le fichier : vide pour une valeur absente ; une apostrophe devant chaque
+    /// début d'une formule qui ouvre la valeur ou suit une coupure (virgule, point-virgule, tabulation, retour chariot, saut
+    /// de ligne) ; puis entre guillemets, chaque guillemet doublé, si elle porte le séparateur, un guillemet ou une fin de
+    /// ligne. Le reste de la valeur ne change pas.
     /// </summary>
     public static string Cellule(string? valeur)
     {
@@ -46,10 +53,37 @@ public static class EcrivainCsv
             return "";
         }
 
-        var neutralisee = DebutsDUneFormule.Contains(valeur[0]) ? "'" + valeur : valeur;
+        var neutralisee = Neutraliser(valeur);
         return neutralisee.AsSpan().ContainsAny(AEntourer)
             ? "\"" + neutralisee.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
             : neutralisee;
+    }
+
+    // Une apostrophe devant le début d'une formule qui ouvre la valeur, et devant celui qui suit une coupure de la valeur
+    // d'origine. Au milieu de la valeur, une coupure qui est aussi un début (tabulation, fin de ligne) n'en reçoit pas :
+    // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une fin de ligne d'une note n'en reçoit donc pas,
+    // mais une ligne qui commence par =, +, -, @ ou l'une de leurs formes pleine chasse en reçoit une, comme chaque ligne
+    // d'une liste à puces - ou + (« - A » → « '- A »).
+    private static string Neutraliser(string valeur)
+    {
+        if (!DebutsDUneFormule.Contains(valeur[0]) && !valeur.AsSpan(0, valeur.Length - 1).ContainsAny(Coupures))
+        {
+            return valeur;
+        }
+
+        var neutralisee = new StringBuilder(valeur.Length + 2);
+        for (var rang = 0; rang < valeur.Length; rang++)
+        {
+            if (DebutsDUneFormule.Contains(valeur[rang])
+                && (rang == 0 || (Coupures.Contains(valeur[rang - 1]) && !Coupures.Contains(valeur[rang]))))
+            {
+                neutralisee.Append('\'');
+            }
+
+            neutralisee.Append(valeur[rang]);
+        }
+
+        return neutralisee.ToString();
     }
 
     /// <summary>

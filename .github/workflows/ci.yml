@@ -44,6 +44,12 @@ jobs:
       - name: Régler le fuseau du poste sur Bruxelles
         run: tzutil /s "Romance Standard Time"
 
+      # L'audit des paquets NuGet, bloquant ici seulement (#122, Directory.Build.props) : une faille haute ou critique,
+      # dépendances indirectes comprises, ou des données d'audit injoignables arrêtent la pull request. La construction
+      # de l'exe (exe.yml) les garde en avertissements.
+      - name: Auditer les paquets NuGet
+        run: dotnet restore Sollicito.slnx -p:AuditBloquant=true
+
       # Restauration en mode verrouillé (CI=true, voir Directory.Build.props), construction, tests.
       - name: Construire et tester
         run: dotnet test --solution Sollicito.slnx
@@ -72,6 +78,10 @@ jobs:
       # Node.js est fourni par pnpm, à la version de package.json (devEngines.runtime).
       - name: Installer les dépendances du fichier de verrouillage
         run: pnpm install --frozen-lockfile
+
+      # L'audit des paquets livrés de l'interface (#122) : une faille haute ou critique arrête la pull request.
+      - name: Auditer les paquets pnpm livrés
+        run: pnpm audit --prod --audit-level high
 
       - name: Construire et tester
         run: pnpm run check
