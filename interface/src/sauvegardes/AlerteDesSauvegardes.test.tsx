@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { ErreurDeLApi } from "../api/clientDeLApi.ts";
+import { AUCUN_FILTRE } from "../candidatures/filtres.ts";
 import { TableauDeBord } from "../candidatures/TableauDeBord.tsx";
 import { clientSimule, sauvegardesFictives } from "../tests/clientSimule.ts";
 import { ECHEC_DE_L_ESSAI, INTERVALLE_DE_RELECTURE_EN_MS } from "./AlerteDesSauvegardes.tsx";
 
 function tableauDeBord(client: ReturnType<typeof clientSimule>, ouvrirLesReglages = vi.fn()) {
-  render(<TableauDeBord client={client} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={ouvrirLesReglages} />);
+  render(<TableauDeBord client={client} filtres={AUCUN_FILTRE} changerLesFiltres={vi.fn()} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={ouvrirLesReglages} />);
   return ouvrirLesReglages;
 }
 
@@ -325,7 +326,7 @@ test("le tableau de bord quitté pendant une lecture, l'état ne se relit plus",
       lireLesSauvegardes: vi.fn().mockReturnValueOnce(new Promise((rendre) => (rendreLaLecture = rendre))).mockResolvedValue(sauvegardesFictives()),
     });
     const { unmount } = render(
-      <TableauDeBord client={client} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={vi.fn()} />,
+      <TableauDeBord client={client} filtres={AUCUN_FILTRE} changerLesFiltres={vi.fn()} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={vi.fn()} />,
     );
     await screen.findByText("Aucune candidature enregistrée pour l'instant.");
     expect(client.lireLesSauvegardes).toHaveBeenCalledOnce();
@@ -348,7 +349,7 @@ test("le tableau de bord quitté, l'état ne se relit plus", async () => {
   try {
     const client = clientSimule();
     const { unmount } = render(
-      <TableauDeBord client={client} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={vi.fn()} />,
+      <TableauDeBord client={client} filtres={AUCUN_FILTRE} changerLesFiltres={vi.fn()} nouvelleCandidature={vi.fn()} ouvrirLaFiche={vi.fn()} ouvrirLesReglages={vi.fn()} />,
     );
     await screen.findByText("Aucune candidature enregistrée pour l'instant.");
     expect(client.lireLesSauvegardes).toHaveBeenCalledOnce();

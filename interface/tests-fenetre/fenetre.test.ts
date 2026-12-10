@@ -359,6 +359,41 @@ test("la fiche de la candidature fait avancer son statut et note un échange, pu
   expect(await page.getByRole("row").nth(1).getByRole("cell").allTextContents()).toEqual([entreprise, "Comptable", "27/03/2026 23:30", "Entretien"]);
 });
 
+test("la recherche et les filtres du tableau de bord se font dans la page, sans aucune requête (#29)", async () => {
+  const { page } = fenetre;
+  const poste = 'Comptable, chez <img src="x" onerror="alert(1)"> Lumière Verte SA : ouvrir la fiche';
+  await rechargerLInterface();
+  // La liste paraît quand sa lecture revient, les relances et la carte de l'IA quand la leur revient : on attend la page au repos.
+  await page.getByRole("button", { name: poste }).waitFor();
+  await page.waitForLoadState("networkidle");
+  const requetes: string[] = [];
+  const noter = (requete: Request) => requetes.push(requete.url());
+  page.on("request", noter);
+
+  // Un texte piégé ne crée rien, et la liste vide ne le reprend pas.
+  await page.getByLabel("Rechercher").fill('<img src="y" onerror="alert(2)">');
+  await page.getByText("Aucune candidature ne correspond à ces filtres.").waitFor();
+  await page.getByText("0 candidature sur 1", { exact: true }).waitFor();
+  expect(await page.locator("main img").count()).toBe(0);
+
+  // Sans accents ni majuscules, la recherche se combine avec le statut ; Entrée n'envoie rien.
+  await page.getByLabel("Rechercher").fill("LUMIERE comptable");
+  await page.getByLabel("Rechercher").press("Enter");
+  await page.getByLabel("Statut").selectOption({ label: "Entretien" });
+  await page.getByRole("button", { name: poste }).waitFor();
+  await page.getByLabel("Statut").selectOption({ label: "Acceptée" });
+  await page.getByText("0 candidature sur 1", { exact: true }).waitFor();
+
+  // « Effacer les filtres », au clavier, rend toute la liste, et le focus à la recherche.
+  await page.getByRole("button", { name: "Effacer les filtres", exact: true }).press("Enter");
+  await page.getByRole("button", { name: poste }).waitFor();
+  expect(await page.getByLabel("Rechercher").inputValue()).toBe("");
+  expect(await page.getByLabel("Rechercher").evaluate((champ) => champ === document.activeElement)).toBe(true);
+
+  page.off("request", noter);
+  expect(requetes).toEqual([]);
+});
+
 test("la candidature et son étape se corrigent depuis la fiche, puis la candidature se supprime après une confirmation affichée dans la page", async () => {
   const { page } = fenetre;
   const entreprise = '<img src="x" onerror="alert(1)"> Lumière Verte SA';

@@ -693,9 +693,9 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* La liste des offres et « Postuler » (#38) : les filtres, sur une ligne quand la place le permet, le compte des offres,
-   et l'aperçu d'une autre offre, ouvert sur place dans la saisie d'une offre (suites de #36). Le tableau reprend celui
-   des candidatures. */
+/* La liste des offres et « Postuler » (#38) : les filtres, sur une ligne quand la place le permet, et le compte, que le
+   tableau de bord reprend pour ses candidatures (#29) ; et l'aperçu d'une autre offre, ouvert sur place dans la saisie
+   d'une offre (suites de #36). Le tableau reprend celui des candidatures. */
 
 .filtres-de-la-liste {
   display: flex;
