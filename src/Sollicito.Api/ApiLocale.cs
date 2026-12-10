@@ -152,6 +152,8 @@ public static class ApiLocale
         builder.Services.AddScoped<EnregistrementDesCandidatures>();
         builder.Services.AddScoped<SuiviDesCandidatures>();
         builder.Services.AddScoped<ModificationDesCandidatures>();
+        // L'import du suivi de career-ops (#64, ADR-0022).
+        builder.Services.AddScoped<ImportDuSuiviCareerOps>();
         // Les relances et les contacts (#14) ; le délai par défaut se lit dans les réglages, et le brouillon ne s'ouvre
         // que par la fenêtre hôte, qui le prépare par BrouillonsDesRelances (ADR-0011).
         builder.Services.AddScoped<ContactsDesEntreprises>();
@@ -232,6 +234,7 @@ public static class ApiLocale
         RoutesDesRelances.Declarer(app);
         RoutesDesOffres.Declarer(app);
         RoutesDeLImport.Declarer(app);
+        RoutesDeLImportDuSuivi.Declarer(app);
         RoutesDeLExtraction.Declarer(app);
         RoutesDeLIA.Declarer(app);
 

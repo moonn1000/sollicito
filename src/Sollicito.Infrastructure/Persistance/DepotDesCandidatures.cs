@@ -183,11 +183,24 @@ internal sealed class DepotDesCandidatures(BaseDeSollicito baseDeSollicito) : ID
             await baseDeSollicito.SaveChangesAsync(annulation);
         }
 
+        public async Task AjouterAsync(IReadOnlyList<Candidature> candidatures, CancellationToken annulation)
+        {
+            baseDeSollicito.Candidatures.AddRange(candidatures);
+            await baseDeSollicito.SaveChangesAsync(annulation);
+        }
+
         public async Task AjouterAsync(Contact contact, CancellationToken annulation)
         {
             baseDeSollicito.Contacts.Add(contact);
             await baseDeSollicito.SaveChangesAsync(annulation);
         }
+
+        public async Task<IReadOnlyList<CandidatureDUneEntreprise>> ListerLesCandidaturesAsync(int entrepriseId, CancellationToken annulation) =>
+            await baseDeSollicito.Candidatures.AsNoTracking()
+                .Where(candidature => candidature.EntrepriseId == entrepriseId)
+                .OrderBy(candidature => candidature.Id)
+                .Select(candidature => new CandidatureDUneEntreprise(candidature.Id, candidature.Poste, candidature.EnvoyeeLe))
+                .ToListAsync(annulation);
 
         public async Task ValiderAsync(CancellationToken annulation)
         {

@@ -1,10 +1,10 @@
 # Modèle de domaine de la V1
 
-- **Mis à jour le** : 2026-11-27, avec #36 (coller une offre), puis avec #38 (postuler à une offre), puis avec #40 (importer des offres d'un fichier CSV), puis avec les suites de #14 et de #36 (#93, #98), puis avec #49 (exporter toutes ses données)
-- **Décisions** : [ADR-0001](adr/0001-cadrage-architecture-v1.md), D5 ; [ADR-0005](adr/0005-modele-de-domaine.md) (entreprises reconnues, offres dédoublonnées, dates et heures) ; [ADR-0007](adr/0007-historique-en-vigueur-et-nom-corrige.md) (étapes corrigées et historique en vigueur, nom affiché corrigé, entreprises proposées) ; [ADR-0008](adr/0008-sauvegardes-de-la-base.md) (réglages de l'application, hors de la base) ; [ADR-0011](adr/0011-relances-et-brouillon.md) (contact minimal, relances, brouillon et délai par défaut) ; [ADR-0013](adr/0013-offres-collees.md) (offres collées, empreinte, doublon possible avec accord, entreprises proposées) ; [ADR-0014](adr/0014-postuler-a-une-offre.md) (postuler à une offre, le lien porté par la candidature, la liste filtrée dans la page) ; [ADR-0015](adr/0015-import-csv-des-offres.md) (import d'un fichier CSV : le sort d'une ligne, l'empreinte sur les champs lus, le doublon possible gardé ligne à ligne) ; [ADR-0020](adr/0020-export-des-donnees.md) (l'export de toutes les données, hors du domaine)
+- **Mis à jour le** : 2026-11-27, avec #36 (coller une offre), puis avec #38 (postuler à une offre), puis avec #40 (importer des offres d'un fichier CSV), puis avec les suites de #14 et de #36 (#93, #98), puis avec #49 (exporter toutes ses données) ; 2026-12-08, avec #64 (importer son suivi de career-ops)
+- **Décisions** : [ADR-0001](adr/0001-cadrage-architecture-v1.md), D5 ; [ADR-0005](adr/0005-modele-de-domaine.md) (entreprises reconnues, offres dédoublonnées, dates et heures) ; [ADR-0007](adr/0007-historique-en-vigueur-et-nom-corrige.md) (étapes corrigées et historique en vigueur, nom affiché corrigé, entreprises proposées) ; [ADR-0008](adr/0008-sauvegardes-de-la-base.md) (réglages de l'application, hors de la base) ; [ADR-0011](adr/0011-relances-et-brouillon.md) (contact minimal, relances, brouillon et délai par défaut) ; [ADR-0013](adr/0013-offres-collees.md) (offres collées, empreinte, doublon possible avec accord, entreprises proposées) ; [ADR-0014](adr/0014-postuler-a-une-offre.md) (postuler à une offre, le lien porté par la candidature, la liste filtrée dans la page) ; [ADR-0015](adr/0015-import-csv-des-offres.md) (import d'un fichier CSV : le sort d'une ligne, l'empreinte sur les champs lus, le doublon possible gardé ligne à ligne) ; [ADR-0020](adr/0020-export-des-donnees.md) (l'export de toutes les données, hors du domaine) ; [ADR-0022](adr/0022-import-du-suivi-career-ops.md) (l'import du suivi de career-ops : les statuts rejoués par les passages permis, le doublon d'une candidature importée)
 - **Périmètre** : les huit entités de la D5. Six entrent en base en V1 : Entreprise, Contact, Offre, Candidature, Événement de candidature et Relance. Profil et Document sont modélisés ici et entrent en base en V2 ([spec de la V1](https://github.com/moonn1000/sollicito/issues/5), « Entités en base »).
 
-Ce modèle remplace l'esquisse de la D5 (ADR-0005). Le code du domaine le suit depuis #11 (`src/Sollicito.Domain`) : une pull request qui s'en écarte met ce document à jour. #11 y a ajouté les règles de la saisie (voir « Saisie d'une candidature ») ; #12, celles d'une étape (voir « Noter une étape ») ; #25, celles de la modification et de la suppression (voir « Modifier ou supprimer une candidature ») ; #14, celles des relances et du contact (voir « Relances » et « Contact ») ; #36, celles d'une offre collée et de sa correction (voir « Coller une offre ») ; #38, celles de « Postuler » et de la liste des offres (voir « Postuler à une offre ») ; #40, celles d'une ligne d'un fichier CSV (voir « Dédoublonner les offres »).
+Ce modèle remplace l'esquisse de la D5 (ADR-0005). Le code du domaine le suit depuis #11 (`src/Sollicito.Domain`) : une pull request qui s'en écarte met ce document à jour. #11 y a ajouté les règles de la saisie (voir « Saisie d'une candidature ») ; #12, celles d'une étape (voir « Noter une étape ») ; #25, celles de la modification et de la suppression (voir « Modifier ou supprimer une candidature ») ; #14, celles des relances et du contact (voir « Relances » et « Contact ») ; #36, celles d'une offre collée et de sa correction (voir « Coller une offre ») ; #38, celles de « Postuler » et de la liste des offres (voir « Postuler à une offre ») ; #40, celles d'une ligne d'un fichier CSV (voir « Dédoublonner les offres ») ; #64, celles d'une ligne du suivi de career-ops (voir « Importer un suivi career-ops »).
 
 ## Les entités
 
@@ -192,7 +192,7 @@ Cette table fait foi, et le diagramme la dessine. L'API refuse tout autre passag
 
 - **Départ** : une candidature commence toujours à Envoyée, avec sa date et son heure d'envoi, qui ne peuvent pas être dans le futur. Ce qui n'est pas encore envoyé reste une offre (#38).
 - **En cours ou close** : Envoyée, Entretien et Proposition sont en cours ; les quatre autres statuts closent la candidature.
-- **Chaque passage** ajoute un changement de statut à l'historique, daté par l'horloge. Une candidature saisie après coup prend donc ses statuts à la date de la saisie ; la vraie date d'un entretien passé se garde dans une étape, que l'utilisateur date lui-même.
+- **Chaque passage** ajoute un changement de statut à l'historique, daté par l'horloge. Une candidature saisie après coup prend donc ses statuts à la date de la saisie, et une candidature importée de career-ops (#64), à la date de l'import ; la vraie date d'un entretien passé se garde dans une étape, que l'utilisateur date lui-même.
 - **Corriger le dernier changement** : c'est la seule autre façon de changer de statut, et l'historique ne perd rien. La correction ajoute un changement de statut, daté par l'horloge, qui ramène la candidature au statut d'avant, et qui désigne par `Corrige` le changement corrigé. Celui-ci reste dans l'historique, marqué comme corrigé.
   - La correction porte sur le dernier changement qui n'est ni corrigé ni lui-même une correction, le dernier dans l'ordre d'enregistrement. Répétée, elle remonte donc jusqu'à Envoyée. Une correction ne se corrige pas : pour revenir au statut corrigé, on refait le passage.
   - L'écran désigne le changement qu'il veut corriger. Une demande répétée, ou faite depuis une fiche qui n'est plus à jour, vise un changement qui n'est plus le dernier : elle est refusée, et ne corrige pas un changement de plus.
@@ -455,6 +455,29 @@ La fiche d'une candidature (#12) mène à sa modification et à sa suppression (
 
 **Une étape mal datée** qui borne la date d'envoi se corrige (voir « Corriger une étape ») : corrigée, elle ne la borne plus.
 
+## Importer un suivi career-ops
+
+Le suivi de candidatures tenu dans career-ops, son fichier `data/applications.md`, s'importe en candidatures (#64, ADR-0022) : un aperçu qui n'écrit rien, puis l'import en une seule écriture exclusive, précédé de la copie d'avant une restauration ou un import, comme celui d'un fichier CSV d'offres. Son format est dans [l'import career-ops](import-career-ops.md). Une ligne importée n'est jamais mise à jour ensuite.
+
+- **Ce qui entre** : l'entreprise, le poste, la date et le statut d'une ligne, aux règles de la saisie (voir « Saisie d'une candidature »). Ni note, ni étape, ni relance : aucune relance n'est planifiée.
+- **La date d'envoi** est celle de la ligne, à 00:00, heure du poste : jamais dans le futur pour une ligne du jour, ni avant le 1er janvier 2000. Elle se corrige ensuite par la modification.
+- **Le statut** : la candidature part d'Envoyée, comme toute candidature, puis passe par les seuls passages permis jusqu'au statut de la ligne, chacun daté par l'horloge de l'import (voir « Statuts d'une candidature »). Ils se corrigent ensuite comme les autres, en remontant jusqu'à Envoyée.
+
+| career-ops | Statut à l'import | Passages ajoutés |
+| --- | --- | --- |
+| `Applied`, `Responded`, `Assessment` | Envoyée | aucun |
+| `Interview` | Entretien | Entretien |
+| `Offer` | Proposition | Entretien, puis Proposition |
+| `Hired` | Acceptée | Entretien, Proposition, puis Acceptée |
+| `Rejected` | Refusée | Refusée |
+| `Evaluated`, `SKIP`, `Discarded` | pas envoyée : non importée | — |
+
+- **Le doublon d'une candidature importée** : jusqu'ici, aucune règle ne rapprochait deux candidatures. Une ligne se compare par la clé de son entreprise (voir « Reconnaître une entreprise »), son poste normalisé comme celui d'une offre (voir « Dédoublonner les offres ») et le jour local de son envoi, dans le fuseau du poste ; aucune colonne neuve n'entre en base. La base d'abord, puis les lignes d'avant du fichier :
+  - les trois mêmes valeurs en base : la ligne est **déjà enregistrée**, et écartée ; un réimport n'ajoute donc que les lignes nouvelles ;
+  - les trois mêmes valeurs sur une ligne d'avant, à importer ou doublon possible : elle est **en double**, et écartée ;
+  - la même entreprise et le même poste à un autre jour, en base ou sur une ligne d'avant : c'est un **doublon possible**, qui ne s'importe qu'avec l'accord de l'utilisateur, donné ligne par ligne dans l'aperçu ; une ligne d'avant compte qu'elle soit gardée ou non. L'aperçu en montre, par ligne, au plus les dix plus proches en base et les dix plus proches dans le fichier, par le jour d'envoi, et le nombre de tous.
+- **L'entreprise** d'une ligne se reconnaît par sa clé, ou se crée une fois par fichier, sous le nom de la première ligne importée qui la désigne, sans qu'aucune entreprise ne soit renommée.
+
 ## Réglages et sauvegardes, hors du domaine
 
 Ni les réglages ni les sauvegardes ne sont des entités du domaine : rien d'eux n'entre dans la base (ADR-0008).
@@ -463,7 +486,7 @@ Ni les réglages ni les sauvegardes ne sont des entités du domaine : rien d'eux
 - **La clé d'IA** n'est pas une donnée du domaine : chiffrée par Data Protection, elle vit dans `cle-ia.json`, et son trousseau dans `Trousseau`, tous deux à côté de la base et hors d'elle. Ni une copie, ni une restauration, ni l'export ne la touchent (ADR-0016).
 - **L'export** (#49, ADR-0020) n'est pas une entité non plus : il écrit, dans un fichier que l'utilisateur choisit hors du dossier de données, toutes les lignes des six entités en base, telles qu'en base, y compris ce que les écrans ne montrent pas : les identifiants, les liens, la sorte d'un événement, la clé d'une entreprise, le poste normalisé et l'empreinte d'une offre. Il ne change rien à la base, et n'emporte ni les réglages ni la clé d'IA ([format de l'export](export.md)).
 - **Une sauvegarde** est une copie de toute la base, à sa date : une par jour d'utilisation, les sept dernières gardées, plus une avant chaque mise à jour de la base. Elle copie la base telle quelle, sans rien changer à ses données. La restauration (#28, ADR-0012) en ajoute d'autres sortes :
-  - **la copie d'avant une restauration ou un import**, de la base qu'une restauration remplace, ou qu'un import d'un fichier CSV complète (#40, ADR-0015) : gardée, hors de la rotation, et restaurable, c'est le retour en arrière ; chaque import en ajoute une ;
+  - **la copie d'avant une restauration ou un import**, de la base qu'une restauration remplace, ou qu'un import complète, d'un fichier CSV (#40, ADR-0015) ou d'un suivi career-ops (#64, ADR-0022) : gardée, hors de la rotation, et restaurable, c'est le retour en arrière ; chaque import en ajoute une ;
   - **la copie brute** d'une base abîmée, ses fichiers tels quels : gardée, mais ni listée ni restaurable ; un outil de récupération peut s'en servir ;
   - **les copies du jour d'une autre installation**, rangées dans le même dossier : restaurables, elles n'entrent ni dans la dernière copie, ni dans l'alerte, ni dans la rotation ;
   - **la copie de travail** `.restauration`, dans le dossier de données, le temps d'une restauration : la copie choisie s'y recopie, s'y vérifie et s'y migre, puis elle s'efface.
@@ -483,6 +506,7 @@ Ni les réglages ni les sauvegardes ne sont des entités du domaine : rien d'eux
 | #46 | l'extraction d'une offre par l'IA, hors du domaine : le texte qu'elle reçoit est celui que le collage garderait, et chaque valeur qu'elle propose passe la règle de son champ, par les validateurs du domaine ; aucune entité ne change, et rien ne s'enregistre sans « Enregistrer l'offre » |
 | #47 | le brouillon d'une relance à faire, dont le corps peut être le premier jet relu que l'IA a rédigé : hors du domaine et de la base, en mémoire, à la place du corps du gabarit de #14 ; l'objet et le destinataire, toujours ceux de la base ; ce que la demande à l'IA reprend de la relance, le poste, le nom de l'entreprise et le jour local d'envoi de la candidature, que le domaine exige déjà : une demande sans donnée ne part pas |
 | #49 | l'export de toutes les données, hors du domaine : les six entités en base, chaque ligne et chaque colonne telles qu'en base, sans passer par les règles du domaine ; les noms du domaine pour ses champs, et les énumérations en toutes lettres ; les instants en UTC, écrits en ISO 8601 (voir « Dates et heures ») ; les trois sortes d'événement, chacune avec ses seuls champs, et leurs deux corrections sous un seul nom ; l'empreinte d'une offre corrigée, telle qu'en base |
+| #64 | l'import d'un suivi career-ops en candidatures, aux règles de la saisie : la date à 00:00, heure du poste ; le statut atteint par les seuls passages permis, datés de l'import, et qui se corrigent ; aucune relance ; le doublon d'une candidature, sur la clé de l'entreprise, le poste normalisé et le jour local d'envoi, sans colonne neuve ; l'entreprise reconnue, ou créée une fois par fichier, sans renommage ; la copie de la base avant chaque import |
 
 ## En V2
 
