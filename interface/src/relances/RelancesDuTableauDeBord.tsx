@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ClientDeLApi, RelanceSignalee, RelancesDuTableauDeBord as Relances } from "../api/clientDeLApi.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
-import { afficherLeJour, decrireLeDestinataire, situerLEcheance } from "./affichage.ts";
+import { afficherLeJour, decrireLeDestinataire, jourLocal, PERIODE_DU_JOUR_EN_MS, situerLEcheance } from "./affichage.ts";
 import { PreparerLeBrouillon } from "./PreparerLeBrouillon.tsx";
 
 type Chargement = { etape: "chargement" } | { etape: "pret"; relances: Relances } | { etape: "echec" };
@@ -10,6 +10,8 @@ type Chargement = { etape: "chargement" } | { etape: "pret"; relances: Relances 
  * Les relances que signale le tableau de bord (#14) : celles qui sont échues, dont l'échéance tombe aujourd'hui ou avant,
  * et celles de la semaine, dans les sept jours qui suivent. L'API les calcule en date locale. Chacune mène à sa fiche, et
  * ouvre son brouillon dans la messagerie par la fenêtre hôte. Les textes s'affichent comme du texte : React les échappe.
+ * Sollicito resté ouvert, la liste se relit quand le jour local change (#31) : chaque minute, la page compare le jour à
+ * celui de la liste lue, sans appel tant qu'il ne change pas.
  */
 export function RelancesDuTableauDeBord({
   client,
@@ -43,6 +45,23 @@ export function RelancesDuTableauDeBord({
       affiche = false;
     };
   }, [client, lectures]);
+
+  // Le jour de la liste lue : quand le jour local n'est plus le même, Sollicito resté ouvert, la liste se relit (#31).
+  const jourLu = chargement.etape === "pret" ? chargement.relances.aujourdhui : undefined;
+  useEffect(() => {
+    if (jourLu === undefined) {
+      return;
+    }
+
+    const minuterie = setInterval(() => {
+      if (jourLocal(new Date()) !== jourLu) {
+        setLectures((nombre) => nombre + 1);
+      }
+    }, PERIODE_DU_JOUR_EN_MS);
+    return () => {
+      clearInterval(minuterie);
+    };
+  }, [jourLu]);
 
   // Le message reste après la relecture, qui retire la relance close et le message de son bouton.
   const [relue, setRelue] = useState(false);

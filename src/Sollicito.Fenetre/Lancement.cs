@@ -13,6 +13,8 @@ namespace Sollicito.Fenetre;
 /// <param name="FaussesReponsesDeLIA">Ce qui répond à la place des fournisseurs d'IA en ligne : rien dans la version publiée, qui les appelle (#48).</param>
 /// <param name="ChoixDUnFichierDExport">Ce qui fait choisir le fichier d'un export : le dialogue « Enregistrer sous » de Windows dans la version publiée (#49).</param>
 /// <param name="EtapesDeLExport">Ce qui voit passer les étapes d'un export : rien dans la version publiée (#118).</param>
+/// <param name="AvisDesRelances">Ce qui affiche la notification d'une relance échue : la zone de notification de Windows dans la version publiée (#31).</param>
+/// <param name="DernierJourTraiteAuDepart">Le dernier jour traité au départ du rappel des relances : rien, le jour du lancement, dans la version publiée (#31).</param>
 internal sealed record Lancement(
     string DossierDeDonnees,
     string? ArgumentsDuNavigateur,
@@ -25,7 +27,9 @@ internal sealed record Lancement(
     Api.Sauvegardes.IEtapesDeLaRestauration? EtapesDeLaRestauration,
     Func<HttpMessageHandler>? FaussesReponsesDeLIA,
     IChoixDUnFichierDExport ChoixDUnFichierDExport,
-    Api.Export.IEtapesDeLExport? EtapesDeLExport)
+    Api.Export.IEtapesDeLExport? EtapesDeLExport,
+    IAvisDeLaFenetre AvisDesRelances,
+    DateOnly? DernierJourTraiteAuDepart)
 {
     /// <summary>Le lancement de cet exe.</summary>
     public static Lancement Lire()
@@ -45,7 +49,9 @@ internal sealed record Lancement(
             EtapesDeLaRestauration: null,
             FaussesReponsesDeLIA: null,
             new ChoixDUnFichierParLeDialogue(),
-            EtapesDeLExport: null);
+            EtapesDeLExport: null,
+            new AvisParLaZoneDeNotification(),
+            DernierJourTraiteAuDepart: null);
 #endif
     }
 }

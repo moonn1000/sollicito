@@ -89,6 +89,10 @@ public static class AppelsDesRelances
     public static Task<HttpResponseMessage> ChangerLeDelaiParDefautAsync(this ApiLancee api, int? jours) =>
         api.EcrireAsync(HttpMethod.Put, "/api/reglages/relances", new JsonObject { ["delaiParDefaut"] = jours }.ToJsonString());
 
+    /// <summary>Active ou coupe la notification d'une relance échue (#31) ; <c>null</c> envoie un champ absent.</summary>
+    public static Task<HttpResponseMessage> ChangerLaNotificationAsync(this ApiLancee api, bool? activee) =>
+        api.EcrireAsync(HttpMethod.Put, "/api/reglages/relances/notification", new JsonObject { ["activee"] = activee }.ToJsonString());
+
     /// <summary>La relance à faire de la fiche, ou rien.</summary>
     public static JsonObject? RelanceAFaire(JsonObject fiche) =>
         fiche["relances"]!.AsArray().Select(relance => relance!.AsObject()).SingleOrDefault(relance => relance["etat"]!.GetValue<string>() == "AFaire");

@@ -54,7 +54,7 @@ test("une relance se planifie au délai par défaut, avec l'échéance qui en r�
 });
 
 test("le délai proposé suit le réglage, et après une relance close, son délai plus celui par défaut", async () => {
-  const lireLeReglageDesRelances = vi.fn(async () => ({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true }));
+  const lireLeReglageDesRelances = vi.fn(async () => ({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true }));
   rendre({
     client: clientSimule({ lireLeReglageDesRelances }),
     fiche: ficheFictive({ relances: [relanceFictive({ etat: "Faite", echeance: "2026-04-03" })] }),
@@ -80,7 +80,7 @@ test("un formulaire ouvert avant la lecture du réglage prend le délai par déf
   fireEvent.click(screen.getByRole("button", { name: "Planifier une relance" }));
   const delai = () => screen.getByLabelText("Relancer après, en jours depuis l'envoi") as HTMLInputElement;
 
-  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true }));
+  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true }));
 
   expect(delai().value).toBe("10");
   expect(screen.getByText("Échéance : lundi 6 avril 2026.")).toBeDefined();
@@ -90,7 +90,7 @@ test("un formulaire ouvert avant la lecture du réglage prend le délai par déf
   fireEvent.click(screen.getByRole("button", { name: "Planifier une relance" }));
   fireEvent.change(delai(), { target: { value: "3" } });
 
-  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true }));
+  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true }));
 
   expect(delai().value).toBe("3");
 });
@@ -106,7 +106,7 @@ test("après une relance close, un formulaire ouvert avant la lecture du réglag
 
   expect(delai.value).toBe("14");
 
-  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true }));
+  await act(async () => lu({ delaiParDefaut: 10, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true }));
 
   expect(delai.value).toBe("17");
 });

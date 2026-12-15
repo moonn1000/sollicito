@@ -76,6 +76,22 @@ public sealed class HorlogeAMinuterie(DateTimeOffset maintenant) : TimeProvider
         }
     }
 
+    /// <summary>
+    /// Fait sauter l'heure murale, en avant ou en arrière, sans faire partir aucune minuterie : un retour de veille, ou une
+    /// horloge que l'on recule (#31). Les échéances des minuteries suivent le saut, comme le temps écoulé qu'elles mesurent.
+    /// </summary>
+    public void Sauter(TimeSpan duree)
+    {
+        lock (_verrou)
+        {
+            _maintenant += duree;
+            foreach (var minuterie in _minuteries)
+            {
+                minuterie.Decaler(duree);
+            }
+        }
+    }
+
     private sealed class Minuterie(HorlogeAMinuterie horloge, TimerCallback rappel, object? etat) : ITimer
     {
         private TimeSpan _periode = Timeout.InfiniteTimeSpan;
@@ -93,6 +109,9 @@ public sealed class HorlogeAMinuterie(DateTimeOffset maintenant) : TimeProvider
         public void Echoir() => Echeance = _periode == Timeout.InfiniteTimeSpan || _periode == TimeSpan.Zero ? null : Echeance + _periode;
 
         public void Partir() => rappel(etat);
+
+        // Sous le verrou de l'horloge : l'échéance suit un saut de l'heure murale.
+        public void Decaler(TimeSpan duree) => Echeance += duree;
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {

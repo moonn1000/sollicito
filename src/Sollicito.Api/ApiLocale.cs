@@ -64,12 +64,16 @@ public static class ApiLocale
     /// donne (#48). Sans lui, le transport de production sert, vers les adresses fixées dans le code.
     /// </param>
     /// <param name="etapesDeLExport">Ce qui voit passer les étapes d'un export : la version de test seule en donne (#118).</param>
+    /// <param name="avisDesRelances">Ce qui affiche la notification d'une relance échue : la fenêtre (#31) ; sans lui, rien.</param>
+    /// <param name="departDuRappel">Le dernier jour traité au départ du rappel : la version de test seule en donne (#31).</param>
     public static WebApplication ConstruirePourLaFenetre(
         IFileProvider fichiersDeLInterface,
         string dossierDeDonnees,
         IEtapesDeLaRestauration? etapesDeLaRestauration = null,
         Func<HttpMessageHandler>? faussesReponsesDeLIA = null,
-        IEtapesDeLExport? etapesDeLExport = null)
+        IEtapesDeLExport? etapesDeLExport = null,
+        IAvisDesRelances? avisDesRelances = null,
+        DepartDuRappel? departDuRappel = null)
     {
         ArgumentNullException.ThrowIfNull(fichiersDeLInterface);
         ArgumentException.ThrowIfNullOrEmpty(dossierDeDonnees);
@@ -107,6 +111,16 @@ public static class ApiLocale
                 if (etapesDeLExport is not null)
                 {
                     builder.Services.AddSingleton(etapesDeLExport);
+                }
+
+                if (avisDesRelances is not null)
+                {
+                    builder.Services.AddSingleton(avisDesRelances);
+                }
+
+                if (departDuRappel is not null)
+                {
+                    builder.Services.AddSingleton(departDuRappel);
                 }
             });
     }
@@ -163,6 +177,11 @@ public static class ApiLocale
         // Le premier jet de l'IA (#47, ADR-0019) et le texte relu, gardé en mémoire pour la fenêtre hôte.
         builder.Services.AddSingleton<BrouillonsRelus>();
         builder.Services.AddSingleton<PremiersJetsDesRelances>();
+        // Le rappel des relances échues (#31, ADR-0023) : une notification au plus par jour, que la fenêtre affiche.
+        builder.Services.TryAddSingleton<IAvisDesRelances>(AucunAvis.Instance);
+        builder.Services.TryAddSingleton(DepartDuRappel.AuLancement);
+        builder.Services.AddSingleton<RappelDesRelances>();
+        builder.Services.AddHostedService<RappelsAutomatiques>();
         // Les offres collées (#36) et importées d'un fichier CSV (#40) : les deux connecteurs, le cœur qui dédoublonne et
         // enregistre, son témoin dans le journal, et leurs fiches.
         builder.Services.AddSingleton<ConnecteurDuTexteColle>();

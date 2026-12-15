@@ -19,7 +19,7 @@ L'export ne lit que les six tables. Il ne contient donc jamais :
 - le jeton de lancement, qui ne vit qu'en mémoire ;
 - les journaux, qui ne vont qu'à la console ;
 - les copies de la base ;
-- les réglages (`reglages.json` : le dossier des sauvegardes, le délai des relances, le fournisseur d'IA), ni `sauvegardes.json` ;
+- les réglages (`reglages.json` : le dossier des sauvegardes, le délai des relances, le fournisseur d'IA, la notification d'une relance échue), ni `sauvegardes.json` ;
 - le profil WebView2 ;
 - les tables techniques de la base (`__EFMigrationsHistory`, `__EFMigrationsLock`, `sqlite_sequence`).
 

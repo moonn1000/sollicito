@@ -206,14 +206,21 @@ export interface RelancesDuTableauDeBord {
   deLaSemaine: RelanceSignalee[];
 }
 
-/** Le délai par défaut des relances, réglé dans reglages.json (#14, ADR-0011). */
+/**
+ * Les réglages des relances, dans reglages.json : le délai par défaut (#14, ADR-0011) et la notification d'une relance
+ * échue (#31, ADR-0023).
+ */
 export interface ReglageDuDelai {
   /** Le délai qui s'applique, en jours : celui du réglage, ou les 7 jours d'usine. */
   delaiParDefaut: number;
   /** Faux si le délai enregistré n'a pas pu être relu. */
   delaiLisible: boolean;
-  /** Faux si le fichier des réglages n'a pas pu être relu en entier : le délai ne s'y écrit pas. */
+  /** Faux si le fichier des réglages n'a pas pu être relu en entier : aucun réglage ne s'y écrit. */
   fichierLisible: boolean;
+  /** Vrai si la notification d'une relance échue est activée : celle du réglage, ou activée d'usine. */
+  notificationsActivees: boolean;
+  /** Faux si le choix enregistré de la notification n'a pas pu être relu : elle est alors activée. */
+  notificationsLisibles: boolean;
 }
 
 /** Le fournisseur d'IA (#43, ADR-0016), par son nom exact : aucun, ou Claude ou OpenAI par la clé de l'utilisateur. */
@@ -291,6 +298,9 @@ export type ResultatDuReglage =
   | { issue: "change"; reglage: ReglageDuDelai }
   | { issue: "refuse"; refus: string[] }
   | { issue: "impossible"; motif: string };
+
+/** Ce que rend un changement de la notification d'une relance échue (#31) : les réglages à jour, ou le motif d'un refus. */
+export type ResultatDeLaNotification = { issue: "change"; reglage: ReglageDuDelai } | { issue: "impossible"; motif: string };
 
 /** Ce que rend un changement de statut ou une correction : la fiche à jour, ou le motif d'un refus. */
 export type ResultatDUneAction = { faite: true; fiche: FicheDUneCandidature } | { faite: false; motif: string };
@@ -709,6 +719,8 @@ export interface ClientDeLApi {
   lireLeReglageDesRelances(): Promise<ReglageDuDelai>;
   /** Change le délai par défaut des relances, ou rend le refus du champ, ou le motif d'un refus. */
   changerLeDelaiParDefaut(jours: number): Promise<ResultatDuReglage>;
+  /** Active ou coupe la notification d'une relance échue (#31). */
+  changerLaNotification(activee: boolean): Promise<ResultatDeLaNotification>;
   /** L'état de l'IA (#43) : le fournisseur, s'il a été choisi, ce qui ne se lisait pas, et la clé, sans jamais la clé. */
   lireLEtatDeLIA(): Promise<EtatDeLIA>;
   /** Choisit le fournisseur d'IA ; un autre que celui du réglage efface la clé enregistrée (une clé, une adresse). */
@@ -976,6 +988,21 @@ export function creerClientDeLApi(jeton: string, envoyer: typeof fetch = fetch):
         if (refus?.delaiParDefaut !== undefined) {
           return { issue: "refuse", refus: refus.delaiParDefaut };
         }
+      }
+
+      if (reponse.status === 409) {
+        const motif = lireLeMotif(await reponse.json().catch(() => undefined));
+        if (motif !== undefined) {
+          return { issue: "impossible", motif };
+        }
+      }
+
+      throw new ErreurDeLApi(reponse.status);
+    },
+    changerLaNotification: async (activee) => {
+      const reponse = await ecrire("/api/reglages/relances/notification", { activee }, "PUT");
+      if (reponse.status === 200) {
+        return { issue: "change", reglage: (await reponse.json()) as ReglageDuDelai };
       }
 
       if (reponse.status === 409) {

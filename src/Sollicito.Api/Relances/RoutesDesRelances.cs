@@ -45,6 +45,20 @@ internal static class RoutesDesRelances
     /// <summary>Le message d'un délai par défaut absent.</summary>
     public const string DelaiManquant = "Indiquez le délai par défaut, en jours.";
 
+    /// <summary>Le titre d'un choix de la notification refusé ; le détail suit (#31).</summary>
+    public const string TitreDeLaNotificationRefusee = "Le réglage de la notification n'a pas changé : corrigez le champ signalé.";
+
+    /// <summary>Le message d'un choix de la notification absent (#31).</summary>
+    public const string NotificationManquante = "Indiquez si la notification est activée.";
+
+    /// <summary>Le titre d'un choix de la notification qui ne s'écrit pas sur un fichier des réglages illisible (#31).</summary>
+    public const string TitreDeLaNotificationSurDesReglagesIllisibles =
+        "Le réglage de la notification n'a pas changé : les réglages n'ont pas pu être relus. Choisissez de nouveau le "
+        + "dossier des sauvegardes, qui les réécrit, puis réglez la notification.";
+
+    /// <summary>Le titre d'un choix de la notification que Sollicito n'a pas pu écrire (#31).</summary>
+    public const string TitreDeLaNotificationNonEcrite = "Le réglage de la notification n'a pas changé : Sollicito n'a pas pu écrire ses réglages.";
+
     /// <summary>Le titre d'une demande de premier jet envoyée avec un corps : elle n'en prend aucun (#47).</summary>
     public const string TitreDuPremierJetAvecUnCorps = "La demande d'un premier jet ne prend aucun corps.";
 
@@ -139,7 +153,7 @@ internal static class RoutesDesRelances
 
         routes.MapGet("/api/reglages/relances", LireLeReglage)
             .WithName("LireLeDelaiDesRelances")
-            .WithSummary("Le délai par défaut des relances, et ce qui ne se lisait pas dans les réglages")
+            .WithSummary("Le délai par défaut des relances, la notification d'une relance échue, et ce qui ne se lisait pas dans les réglages")
             .WithTags("Relances")
             .SansLaBase();
 
@@ -149,6 +163,17 @@ internal static class RoutesDesRelances
             .WithDescription(
                 "Il ne sert qu'aux relances planifiées ensuite. Refusé (409) si le fichier des réglages ne se lit pas : "
                 + "seul le choix d'un dossier des sauvegardes le réécrit.")
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithTags("Relances")
+            .SansLaBase();
+
+        routes.MapPut("/api/reglages/relances/notification", ChangerLaNotificationAsync)
+            .WithName("ChangerLaNotificationDesRelances")
+            .WithSummary("Activer ou couper la notification de Windows d'une relance échue (#31)")
+            .WithDescription(
+                "Tant que Sollicito est ouvert, une notification au plus par jour, au changement de jour, donne le nombre de "
+                + "relances échues. Refusé (409) si le fichier des réglages ne se lit pas : seul le choix d'un dossier des "
+                + "sauvegardes le réécrit.")
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithTags("Relances")
             .SansLaBase();
@@ -247,6 +272,26 @@ internal static class RoutesDesRelances
 
     private static Ok<ReglageDuDelai> LireLeReglage(ReglageDesRelances reglage) => TypedResults.Ok(reglage.Lire());
 
+    private static async Task<Results<Ok<ReglageDuDelai>, ValidationProblem, ProblemHttpResult>> ChangerLaNotificationAsync(
+        SaisieDeLaNotification saisie,
+        ReglageDesRelances reglage)
+    {
+        ArgumentNullException.ThrowIfNull(saisie);
+        if (saisie.Activee is not { } activee)
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]>(StringComparer.Ordinal) { [SaisieDeLaNotification.Champs.Activee] = [NotificationManquante] },
+                title: TitreDeLaNotificationRefusee);
+        }
+
+        return await reglage.ChangerLesNotificationsAsync(activee) switch
+        {
+            IssueDuReglage.Change => TypedResults.Ok(reglage.Lire()),
+            IssueDuReglage.FichierIllisible => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: TitreDeLaNotificationSurDesReglagesIllisibles),
+            _ => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: TitreDeLaNotificationNonEcrite),
+        };
+    }
+
     private static async Task<Results<Ok<ReglageDuDelai>, ValidationProblem, ProblemHttpResult>> ChangerLeReglageAsync(
         SaisieDuDelaiParDefaut saisie,
         ReglageDesRelances reglage)
@@ -268,6 +313,17 @@ internal static class RoutesDesRelances
             IssueDuReglage.FichierIllisible => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: TitreDesReglagesIllisibles),
             _ => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: TitreDuDelaiNonEcrit),
         };
+    }
+}
+
+/// <summary>Le choix de la notification d'une relance échue tel que l'écran des réglages l'envoie (#31).</summary>
+/// <param name="Activee">Vrai pour l'activer, faux pour la couper.</param>
+public sealed record SaisieDeLaNotification(bool? Activee)
+{
+    /// <summary>Les noms des champs, tels que les messages de refus les désignent.</summary>
+    public static class Champs
+    {
+        public const string Activee = "activee";
     }
 }
 

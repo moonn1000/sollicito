@@ -7,10 +7,15 @@ type Chargement = { etape: "chargement" } | { etape: "pret"; reglage: ReglageDuD
 
 const DELAI_HORS_BORNES = "Le délai d'une relance compte de 1 à 365 jours.";
 
+const NOTIFICATION_NON_ENREGISTREE =
+  "Le réglage de la notification n'a pas pu être enregistré. Réessayez ; si l'erreur revient, fermez Sollicito, puis relancez-le.";
+
 /**
  * La section « Relances » de l'écran des réglages (#14, ADR-0011) : le délai par défaut d'une relance, en jours depuis
  * l'envoi, gardé dans les réglages de l'application, hors de la base. Il ne sert qu'aux relances planifiées ensuite.
- * Un délai enregistré qui ne se relit pas, ou un fichier des réglages illisible, se dit à l'écran.
+ * Puis la notification d'une relance échue (#31, ADR-0023), une case enregistrée dès qu'on la coche ou la décoche ;
+ * pendant l'envoi, la case attend, et après un échec elle revient à la valeur enregistrée.
+ * Un réglage enregistré qui ne se relit pas, ou un fichier des réglages illisible, se dit à l'écran.
  */
 export function SectionDesRelances({
   client,
@@ -30,6 +35,10 @@ export function SectionDesRelances({
   const affichee = useRef(true);
   // Le dernier délai lu ou enregistré : une relecture ne remplace pas un délai saisi depuis.
   const delaiLu = useRef("");
+  // La case de la notification : la valeur demandée pendant son envoi, sinon celle enregistrée.
+  const [notificationDemandee, setNotificationDemandee] = useState<boolean>();
+  const [messageDeLaNotification, setMessageDeLaNotification] = useState<{ sorte: "annonce" | "alerte"; texte: string }>();
+  const notificationEnCours = useRef(false);
 
   function adopter(reglage: ReglageDuDelai) {
     const avant = delaiLu.current;
@@ -66,8 +75,9 @@ export function SectionDesRelances({
     client.lireLeReglageDesRelances().then(
       (reglage) => {
         if (affichee.current) {
-          // Un refus d'écriture sur le fichier d'avant ne vaut plus.
+          // Un refus d'écriture sur le fichier d'avant ne vaut plus, pour le délai comme pour la notification.
           setMessage(undefined);
+          setMessageDeLaNotification(undefined);
           adopter(reglage);
         }
       },
@@ -121,21 +131,56 @@ export function SectionDesRelances({
     }
   }
 
+  async function changerLaNotification(activee: boolean) {
+    if (notificationEnCours.current) {
+      return;
+    }
+
+    notificationEnCours.current = true;
+    setNotificationDemandee(activee);
+    setMessageDeLaNotification(undefined);
+    try {
+      const resultat = await client.changerLaNotification(activee);
+      if (!affichee.current) {
+        return;
+      }
+
+      if (resultat.issue === "change") {
+        adopter(resultat.reglage);
+        setMessageDeLaNotification({
+          sorte: "annonce",
+          texte: resultat.reglage.notificationsActivees ? "Notification des relances activée." : "Notification des relances coupée.",
+        });
+      } else {
+        setMessageDeLaNotification({ sorte: "alerte", texte: resultat.motif });
+      }
+    } catch {
+      if (affichee.current) {
+        setMessageDeLaNotification({ sorte: "alerte", texte: NOTIFICATION_NON_ENREGISTREE });
+      }
+    } finally {
+      notificationEnCours.current = false;
+      if (affichee.current) {
+        setNotificationDemandee(undefined);
+      }
+    }
+  }
+
   return (
     <section className="sauvegardes" aria-labelledby="titre-des-relances-reglees">
       <h3 id="titre-des-relances-reglees">Relances</h3>
       {chargement.etape === "chargement" && <p>Chargement du réglage…</p>}
       {chargement.etape === "echec" && (
         <p className="alerte" role="alert">
-          Le délai par défaut n'a pas pu être lu. Fermez Sollicito, puis relancez-le.
+          Les réglages des relances n'ont pas pu être lus. Fermez Sollicito, puis relancez-le.
         </p>
       )}
       {chargement.etape === "pret" && (
         <>
           {!chargement.reglage.fichierLisible && (
             <p className="alerte" role="alert">
-              Les réglages n'ont pas pu être relus : le délai d'usine de 7 jours s'applique. Choisissez de nouveau le dossier des
-              sauvegardes, qui les réécrit, puis réglez le délai.
+              Les réglages n'ont pas pu être relus : le délai d'usine de 7 jours s'applique et la notification est activée. Choisissez
+              de nouveau le dossier des sauvegardes, qui les réécrit, puis réglez le délai et la notification.
             </p>
           )}
           {chargement.reglage.fichierLisible && !chargement.reglage.delaiLisible && (
@@ -187,6 +232,39 @@ export function SectionDesRelances({
               </p>
             )}
           </form>
+          {chargement.reglage.fichierLisible && !chargement.reglage.notificationsLisibles && (
+            <p className="alerte" role="alert">
+              Le réglage de la notification n'a pas pu être relu : elle est activée.
+            </p>
+          )}
+          <div className="saisie">
+            <p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={notificationDemandee ?? chargement.reglage.notificationsActivees}
+                  disabled={notificationDemandee !== undefined}
+                  aria-describedby="notification-des-relances-aide"
+                  onChange={(evenement) => void changerLaNotification(evenement.target.checked)}
+                />{" "}
+                Prévenir par une notification de Windows quand une relance est échue
+              </label>
+            </p>
+            <p className="aide" id="notification-des-relances-aide">
+              Tant que Sollicito est ouvert, une fois par jour au plus, quand le jour change. La notification ne donne que le nombre
+              de relances échues, sans nom de poste, d'entreprise ni de contact.
+            </p>
+            {messageDeLaNotification?.sorte === "annonce" && (
+              <p className="annonce" role="status">
+                {messageDeLaNotification.texte}
+              </p>
+            )}
+            {messageDeLaNotification?.sorte === "alerte" && (
+              <p className="alerte" role="alert">
+                {messageDeLaNotification.texte}
+              </p>
+            )}
+          </div>
         </>
       )}
     </section>

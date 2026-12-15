@@ -38,6 +38,10 @@ namespace Sollicito.Fenetre;
 /// dossier, et le oui à remplacer un fichier existant par une seconde ligne, « remplacer » (#49) ; sans ce fichier, ou
 /// devant un fichier existant sans ce oui, l'export est annulé, comme dans le vrai dialogue. Chaque demande est notée dans
 /// un autre fichier, avec le format et le nom proposé.</item>
+/// <item>la notification d'une relance échue (#31) notée dans un fichier de ce dossier, titre et corps sur une ligne, au
+/// lieu de s'afficher ; une variable d'environnement la fait afficher pour de vrai, pour l'unique essai à l'écran. Une
+/// autre variable pose le dernier jour traité du rappel (AAAA-MM-JJ), la veille par exemple, pour que le changement de
+/// jour parte à la première vérification.</item>
 /// </list>
 /// </summary>
 internal static class VersionDeTest
@@ -46,6 +50,9 @@ internal static class VersionDeTest
     public const string VariableDuPortCdp = "SOLLICITO_TEST_PORT_CDP";
     public const string VariableDeLArretDeLaRestauration = "SOLLICITO_TEST_ARRET_RESTAURATION";
     public const string VariableDeLArretDeLExport = "SOLLICITO_TEST_ARRET_EXPORT";
+    public const string VariableDuDernierJourTraite = "SOLLICITO_TEST_DERNIER_JOUR_TRAITE";
+    public const string VariableDeLaNotificationALEcran = "SOLLICITO_TEST_NOTIFICATION_A_L_ECRAN";
+    public const string FichierDesNotifications = "notifications.txt";
     public const string FichierDesLiensOuverts = "liens-ouverts.txt";
     public const string FichierDesNavigationsAnnulees = "navigations-annulees.txt";
     public const string DossierDesTelechargements = "telechargements";
@@ -98,7 +105,28 @@ internal static class VersionDeTest
             ExportArreteParLeTest.Lire(
                 Environment.GetEnvironmentVariable(VariableDeLArretDeLExport),
                 Path.Combine(dossier, FichierDeLArretDeLExport),
-                Path.Combine(dossier, FichierDeLaRepriseDeLExport)));
+                Path.Combine(dossier, FichierDeLaRepriseDeLExport)),
+            Environment.GetEnvironmentVariable(VariableDeLaNotificationALEcran) == "1"
+                ? new AvisParLaZoneDeNotification()
+                : new JournalDesNotifications(Path.Combine(dossier, FichierDesNotifications)),
+            DateOnly.TryParseExact(Environment.GetEnvironmentVariable(VariableDuDernierJourTraite), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var jour)
+                ? jour
+                : null);
+    }
+
+    /// <summary>Note chaque notification que la version publiée afficherait : son titre et son corps, sur une ligne.</summary>
+    private sealed class JournalDesNotifications(string fichier) : IAvisDeLaFenetre
+    {
+        public void Attacher(Form fenetre)
+        {
+        }
+
+        public void Prevenir(int echues) =>
+            File.AppendAllText(fichier, Api.Relances.TextesDuRappel.Titre + " | " + Api.Relances.TextesDuRappel.Corps(echues) + Environment.NewLine);
+
+        public void Retirer()
+        {
+        }
     }
 
     /// <summary>

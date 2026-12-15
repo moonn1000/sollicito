@@ -21,8 +21,12 @@ internal static class Program
         // L'Application de WinForms, écrite en entier : ici, « Application » désignerait l'espace de noms
         // Sollicito.Application, celui de la couche application.
         System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        // L'icône de la notification des relances (#31), retirée avant de quitter : Environment.Exit ne la retire pas, et
+        // Windows garderait une icône fantôme.
+        IAvisDeLaFenetre? avis = null;
         System.Windows.Forms.Application.ThreadException += (_, _) =>
         {
+            avis?.Retirer();
             Signalement.Afficher("Sollicito a rencontré une erreur inattendue et va se fermer.");
             Environment.Exit(1);
         };
@@ -32,6 +36,7 @@ internal static class Program
         try
         {
             lancement = Lancement.Lire();
+            avis = lancement.AvisDesRelances;
             var fichiers = InterfaceEmbarquee.Fichiers();
             if (!InterfaceEmbarquee.EstPresente(fichiers))
             {
@@ -40,7 +45,14 @@ internal static class Program
             }
 
             Directory.CreateDirectory(lancement.DossierDeDonnees);
-            api = ApiLocale.ConstruirePourLaFenetre(fichiers, lancement.DossierDeDonnees, lancement.EtapesDeLaRestauration, lancement.FaussesReponsesDeLIA, lancement.EtapesDeLExport);
+            api = ApiLocale.ConstruirePourLaFenetre(
+                fichiers,
+                lancement.DossierDeDonnees,
+                lancement.EtapesDeLaRestauration,
+                lancement.FaussesReponsesDeLIA,
+                lancement.EtapesDeLExport,
+                lancement.AvisDesRelances,
+                new DepartDuRappel(lancement.DernierJourTraiteAuDepart));
             api.StartAsync().GetAwaiter().GetResult();
         }
         catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -60,6 +72,7 @@ internal static class Program
             var restauration = api.Services.GetRequiredService<RestaurationDeLaBase>();
             var export = api.Services.GetRequiredService<ExportDesDonnees>();
             using var fenetre = new FenetreHote(origine, jeton, lancement, sauvegardes, brouillons, restauration, export);
+            lancement.AvisDesRelances.Attacher(fenetre);
             System.Windows.Forms.Application.Run(fenetre);
             return fenetre.CodeDeSortie;
         }
