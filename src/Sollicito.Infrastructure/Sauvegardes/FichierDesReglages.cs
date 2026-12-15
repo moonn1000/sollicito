@@ -42,6 +42,13 @@ public sealed class FichierDesReglages(DossierDeLaBase dossier)
         EcrireAsync(texte => ReglagesDeLApplication.AvecLeDelaiDesRelances(texte, jours), surUnFichierIllisible: false);
 
     /// <summary>
+    /// Écrit la notification d'une relance échue, activée ou coupée (#31), en gardant le reste du fichier. Comme le délai,
+    /// rend faux sans rien écrire si le fichier existe mais ne se lit pas en entier.
+    /// </summary>
+    public Task<bool> EcrireLesNotificationsDesRelancesAsync(bool activee) =>
+        EcrireAsync(texte => ReglagesDeLApplication.AvecLesNotificationsDesRelances(texte, activee), surUnFichierIllisible: false);
+
+    /// <summary>
     /// Écrit le fournisseur d'IA (#43), en gardant le reste du fichier. « Une clé, une adresse » (ADR-0001, D7 ;
     /// ADR-0016) : un autre fournisseur que celui du fichier passe d'abord par <paramref name="effacerLaCle"/>, et ne
     /// s'écrit que si la clé est effacée. Le même fournisseur ne change rien, et la clé reste. Comme le délai, il ne

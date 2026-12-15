@@ -53,7 +53,7 @@ public sealed class ReglagesDeLApplicationTests
     public void Un_fichier_illisible_en_entier_rend_les_reglages_par_defaut_en_le_disant(string texte)
     {
         Assert.Equal(
-            new LectureDesReglages(ReglagesDeLApplication.ParDefaut, Lisible: false, DelaiLisible: false, FichierLisible: false, FournisseurLisible: false),
+            new LectureDesReglages(ReglagesDeLApplication.ParDefaut, Lisible: false, DelaiLisible: false, FichierLisible: false, FournisseurLisible: false, NotificationsLisibles: false),
             ReglagesDeLApplication.Lire(texte));
     }
 

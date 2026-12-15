@@ -20,6 +20,7 @@ public sealed class ChampsRepetesTests
         { "POST", "/api/entreprises/1/contacts", """{"nom":"Jeanne Martin","email":"jeanne@exemple.invalid","email":"autre@exemple.invalid"}""" },
         { "POST", "/api/candidatures/1/relances", """{"delai":7,"delai":30}""" },
         { "PUT", "/api/reglages/relances", """{"delaiParDefaut":10,"delaiParDefaut":20}""" },
+        { "PUT", "/api/reglages/relances/notification", """{"activee":true,"activee":false}""" },
         { "POST", "/api/offres", """{"texte":"Offre fictive.","poste":"Comptable","garderLesDeux":false,"garderLesDeux":true}""" },
         { "POST", "/api/offres/1/candidature", """{"envoyeeLe":"2026-11-10T09:00","envoyeeLe":"2026-11-11T09:00"}""" },
         { "POST", "/api/offres/1/candidature", """{"envoyeeLe":"2026-11-10T09:00","EnvoyeeLe":"2026-11-11T09:00"}""" },
@@ -47,7 +48,7 @@ public sealed class ChampsRepetesTests
     // La seconde occurrence du champ répété retirée, à la casse près.
     private static string SansLaRepetition(string corps)
     {
-        foreach (var champ in new[] { "poste", "type", "email", "delai", "delaiParDefaut", "garderLesDeux", "envoyeeLe" })
+        foreach (var champ in new[] { "poste", "type", "email", "delai", "delaiParDefaut", "activee", "garderLesDeux", "envoyeeLe" })
         {
             var marque = "\"" + champ + "\":";
             var premiere = corps.IndexOf(marque, StringComparison.Ordinal);

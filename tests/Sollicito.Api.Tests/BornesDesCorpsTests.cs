@@ -29,6 +29,7 @@ public sealed class BornesDesCorpsTests
     [InlineData("POST", "/api/entreprises/1/contacts")]
     [InlineData("PUT", "/api/contacts/1")]
     [InlineData("PUT", "/api/reglages/relances")]
+    [InlineData("PUT", "/api/reglages/relances/notification")]
     public async Task Sans_borne_propre_un_corps_de_plus_de_256_Kio_est_refuse_par_413(string methode, string chemin)
     {
         await using var api = await ApiLancee.LancerAsync(new HorlogeDeTest().Utiliser);

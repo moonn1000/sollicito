@@ -27,7 +27,7 @@ public sealed class ReglageDesRelancesTests : IDisposable
 
         var reglage = await api.ReglageDesRelancesAsync();
 
-        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":true,"fichierLisible":true}""", reglage.ToJsonString());
+        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":true,"fichierLisible":true,"notificationsActivees":true,"notificationsLisibles":true}""", reglage.ToJsonString());
     }
 
     [Fact]
@@ -107,12 +107,12 @@ public sealed class ReglageDesRelancesTests : IDisposable
         await File.WriteAllTextAsync(DossierDeLaBase.FichierDesReglages, $$"""{ "delaiDesRelances": {{valeur}} }""", TestContext.Current.CancellationToken);
         await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
 
-        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":false,"fichierLisible":true}""", (await api.ReglageDesRelancesAsync()).ToJsonString());
+        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":false,"fichierLisible":true,"notificationsActivees":true,"notificationsLisibles":true}""", (await api.ReglageDesRelancesAsync()).ToJsonString());
         Assert.False((await api.AttendreLaPremiereVerificationAsync()).ReglageIllisible);
 
         // Un nouveau délai le remplace.
         using var reponse = await api.ChangerLeDelaiParDefautAsync(12);
-        Assert.Equal("""{"delaiParDefaut":12,"delaiLisible":true,"fichierLisible":true}""", (await AppelsDesCandidatures.LireAsync(reponse)).ToJsonString());
+        Assert.Equal("""{"delaiParDefaut":12,"delaiLisible":true,"fichierLisible":true,"notificationsActivees":true,"notificationsLisibles":true}""", (await AppelsDesCandidatures.LireAsync(reponse)).ToJsonString());
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class ReglageDesRelancesTests : IDisposable
         await File.WriteAllTextAsync(DossierDeLaBase.FichierDesReglages, "{ pas du json", TestContext.Current.CancellationToken);
         await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
         Assert.True((await api.AttendreLaPremiereVerificationAsync()).ReglageIllisible);
-        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":false,"fichierLisible":false}""", (await api.ReglageDesRelancesAsync()).ToJsonString());
+        Assert.Equal("""{"delaiParDefaut":7,"delaiLisible":false,"fichierLisible":false,"notificationsActivees":true,"notificationsLisibles":false}""", (await api.ReglageDesRelancesAsync()).ToJsonString());
 
         using var reponse = await api.ChangerLeDelaiParDefautAsync(10);
 

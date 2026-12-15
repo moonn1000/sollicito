@@ -8,7 +8,8 @@ namespace Sollicito.Application.Sauvegardes;
 /// <summary>
 /// Les réglages de l'application (ADR-0008) : un fichier JSON du dossier de données, hors de la base, que ni les copies
 /// ni une restauration n'emportent. Le dossier des sauvegardes en est le premier (#26), le délai par défaut des relances
-/// le deuxième (#14, ADR-0011), le fournisseur d'IA le troisième (#43, ADR-0016).
+/// le deuxième (#14, ADR-0011), le fournisseur d'IA le troisième (#43, ADR-0016), la notification d'une relance échue le
+/// quatrième (#31, ADR-0023).
 /// <list type="bullet">
 /// <item>Chaque réglage se lit à part : un réglage mal écrit rend sa valeur par défaut, en le disant, sans toucher aux
 /// autres.</item>
@@ -25,7 +26,15 @@ namespace Sollicito.Application.Sauvegardes;
 /// Le fournisseur d'IA choisi ; <c>null</c> tant qu'aucun choix n'est enregistré, ce qui vaut aucune IA. « Aucune IA »
 /// choisie s'écrit, elle : la carte du tableau de bord ne la propose plus (#43).
 /// </param>
-public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? DelaiDesRelances = null, FournisseurDIA? Fournisseur = null)
+/// <param name="NotificationsDesRelances">
+/// Vrai ou faux selon que la notification d'une relance échue est activée ou coupée ; <c>null</c> tant qu'aucun choix
+/// n'est enregistré, ce qui vaut activée (#31).
+/// </param>
+public sealed record ReglagesDeLApplication(
+    string? DossierDesSauvegardes,
+    int? DelaiDesRelances = null,
+    FournisseurDIA? Fournisseur = null,
+    bool? NotificationsDesRelances = null)
 {
     /// <summary>Le nom du fichier des réglages, dans le dossier de données.</summary>
     public const string NomDuFichier = "reglages.json";
@@ -38,6 +47,8 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
     private const string ProprieteDuDelai = "delaiDesRelances";
 
     private const string ProprieteDuFournisseur = "fournisseurDIA";
+
+    private const string ProprieteDesNotifications = "notificationsDesRelances";
 
     // Le modèle local, qu'une version d'avant son passage en V2 (#45, #135) a pu enregistrer : il se lit comme « aucune
     // IA » choisie, sans erreur, et le fichier le garde jusqu'au prochain choix.
@@ -53,6 +64,9 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
 
     /// <summary>Le fournisseur d'IA qui s'applique : celui du réglage, ou aucun.</summary>
     public FournisseurDIA FournisseurEnVigueur => Fournisseur ?? FournisseurDIA.Aucun;
+
+    /// <summary>La notification d'une relance échue qui s'applique : celle du réglage, ou activée (#31).</summary>
+    public bool NotificationsDesRelancesEnVigueur => NotificationsDesRelances ?? true;
 
     /// <summary>
     /// Lit le texte du fichier, ou son absence (<c>null</c>). Absent, il rend les réglages par défaut. Illisible en entier
@@ -77,12 +91,14 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
         var dossierLisible = EssayerDeLireLeDossier(reglages, out var dossier);
         var delaiLisible = EssayerDeLireLeDelai(reglages, out var delai);
         var fournisseurLisible = EssayerDeLireLeFournisseur(reglages, out var fournisseur, out var passeEnV2);
+        var notificationsLisibles = EssayerDeLireLesNotifications(reglages, out var notifications);
         return new LectureDesReglages(
-            new ReglagesDeLApplication(dossier, delai, fournisseur),
+            new ReglagesDeLApplication(dossier, delai, fournisseur, notifications),
             dossierLisible,
             delaiLisible,
             FournisseurLisible: fournisseurLisible,
-            FournisseurPasseEnV2: passeEnV2);
+            FournisseurPasseEnV2: passeEnV2,
+            NotificationsLisibles: notificationsLisibles);
     }
 
     /// <summary>
@@ -115,6 +131,13 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
     /// </summary>
     public static string AvecLeFournisseurDIA(string? texteDAvant, FournisseurDIA fournisseur) =>
         Remplacer(texteDAvant, ProprieteDuFournisseur, JsonValue.Create(fournisseur.Nom()));
+
+    /// <summary>
+    /// Le texte du fichier où la notification d'une relance échue est désormais <paramref name="activee"/> (#31). Le reste
+    /// du fichier lisible d'avant demeure. L'appelant ne l'écrit pas sur un fichier illisible en entier, comme le délai.
+    /// </summary>
+    public static string AvecLesNotificationsDesRelances(string? texteDAvant, bool activee) =>
+        Remplacer(texteDAvant, ProprieteDesNotifications, JsonValue.Create(activee));
 
     private static string Remplacer(string? texteDAvant, string propriete, JsonNode? valeur)
     {
@@ -205,6 +228,24 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
         return false;
     }
 
+    // Absent ou nul : jamais choisi, activée, lisible. Sinon, un booléen JSON, ou illisible : ni nombre, ni texte.
+    private static bool EssayerDeLireLesNotifications(JsonObject reglages, out bool? notifications)
+    {
+        notifications = null;
+        if (!reglages.TryGetPropertyValue(ProprieteDesNotifications, out var valeur) || valeur is null)
+        {
+            return true;
+        }
+
+        if (valeur.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
+        {
+            notifications = valeur.GetValue<bool>();
+            return true;
+        }
+
+        return false;
+    }
+
     private static JsonObject? LireLObjet(string? texte)
     {
         if (texte is null)
@@ -248,15 +289,20 @@ public sealed record ReglagesDeLApplication(string? DossierDesSauvegardes, int? 
 /// Vrai si le fichier porte le modèle local, passé en V2 (#135) : lu comme « aucune IA » choisie, il n'est pas pour autant
 /// ce que le fichier écrit, et un nouveau choix d'aucune IA l'y remplace.
 /// </param>
+/// <param name="NotificationsLisibles">
+/// Faux si le réglage de la notification d'une relance échue ne se lisait pas, ou le fichier entier : elle est alors
+/// activée (#31).
+/// </param>
 public sealed record LectureDesReglages(
     ReglagesDeLApplication Reglages,
     bool Lisible,
     bool DelaiLisible = true,
     bool FichierLisible = true,
     bool FournisseurLisible = true,
-    bool FournisseurPasseEnV2 = false)
+    bool FournisseurPasseEnV2 = false,
+    bool NotificationsLisibles = true)
 {
     /// <summary>Un fichier présent qui ne se lit pas en entier : chaque réglage à sa valeur par défaut, et illisible.</summary>
     public static LectureDesReglages IllisibleEnEntier { get; } =
-        new(ReglagesDeLApplication.ParDefaut, Lisible: false, DelaiLisible: false, FichierLisible: false, FournisseurLisible: false);
+        new(ReglagesDeLApplication.ParDefaut, Lisible: false, DelaiLisible: false, FichierLisible: false, FournisseurLisible: false, NotificationsLisibles: false);
 }
