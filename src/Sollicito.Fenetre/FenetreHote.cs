@@ -528,6 +528,8 @@ internal sealed class FenetreHote : Form
     {
         if (disposing)
         {
+            // L'icône de la notification des relances (#31) part avec la fenêtre.
+            _lancement.AvisDesRelances.Retirer();
             _vue.Dispose();
             _fermeture.Dispose();
         }
