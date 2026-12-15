@@ -75,8 +75,9 @@ export function SectionDesRelances({
     client.lireLeReglageDesRelances().then(
       (reglage) => {
         if (affichee.current) {
-          // Un refus d'écriture sur le fichier d'avant ne vaut plus.
+          // Un refus d'écriture sur le fichier d'avant ne vaut plus, pour le délai comme pour la notification.
           setMessage(undefined);
+          setMessageDeLaNotification(undefined);
           adopter(reglage);
         }
       },

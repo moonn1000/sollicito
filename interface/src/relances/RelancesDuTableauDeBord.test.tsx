@@ -2,8 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { clientSimule, contactFictif, relanceSignaleeFictive } from "../tests/clientSimule.ts";
-import { MESSAGES_DU_BROUILLON } from "./affichage.ts";
-import { PERIODE_DU_JOUR_EN_MS, RelancesDuTableauDeBord } from "./RelancesDuTableauDeBord.tsx";
+import { MESSAGES_DU_BROUILLON, PERIODE_DU_JOUR_EN_MS } from "./affichage.ts";
+import { RelancesDuTableauDeBord } from "./RelancesDuTableauDeBord.tsx";
 
 const RELANCES = {
   aujourdhui: "2026-11-18",

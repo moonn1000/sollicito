@@ -138,3 +138,16 @@ test("des réglages des relances qui ne se lisent pas le disent (#31)", async ()
 
   expect((await screen.findByRole("alert")).textContent).toBe("Les réglages des relances n'ont pas pu être lus. Fermez Sollicito, puis relancez-le.");
 });
+
+test("après la réécriture des réglages, un refus de la notification ne reste pas à l'écran (#31)", async () => {
+  const motif =
+    "Le réglage de la notification n'a pas changé : les réglages n'ont pas pu être relus. Choisissez de nouveau le dossier des sauvegardes, qui les réécrit, puis réglez la notification.";
+  const client = clientSimule({ changerLaNotification: vi.fn(async () => ({ issue: "impossible" as const, motif })) });
+  const { rerender } = render(<SectionDesRelances client={client} />);
+  fireEvent.click(await screen.findByLabelText(CASE));
+  expect((await screen.findByRole("alert")).textContent).toBe(motif);
+
+  rerender(<SectionDesRelances client={client} reecritures={1} />);
+
+  await vi.waitFor(() => expect(screen.queryByText(motif)).toBeNull());
+});

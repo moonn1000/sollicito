@@ -40,6 +40,9 @@ export function jourDeLEnvoi(envoyeeLe: string): string {
   return `${envoi.getFullYear()}-${deuxChiffres(envoi.getMonth() + 1)}-${deuxChiffres(envoi.getDate())}`;
 }
 
+/** Le temps entre deux comparaisons du jour local à celui de la liste lue du tableau de bord (#31). */
+export const PERIODE_DU_JOUR_EN_MS = 60_000;
+
 /** Le jour local d'un instant, dans le fuseau du poste, sous la forme `AAAA-MM-JJ`, comme le jour que rend l'API (#31). */
 export function jourLocal(instant: Date): string {
   return jourDeLEnvoi(instant.toISOString());

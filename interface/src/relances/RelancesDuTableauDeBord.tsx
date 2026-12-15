@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ClientDeLApi, RelanceSignalee, RelancesDuTableauDeBord as Relances } from "../api/clientDeLApi.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
-import { afficherLeJour, decrireLeDestinataire, jourLocal, situerLEcheance } from "./affichage.ts";
+import { afficherLeJour, decrireLeDestinataire, jourLocal, PERIODE_DU_JOUR_EN_MS, situerLEcheance } from "./affichage.ts";
 import { PreparerLeBrouillon } from "./PreparerLeBrouillon.tsx";
 
 type Chargement = { etape: "chargement" } | { etape: "pret"; relances: Relances } | { etape: "echec" };
-
-/** Le temps entre deux comparaisons du jour local à celui de la liste lue (#31). */
-export const PERIODE_DU_JOUR_EN_MS = 60_000;
 
 /**
  * Les relances que signale le tableau de bord (#14) : celles qui sont échues, dont l'échéance tombe aujourd'hui ou avant,

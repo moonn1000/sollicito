@@ -81,7 +81,14 @@ internal sealed class AvisParLaZoneDeNotification : IAvisDeLaFenetre
         if (_icone is null)
         {
             var icone = new NotifyIcon { Icon = fenetre.Icon, Text = TextesDuRappel.Infobulle };
-            icone.Click += (_, _) => Ramener(fenetre);
+            // Le clic gauche seul : le clic droit n'ouvre rien, et ne ramène pas la fenêtre.
+            icone.MouseClick += (_, evenement) =>
+            {
+                if (evenement.Button == MouseButtons.Left)
+                {
+                    Ramener(fenetre);
+                }
+            };
             icone.BalloonTipClicked += (_, _) => Ramener(fenetre);
             icone.Visible = true;
             _icone = icone;
