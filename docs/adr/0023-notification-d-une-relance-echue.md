@@ -68,7 +68,7 @@ L'écran : une case dans la section « Relances » des réglages, sous le délai
 
 ## À vérifier
 
-- Sur un poste, à la main : la notification paraît ; un clic sur elle, un clic sur l'icône et un clic depuis le centre de notifications ramènent la fenêtre au premier plan, et non pas seulement clignotante dans la barre des tâches ; l'icône part à la fermeture. Le 2026-12-15, la version de test a fait partir pour de vrai une notification d'une relance fictive, et s'est fermée sans erreur ; aucun de ces points n'a pu être observé ni joué : la séance qui menait l'essai n'avait pas accès à l'écran. Les tests prouvent la règle du jour, le texte et l'appel à l'avis ; ce qu'en fait Windows reste à vérifier.
+- Sur un poste, à la main : la notification paraît ; un clic sur elle, un clic sur l'icône et un clic depuis le centre de notifications ramènent la fenêtre au premier plan, et non pas seulement clignotante dans la barre des tâches ; l'icône part à la fermeture. Le 2026-12-15, la version de test a fait partir pour de vrai une notification d'une relance fictive vers 10:01, et s'est fermée sans erreur : le mainteneur a vu la notification sur son écran. Les trois clics et le retrait de l'icône n'ont pu être ni joués ni observés : la séance qui menait l'essai n'avait pas accès à l'écran. Les tests prouvent la règle du jour, le texte et l'appel à l'avis ; ce qu'en fait Windows reste à vérifier.
 
 ## Sources
 

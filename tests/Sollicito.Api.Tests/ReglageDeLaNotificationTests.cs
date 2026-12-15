@@ -98,6 +98,31 @@ public sealed class ReglageDeLaNotificationTests : IDisposable
         Assert.Equal("{ pas du json", await File.ReadAllTextAsync(DossierDeLaBase.FichierDesReglages, TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task Un_fichier_des_reglages_qui_ne_s_ecrit_pas_le_dit_sans_rien_changer()
+    {
+        Directory.CreateDirectory(_dossier);
+        var fichier = DossierDeLaBase.FichierDesReglages;
+        await File.WriteAllTextAsync(fichier, """{ "delaiDesRelances": 9 }""", TestContext.Current.CancellationToken);
+        await using var api = await LancerSurAsync(_dossier, new HorlogeDeTest());
+        // Un fichier en lecture seule se lit, mais ne se remplace pas.
+        File.SetAttributes(fichier, FileAttributes.ReadOnly);
+        try
+        {
+            using var reponse = await api.ChangerLaNotificationAsync(false);
+
+            Assert.Equal(HttpStatusCode.Conflict, reponse.StatusCode);
+            Assert.Equal(
+                "Le réglage de la notification n'a pas changé : Sollicito n'a pas pu écrire ses réglages.",
+                (await AppelsDesCandidatures.LireAsync(reponse))["title"]!.GetValue<string>());
+            Assert.Equal("""{ "delaiDesRelances": 9 }""", await File.ReadAllTextAsync(fichier, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            File.SetAttributes(fichier, FileAttributes.Normal);
+        }
+    }
+
     public void Dispose()
     {
         try

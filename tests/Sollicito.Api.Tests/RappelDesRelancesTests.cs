@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Sollicito.Api.Relances;
 using Sollicito.Api.Sauvegardes;
 using Sollicito.Api.Tests.Outils;
@@ -115,8 +117,9 @@ public sealed class RappelDesRelancesTests : IDisposable
     public async Task Une_erreur_est_notee_l_hote_continue_et_la_verification_suivante_previent()
     {
         _avis.LeverUneFois = true;
+        var capture = new CaptureDesJournaux();
         var horloge = new HorlogeAMinuterie(AvantMinuit);
-        await using var api = await LancerAsync(horloge);
+        await using var api = await LancerAsync(horloge, capture);
         await UneRelanceEchueAsync(api, "Lumière Verte SA");
         var rappel = await RappelPartiAsync(api);
 
@@ -125,6 +128,8 @@ public sealed class RappelDesRelancesTests : IDisposable
         // La première vérification du 19 a levé : l'état est resté, la suivante a prévenu, et l'API répond toujours.
         Assert.Equal([1], _avis.Nombres);
         Assert.Equal(1, _avis.Levees);
+        // Notée par son type, sans donnée.
+        Assert.Single(capture.Entrees, entree => entree.Contains("Rappel des relances interrompu (InvalidOperationException)", StringComparison.Ordinal));
         Assert.Equal(7, (await api.ReglageDesRelancesAsync())["delaiParDefaut"]!.GetValue<int>());
     }
 
@@ -205,8 +210,15 @@ public sealed class RappelDesRelancesTests : IDisposable
         }
     }
 
-    private Task<ApiLancee> LancerAsync(HorlogeAMinuterie horloge) =>
-        LancerSurAsync(_dossier, horloge, builder => builder.ConfigureTestServices(services => services.AddSingleton<IAvisDesRelances>(_avis)));
+    private Task<ApiLancee> LancerAsync(HorlogeAMinuterie horloge, CaptureDesJournaux? capture = null) =>
+        LancerSurAsync(_dossier, horloge, builder =>
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton<IAvisDesRelances>(_avis));
+            if (capture is not null)
+            {
+                builder.ConfigureLogging(journaux => journaux.AddProvider(capture));
+            }
+        });
 
     private static async Task UneRelanceEchueAsync(ApiLancee api, string entreprise)
     {
