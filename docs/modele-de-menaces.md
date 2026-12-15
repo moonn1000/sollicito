@@ -381,7 +381,7 @@ Sollicito ouvert, le rappel de l'API demande à la fenêtre une notification de 
 
 *Tests* : `tests/Sollicito.Api.Tests/RappelDesRelancesTests.cs` : rien au lancement ; une notification au changement de jour, avec le nombre ; aucune sans relance échue ni réglage coupé ; une seule par jour, après une veille ou une horloge reculée ; la porte de la base fermée ou une erreur font réessayer ; le corps ne porte qu'un nombre. `ReglageDeLaNotificationTests.cs` et `ProtectionsDesRelancesTests.cs` : la route du réglage, derrière les contrôles de l'API. `tests/Sollicito.Fenetre.Tests/AvisDesRelancesTests.cs` : sans fenêtre prête, ou une fois retiré, rien ne s'affiche. `notification.test.ts`, dans la vraie fenêtre : au changement de jour, une notification notée par la version de test, au singulier, sans aucun nom.
 
-*À vérifier à la main* (ADR-0023, « À vérifier ») : l'affichage, le clic sur la notification, sur l'icône et depuis le centre de notifications.
+*À vérifier à la main* (ADR-0023, « À vérifier ») : l'affichage, le clic sur la notification, sur l'icône et depuis le centre de notifications, et le retrait de l'icône à la fermeture ; rien n'en a été observé le 2026-12-15.
 
 ### Politique de sécurité du contenu et autres en-têtes
 
