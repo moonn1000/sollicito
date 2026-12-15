@@ -405,7 +405,7 @@ test("une relance se planifie, se change et se clôt par les routes de sa candid
 
 test("les relances du tableau de bord et le délai par défaut se lisent ; le délai se change en PUT", async () => {
   const relances = { aujourdhui: "2026-11-18", echues: [relanceSignaleeFictive()], deLaSemaine: [] };
-  const reglage = { delaiParDefaut: 10, delaiLisible: true, fichierLisible: true };
+  const reglage = { delaiParDefaut: 10, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true };
   const envoyer = vi.fn<typeof fetch>(async (adresse) => Response.json(adresse === "/api/relances" ? relances : reglage));
   const client = creerClientDeLApi(JETON_FICTIF, envoyer);
 
@@ -682,4 +682,18 @@ test.each([
   ["une erreur", new Response(null, { status: 500 })],
 ])("une extraction qui rend %s est une erreur de l'API", async (_, reponse) => {
   await expect(creerClientDeLApi(JETON_FICTIF, apiQuiRepond(reponse)).extraireUneOffre("x")).rejects.toBeInstanceOf(ErreurDeLApi);
+});
+
+test("la notification d'une relance échue se change en PUT, sur sa route ; un refus rend son motif (#31)", async () => {
+  const reglage = { delaiParDefaut: 7, delaiLisible: true, fichierLisible: true, notificationsActivees: false, notificationsLisibles: true };
+  const envoyer = vi.fn<typeof fetch>(async () => Response.json(reglage));
+
+  expect(await creerClientDeLApi(JETON_FICTIF, envoyer).changerLaNotification(false)).toEqual({ issue: "change", reglage });
+  expect(envoyer.mock.calls[0]![0]).toBe("/api/reglages/relances/notification");
+  expect(envoyer.mock.calls[0]![1]?.method).toBe("PUT");
+  expect(JSON.parse(String(envoyer.mock.calls[0]![1]?.body))).toEqual({ activee: false });
+
+  const motif = "Le réglage de la notification n'a pas changé : Sollicito n'a pas pu écrire ses réglages.";
+  const impossible = apiQuiRepond(Response.json({ status: 409, title: motif }, { status: 409 }));
+  expect(await creerClientDeLApi(JETON_FICTIF, impossible).changerLaNotification(true)).toEqual({ issue: "impossible", motif });
 });

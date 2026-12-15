@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { clientSimule, contactFictif, relanceSignaleeFictive } from "../tests/clientSimule.ts";
 import { MESSAGES_DU_BROUILLON } from "./affichage.ts";
-import { RelancesDuTableauDeBord } from "./RelancesDuTableauDeBord.tsx";
+import { PERIODE_DU_JOUR_EN_MS, RelancesDuTableauDeBord } from "./RelancesDuTableauDeBord.tsx";
 
 const RELANCES = {
   aujourdhui: "2026-11-18",
@@ -120,4 +120,31 @@ test("les textes d'une relance s'affichent échappés, jamais comme du HTML", as
   expect((await screen.findByRole("button", { name: /ouvrir la fiche/u })).textContent).toBe("<b>Comptable</b>");
   expect(container.textContent).toContain("<script>alert(2)</script>");
   expect(container.querySelector("img, b, script")).toBeNull();
+});
+
+test("Sollicito resté ouvert, la liste se relit quand le jour local change, et pas avant (#31)", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  try {
+    // Le 18 novembre, à 23:59 heure du poste.
+    vi.setSystemTime(new Date(2026, 10, 18, 23, 59));
+    const listerLesRelances = vi
+      .fn(async () => RELANCES)
+      .mockResolvedValueOnce(RELANCES)
+      .mockResolvedValueOnce({ ...RELANCES, aujourdhui: "2026-11-19" });
+    render(<RelancesDuTableauDeBord client={clientSimule({ listerLesRelances })} ouvrirLaFiche={() => {}} />);
+    await vi.waitFor(() => expect(screen.getByRole("heading", { name: "Échues (2)" })).toBeDefined());
+
+    // Une minute plus tôt que minuit, rien ne se relit.
+    vi.setSystemTime(new Date(2026, 10, 18, 23, 59, 30));
+    await vi.advanceTimersByTimeAsync(PERIODE_DU_JOUR_EN_MS / 2);
+    expect(listerLesRelances).toHaveBeenCalledTimes(1);
+
+    // Minuit passé : la vérification suivante relit la liste, puis plus rien le même jour.
+    await vi.advanceTimersByTimeAsync(PERIODE_DU_JOUR_EN_MS);
+    await vi.waitFor(() => expect(listerLesRelances).toHaveBeenCalledTimes(2));
+    await vi.advanceTimersByTimeAsync(5 * PERIODE_DU_JOUR_EN_MS);
+    expect(listerLesRelances).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -7,8 +7,8 @@ import type { IssueDuChoixDuDossier } from "../hote/canalDeLHote.ts";
 import { clientSimule, etatDeLIAFictif } from "../tests/clientSimule.ts";
 import { EcranDesReglages } from "./EcranDesReglages.tsx";
 
-const ILLISIBLE: ReglageDuDelai = { delaiParDefaut: 7, delaiLisible: false, fichierLisible: false };
-const REECRIT: ReglageDuDelai = { delaiParDefaut: 7, delaiLisible: true, fichierLisible: true };
+const ILLISIBLE: ReglageDuDelai = { delaiParDefaut: 7, delaiLisible: false, fichierLisible: false, notificationsActivees: true, notificationsLisibles: false };
+const REECRIT: ReglageDuDelai = { delaiParDefaut: 7, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true };
 
 function sections() {
   return { relances: screen.getByRole("region", { name: "Relances" }), ia: screen.getByRole("region", { name: "IA" }) };

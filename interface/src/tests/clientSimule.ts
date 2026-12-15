@@ -343,10 +343,16 @@ export function clientSimule(modifications: Partial<ClientDeLApi> = {}) {
       delaiParDefaut: 7,
       delaiLisible: true,
       fichierLisible: true,
+      notificationsActivees: true,
+      notificationsLisibles: true,
     })),
     changerLeDelaiParDefaut: vi.fn<ClientDeLApi["changerLeDelaiParDefaut"]>(async (jours) => ({
       issue: "change",
-      reglage: { delaiParDefaut: jours, delaiLisible: true, fichierLisible: true },
+      reglage: { delaiParDefaut: jours, delaiLisible: true, fichierLisible: true, notificationsActivees: true, notificationsLisibles: true },
+    })),
+    changerLaNotification: vi.fn<ClientDeLApi["changerLaNotification"]>(async (activee) => ({
+      issue: "change",
+      reglage: { delaiParDefaut: 7, delaiLisible: true, fichierLisible: true, notificationsActivees: activee, notificationsLisibles: true },
     })),
     // Aucune IA, déjà choisie : la carte du tableau de bord ne se montre que dans les tests qui le veulent.
     lireLEtatDeLIA: vi.fn<ClientDeLApi["lireLEtatDeLIA"]>(async () => etatDeLIAFictif()),
