@@ -247,6 +247,8 @@ L'import du suivi de career-ops (#64, [ADR-0022](adr/0022-import-du-suivi-career
 
 L'import des offres du Forem, en tâche de fond, attend la V2 (ADR-0004, D4). La seule tâche de fond de la V1 est la sauvegarde automatique (`SauvegardesAutomatiques`, #26, [ADR-0008](adr/0008-sauvegardes-de-la-base.md)) : au lancement, la copie du jour si elle manque ; toutes les heures, celle d'un nouveau jour, ou un nouvel essai après un échec ; à la fermeture, la copie du jour refaite.
 
+La V2 en ajoute une seconde, le rappel des relances échues (`RappelsAutomatiques` et `RappelDesRelances`, #31, [ADR-0023](adr/0023-notification-d-une-relance-echue.md)), sans diagramme à part : une fois le lancement réussi, le dernier jour traité se pose au jour du lancement ; chaque minute, une vérification compare le jour local à lui. Un jour plus récent fait lire le réglage, puis les relances échues par la porte de la base ; s'il y en a, l'API demande à la fenêtre une notification, qui ne porte que leur nombre (`IAvisDesRelances`). Le jour n'est traité qu'après une lecture réussie ; une erreur est notée, et la vérification suivante réessaie.
+
 ## Le brouillon d'une relance
 
 La V1 a deux brouillons : le brouillon simple (P3) et celui dont le texte part du premier jet de l'IA (P4), relu avant l'ouverture. Les deux finissent de la même façon : la fenêtre ouvre le brouillon dans la messagerie, et l'utilisateur l'envoie lui-même. Il se lit en deux diagrammes, coupés à la réponse au dépôt du texte relu.

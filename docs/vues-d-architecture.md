@@ -173,7 +173,7 @@ flowchart TB
 
 | Conteneur | Technologie | Responsabilités | Dans le dépôt | Palier |
 | --- | --- | --- | --- | --- |
-| Fenêtre hôte | C#, .NET 10, WinForms, contrôle WebView2 | construire et démarrer l'API, l'arrêter à la fermeture ; créer l'environnement du runtime et son profil ; remettre le jeton à l'interface ; annuler les navigations et retenir les requêtes hors de l'origine de l'interface ; ouvrir au-dehors un lien cliqué et, au palier 3, le brouillon d'une relance, dont le texte peut venir, au palier 4, du premier jet de l'IA relu par l'utilisateur (#47) ; au palier 2, ouvrir le dialogue de Windows qui choisit le dossier des sauvegardes (#26) ; au palier 3, demander dans son propre dialogue le oui d'une restauration, puis la lancer (#28) ; au palier 5, ouvrir le dialogue « Enregistrer sous » d'un export, puis le faire écrire par l'API (#49) | `src/Sollicito.Fenetre` | P1 (#13) |
+| Fenêtre hôte | C#, .NET 10, WinForms, contrôle WebView2 | construire et démarrer l'API, l'arrêter à la fermeture ; créer l'environnement du runtime et son profil ; remettre le jeton à l'interface ; annuler les navigations et retenir les requêtes hors de l'origine de l'interface ; ouvrir au-dehors un lien cliqué et, au palier 3, le brouillon d'une relance, dont le texte peut venir, au palier 4, du premier jet de l'IA relu par l'utilisateur (#47) ; au palier 2, ouvrir le dialogue de Windows qui choisit le dossier des sauvegardes (#26) ; au palier 3, demander dans son propre dialogue le oui d'une restauration, puis la lancer (#28) ; au palier 5, ouvrir le dialogue « Enregistrer sous » d'un export, puis le faire écrire par l'API (#49) ; en V2, afficher la notification de Windows d'une relance échue que l'API lui demande, et ramener la fenêtre au premier plan sur un clic (#31) | `src/Sollicito.Fenetre` | P1 (#13) |
 | API locale | C#, ASP.NET Core, Kestrel, EF Core | écouter sur 127.0.0.1 seulement, sur un port choisi au lancement ; exiger le jeton, contrôler les en-têtes `Host` et `Origin` ; servir les fichiers de l'interface ; porter les règles des candidatures, puis des relances, des offres et de l'IA ; lire et écrire la base ; la sauvegarder, au palier 2, par une tâche de fond (voir « Tâches de fond ») ; au palier 3, la restaurer depuis une copie vérifiée, à la demande de la fenêtre seule, porte de la base fermée (#28) ; au palier 5, l'exporter dans le fichier que la fenêtre lui passe, en un seul instantané, à la demande de la fenêtre seule (#49) | `src/Sollicito.Api`, avec `src/Sollicito.Application`, `src/Sollicito.Domain` et `src/Sollicito.Infrastructure` | P1 (#10) |
 | Interface | React, TypeScript, construite par Vite | les écrans ; garder le jeton en mémoire et l'envoyer dans son en-tête à chaque appel ; afficher tout texte échappé | `interface/` | P1 (#8, #13) |
 | Base SQLite | SQLite, schéma par migrations EF Core | les données de l'utilisateur : six entités en base au terme de la V1 ([modèle de domaine](modele-de-domaine.md)) | migrations : `src/Sollicito.Infrastructure/Persistance/Migrations` | P2 (#11) |
@@ -207,6 +207,7 @@ Supprimer l'exe laisse toutes ces données en place (ADR-0004, « Conséquences 
 Comme l'ADR-0001 (D4) le veut pour l'ingestion des offres, une tâche de fond tourne dans le processus de l'API, sans conteneur à elle.
 
 - **Aucun conteneur d'ingestion des offres.** L'ingestion en tâche de fond attend la V2, avec le Forem (ADR-0004, D4) : seul le trait pointillé « API locale → Le Forem » la représente.
+- **Le rappel des relances échues** (V2, #31) tourne de même dans le processus de l'API : une minuterie compare chaque minute le jour local au dernier jour traité ; au changement de jour, s'il y a des relances échues, l'API demande à la fenêtre une notification, une par jour au plus, qui ne porte que leur nombre. L'[ADR-0023](adr/0023-notification-d-une-relance-echue.md) consigne ce choix.
 - **La sauvegarde automatique** (palier 2) est une responsabilité de l'API. Son déclenchement relève de #26, qui l'a fixé ainsi : dans le processus de l'API, la copie du jour se fait au lancement si elle manque ; une fois par heure, une minuterie fait celle d'un nouveau jour et réessaie après un échec, par exemple quand un dossier débranché revient ; à la fermeture, la copie du jour se refait. L'[ADR-0008](adr/0008-sauvegardes-de-la-base.md) consigne ce choix.
 
 ## Vue des composants
@@ -517,7 +518,8 @@ flowchart TB
         sauvegardes["<b>SauvegardesDeLaBase</b><br>P2, P3"]
         restauration["<b>RestaurationDeLaBase</b><br>P3"]
         export["<b>ExportDesDonnees</b><br>Écrit le fichier choisi<br>P5"]
-        reglages["<b>ReglageDesRelances</b> (P3)<br><b>ReglageDeLIA</b> (P4)"]
+        reglages["<b>ReglageDesRelances</b> (P3, V2)<br><b>ReglageDeLIA</b> (P4)"]
+        rappel["<b>RappelsAutomatiques</b><br><b>RappelDesRelances</b><br>Tâche de fond<br>V2"]
     end
 
     subgraph application["Sollicito.Application"]
@@ -538,6 +540,8 @@ flowchart TB
     fenetre -- "dossier choisi" --> sauvegardes
     fenetre -- "restaurer" --> restauration
     fenetre -- "exporter" --> export
+    rappel -- "notifier un nombre" --> fenetre
+    rappel --> reglages
     routes --> sauvegardes
     automatiques --> sauvegardes
     restauration --> sauvegardes

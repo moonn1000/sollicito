@@ -38,6 +38,7 @@ systemBoundary relances["Relances et contacts"]@{ type: package }
   brouillon("Ouvrir le brouillon d'une relance") <<P3>>
   contact("Tenir les contacts d'une entreprise") <<P3>>
   delai("Régler le délai par défaut des relances") <<P3>>
+  prevenu("Être prévenu d'une relance échue") <<V2>>
 end
 systemBoundary offres["Offres"]@{ type: package }
   coller("Coller le texte d'une offre") <<P3>>
@@ -69,6 +70,7 @@ personne -- suivre
 personne -- brouillon
 personne -- contact
 personne -- delai
+personne -- prevenu
 personne -- coller
 personne -- csv
 personne -- postuler
@@ -116,6 +118,7 @@ postuler ..> : include enregistrer
 | Relances et contacts | Ouvrir le brouillon d'une relance dans sa messagerie, que l'utilisateur envoie lui-même | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
 | Relances et contacts | Tenir les contacts d'une entreprise : nom, adresse e-mail ; les ajouter, les corriger, les supprimer | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
 | Relances et contacts | Régler le délai par défaut des relances, dans les réglages | [#14](https://github.com/moonn1000/sollicito/issues/14) | P3 |
+| Relances et contacts | Être prévenu d'une relance échue : Sollicito ouvert, une notification de Windows au plus par jour, au changement de jour, avec le nombre de relances échues ; la couper dans les réglages | [#31](https://github.com/moonn1000/sollicito/issues/31) | V2 |
 | Offres | Coller le texte d'une offre, compléter sa fiche et la corriger, son texte gardé tel quel | [#36](https://github.com/moonn1000/sollicito/issues/36) | P3 |
 | Offres | Importer un fichier CSV d'offres ‡ : un aperçu ligne par ligne, chaque doublon possible gardé ou non, puis l'import en une fois, précédé d'une copie de la base | [#40](https://github.com/moonn1000/sollicito/issues/40) | P3 |
 | Offres | Parcourir les offres, filtrées par texte, source et date d'ajout dans la page, et faire d'une offre une candidature, une seule, qui reprend son entreprise et son poste | [#38](https://github.com/moonn1000/sollicito/issues/38) | P3 |
@@ -135,6 +138,6 @@ Ces cas ne sont pas dessinés : ils attendent la V2 (ADR-0004, « Ce qui attend 
 - Recevoir les offres du Forem, de l'API du VDAB, ou importer une offre par son adresse.
 - Construire son profil, obtenir un score de correspondance entre une offre et son profil, se faire aider pour ses CV et ses lettres, joindre des documents à une candidature.
 - Choisir un autre fournisseur d'IA, dont Mistral, ou un modèle local avec Ollama (#45).
-- Être prévenu d'une relance échue par une notification Windows, recharger un export.
+- Recharger un export.
 - Installer et désinstaller Sollicito sans perdre ses données.
 - Déposer le brouillon d'une relance dans Gmail ou Outlook, sans l'envoyer.
