@@ -21,11 +21,16 @@ Relevés du 2026-12-22, sur SQLite 3.53.3, chaque abîmage essayé sans et avec 
 
 Quand la préparation de la base échoue, la base se relit par `PRAGMA quick_check`, en lecture seule. Elle est abîmée si `quick_check` ne rend pas « ok », ou si SQLite répond `SQLITE_CORRUPT`, `SQLITE_NOTADB`, ou l'erreur générale `SQLITE_ERROR`, qu'il rend quand l'en-tête annonce un format de schéma inconnu. Le lancement lève alors `BaseAbimee`, sans chemin ni erreur d'origine. Une base saine, occupée, tenue par un autre programme, refusée, ou un disque en erreur gardent leur échec et leur message : la question ne se pose jamais sur elles. Un second lancement dit toujours que Sollicito est déjà ouvert, avant toute lecture de la base.
 
+Deux précautions gardent cette règle :
+
+- **sans le verrou du dossier**, la base ne se relit pas : l'échec ne vient pas d'elle, et un autre Sollicito pourrait y écrire pendant la question ;
+- **une page que le disque ne rend pas** ne lève pas toujours d'erreur : pour un index, `quick_check` la cite dans son rapport (« unable to get the page. error code=… »). Sollicito lit ce code, et le traite comme une erreur de lecture.
+
 Une base abîmée qui s'ouvre quand même (une page touchée ailleurs, ou un fichier tronqué dont le journal WAL garde l'essentiel) n'est pas concernée : la fenêtre s'ouvre, et la restauration de l'ADR-0012 suffit.
 
 ### Chercher la copie
 
-L'API qui n'a pas démarré garde ses services et son verrou du dossier. Les copies se relisent sur le disque, sans rien écrire ni copier, de la plus récente à la plus ancienne. Chacune se recopie et se vérifie comme pour une restauration (ADR-0012), deux minutes au plus ; la première saine se propose. Une copie abîmée, étrangère, plus récente que l'exe, disparue ou illisible se passe.
+L'API qui n'a pas démarré garde ses services et son verrou du dossier. Les copies se relisent sur le disque, sans rien écrire ni copier, de la plus récente à la plus ancienne. Chacune se recopie et se vérifie comme pour une restauration (ADR-0012) ; la première saine se propose. La vérification s'arrête au bout de deux minutes ; la recopie, elle, n'a pas de borne. Une copie abîmée, étrangère, plus récente que l'exe, disparue ou illisible se passe.
 
 Devant une base abîmée, la taille de page attendue est celle d'une base neuve de l'exe, et non plus celle de la base en cours, au lancement comme depuis les réglages.
 
@@ -38,6 +43,7 @@ Les candidates sont les copies du jour de cette installation, dans le dossier ch
 - **L'API qui a échoué est libérée**, puis une autre se construit et démarre, une seule fois, et la fenêtre s'ouvre. Un second échec se dit, sans jamais reposer la question.
 - **Sur le non**, ou le dialogue fermé, Sollicito s'arrête sans message, avec le code de sortie 1. Le lancement suivant repose la question.
 - **Sans copie utilisable**, un message le dit. Si une copie au moins n'a pas pu se lire (la place qui manque, un support en erreur), le message est celui d'une restauration qui n'a pas pu se faire : la dire absente serait faux.
+- **Si une copie plus récente que la proposée n'a pas pu se lire**, la question le dit : relancer Sollicito la fait réessayer.
 - **Si le dossier choisi ne se lit pas**, ou le réglage qui le nomme, la question et le message le disent : une copie plus récente s'y trouve peut-être.
 
 L'API se libère avant tout message : elle tient le verrou du dossier, et le message demande de relancer Sollicito.
@@ -59,7 +65,7 @@ La copie brute ne se refait pas si la plus récente garde déjà cette base, oct
 
 ### Ce que les journaux en disent
 
-La base abîmée, la sorte de la copie proposée, le motif de chaque copie passée, le nombre de copies essayées sans succès. Ni chemin, ni nom de copie, ni donnée.
+La base abîmée, la sorte de la copie proposée, le motif de chaque copie passée, le nombre de copies essayées sans succès, et une copie brute faite ou déjà gardée. Ni chemin, ni nom de copie, ni donnée.
 
 ## Alternatives écartées
 
@@ -81,6 +87,8 @@ La base abîmée, la sorte de la copie proposée, le motif de chaque copie pass�
   - une vieille copie restaurée devient la base, et la copie du jour se refait à partir d'elle : elle remplace celle du même jour, qui pouvait être meilleure. Celles des autres jours restent, dans la limite de la rotation. C'était déjà vrai depuis l'ADR-0012 ;
   - la copie la plus récente peut être celle d'avant une restauration, donc l'état que l'utilisateur avait voulu quitter ; la date le montre, et les autres copies restent dans les réglages ;
   - si le poste a changé de nom, ses anciennes copies du jour passent pour celles d'une autre installation (ADR-0008), et ne se proposent pas ;
+  - si le dossier par défaut existe mais que son contenu ne se liste pas, le message dit qu'aucune sauvegarde utilisable n'a été trouvée, sans dire que le dossier n'a pas pu se lire ;
+  - si le fichier des réglages ne se lit pas, Sollicito ne sait plus si un dossier était choisi : la question et le message parlent alors d'un dossier choisi, même à qui n'en a jamais choisi ;
   - rien ne s'affiche pendant la recherche, qu'un partage réseau débranché ou une grosse copie peut allonger.
 
 ## À vérifier

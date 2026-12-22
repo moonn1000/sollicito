@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -193,6 +195,36 @@ public sealed class DemarrageDeLApiTests : IDisposable
         RienNeFuit();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Une_copie_plus_recente_qui_n_a_pas_pu_se_lire_se_dit_dans_la_question(bool dossierChoisiIllisible)
+    {
+        Abimer(Panne.EnTeteEcrase);
+        if (dossierChoisiIllisible)
+        {
+            ChoisirLeDossier(Path.Combine(_racine, "Cle debranchee"));
+        }
+
+        PoserLaCopie(DuJour(22), EcriteLe.AddDays(1));
+        _dialogue.Regarder = null;
+        using (new FileStream(Path.Combine(ParDefaut, DuJour(22)), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(Demarrer());
+        }
+
+        var question = Assert.Single(_dialogue.Questions);
+        Assert.Contains(TextesDeLaRestauration.DateEtHeure(EcriteLe, TimeZoneInfo.Local), question.Titre, StringComparison.Ordinal);
+        Assert.Contains("Une copie plus récente n'a pas pu être lue.", question.Texte, StringComparison.Ordinal);
+        Assert.Equal(dossierChoisiIllisible, question.Texte.Contains("Le dossier que vous avez choisi", StringComparison.Ordinal));
+
+        // Lue cette fois, c'est elle qui se propose, sans cette phrase.
+        Assert.Null(Demarrer());
+        Assert.Contains(TextesDeLaRestauration.DateEtHeure(EcriteLe.AddDays(1), TimeZoneInfo.Local), _dialogue.Questions[1].Titre, StringComparison.Ordinal);
+        Assert.DoesNotContain("Une copie plus récente n'a pas pu être lue.", _dialogue.Questions[1].Texte, StringComparison.Ordinal);
+        RienNeFuit();
+    }
+
     [Fact]
     public void Seule_la_copie_d_un_autre_poste_ne_se_propose_pas()
     {
@@ -289,6 +321,71 @@ public sealed class DemarrageDeLApiTests : IDisposable
         }
 
         AucuneQuestion(erreur, MessagesDuLancement.ApiNonDemarree, avant);
+    }
+
+    [Fact]
+    public void Une_base_dont_la_lecture_est_refusee_ne_pose_aucune_question()
+    {
+        var avant = Empreintes();
+        var fichier = new FileInfo(Fichier);
+        var refus = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData | FileSystemRights.WriteData, AccessControlType.Deny);
+        var droits = fichier.GetAccessControl();
+        droits.AddAccessRule(refus);
+        fichier.SetAccessControl(droits);
+        Exception erreur;
+        try
+        {
+            // Témoin : le fichier est bien là, et ne se lit plus.
+            Assert.True(File.Exists(Fichier));
+            Assert.Throws<UnauthorizedAccessException>(() => File.ReadAllBytes(Fichier));
+            erreur = Assert.ThrowsAny<Exception>(() => Demarrer());
+        }
+        finally
+        {
+            droits.RemoveAccessRule(refus);
+            fichier.SetAccessControl(droits);
+        }
+
+        AucuneQuestion(erreur, MessagesDuLancement.ApiNonDemarree, avant);
+    }
+
+    [Theory]
+    [InlineData("__EFMigrationsHistory")]
+    // quick_check ne relit pas le contenu d'un index : il cite sa page dans son rapport, sans lever d'erreur.
+    [InlineData("sqlite_autoindex___EFMigrationsHistory_1")]
+    public void Une_page_que_le_disque_ne_rend_pas_ne_fait_pas_passer_la_base_pour_abimee(string objet)
+    {
+        var avant = Empreintes();
+        var page = Racine(objet);
+        Exception erreur;
+        using (var tenue = new FileStream(Fichier, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+        {
+            // Un autre programme verrouille les octets de cette page : SQLite reçoit une erreur de lecture, comme d'un
+            // secteur en panne, et ne peut pas lire l'historique des migrations.
+            tenue.Lock((page - 1) * TailleDePage, TailleDePage);
+            erreur = Assert.ThrowsAny<Exception>(() => Demarrer());
+            tenue.Unlock((page - 1) * TailleDePage, TailleDePage);
+        }
+
+        AucuneQuestion(erreur, MessagesDuLancement.ApiNonDemarree, avant);
+    }
+
+    [Fact]
+    public async Task Sans_le_verrou_du_dossier_une_base_abimee_qui_s_ouvre_encore_ne_pose_aucune_question()
+    {
+        // Une page abîmée que le lancement ne lit pas : Sollicito s'ouvre tous les jours sur cette base.
+        Ecraser(Fichier, (Racine("Candidatures") - 1) * TailleDePage, TailleDePage);
+        var api = Demarrer();
+        Assert.NotNull(api);
+        await api.StopAsync(TestContext.Current.CancellationToken);
+        await api.DisposeAsync();
+        var avant = Empreintes();
+
+        // Le fichier du verrou ne peut pas se créer : un dossier porte son nom. Un autre Sollicito pourrait donc écrire.
+        Directory.CreateDirectory(Path.Combine(Donnees, VerrouDeLInstance.NomDuFichier));
+        _dialogue.Reponse = true;
+
+        AucuneQuestion(Assert.ThrowsAny<Exception>(() => Demarrer()), MessagesDuLancement.ApiNonDemarree, avant);
     }
 
     [Fact]
@@ -423,6 +520,9 @@ public sealed class DemarrageDeLApiTests : IDisposable
         Assert.Null(Demarrer());
         Assert.Null(Demarrer());
         var premiere = Assert.Single(CopiesBrutes());
+        // Le journal dit une copie faite, puis une copie déjà gardée, jamais deux copies faites.
+        Assert.Single(_journal.Entrees, entree => entree.Contains("Copie d'avant la restauration faite (brute)", StringComparison.Ordinal));
+        Assert.Single(_journal.Entrees, entree => entree.Contains("une copie brute garde déjà cette base", StringComparison.Ordinal));
         Assert.Equal(File.ReadAllBytes(Fichier), File.ReadAllBytes(premiere));
 
         // Un octet de plus change, au bout de la base : ce n'est plus la même.
@@ -581,7 +681,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
         }
     }
 
-    private int Racine(string table) => int.Parse(Assert.Single(Lire(Fichier, $"SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = '{table}'")), CultureInfo.InvariantCulture);
+    private int Racine(string objet) => int.Parse(Assert.Single(Lire(Fichier, $"SELECT rootpage FROM sqlite_master WHERE name = '{objet}'")), CultureInfo.InvariantCulture);
 
     // Une base arrêtée à la migration de #12 : plusieurs migrations de l'exe l'attendent.
     private void PoserUneBaseDe12()

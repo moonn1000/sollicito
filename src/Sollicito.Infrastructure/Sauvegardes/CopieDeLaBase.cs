@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
 
@@ -10,7 +12,7 @@ namespace Sollicito.Infrastructure.Sauvegardes;
 /// à moitié écrite. <c>VACUUM INTO</c> écrit au contraire un instantané cohérent, journal compris, dans un fichier
 /// autonome. Aucune connexion n'est regroupée : refermée, plus rien ne tient un fichier ouvert.
 /// </summary>
-public static class CopieDeLaBase
+public static partial class CopieDeLaBase
 {
     // Le chemin de la copie passe en paramètre, jamais dans le texte de la requête.
     private const string CopierVers = "VACUUM INTO $destination";
@@ -176,6 +178,7 @@ public static class CopieDeLaBase
                 lignes.Add(lecture.GetString(0));
             }
 
+            LeverUneErreurDuDisque(lignes);
             return lignes is ["ok"];
         }
         catch (SqliteException erreur) when (annulation.IsCancellationRequested)
@@ -189,6 +192,23 @@ public static class CopieDeLaBase
             return false;
         }
     }
+
+    // Une page que le disque ne rend pas ne lève pas d'erreur : quick_check la cite dans son rapport, avec le code de
+    // l'erreur (#96). Elle ne dit pas que la base est abîmée : l'erreur se lève, comme pour toute autre lecture.
+    private static void LeverUneErreurDuDisque(List<string> rapport)
+    {
+        foreach (var page in rapport.SelectMany(ligne => PageNonLue().Matches(ligne)))
+        {
+            var code = int.Parse(page.Groups["code"].Value, CultureInfo.InvariantCulture);
+            if ((code & 0xFF) is not (raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB))
+            {
+                throw new SqliteException("Une page de la base n'a pas pu se lire.", code & 0xFF, code);
+            }
+        }
+    }
+
+    [GeneratedRegex(@"unable to get the page\. error code=(?<code>[0-9]{1,9})", RegexOptions.CultureInvariant)]
+    private static partial Regex PageNonLue();
 
     /// <summary>
     /// Règle une connexion ouverte sur un fichier qui n'est pas sûr, avant sa première instruction (#28, page « Defense

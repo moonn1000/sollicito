@@ -99,9 +99,15 @@ internal sealed partial class PreparationDeLaBase(
     }
 
     // La base se relit en lecture seule. Une relecture qui échoue pour une autre raison (base occupée, accès refusé, disque
-    // en erreur) ne dit pas que la base est abîmée : l'échec du lancement garde alors son message.
+    // en erreur) ne dit pas que la base est abîmée : l'échec du lancement garde alors son message. Sans le verrou du dossier,
+    // l'échec ne vient pas de la base, et un autre Sollicito pourrait y écrire pendant la question : elle ne se relit pas.
     private async Task LeverSiLaBaseEstAbimeeAsync(CancellationToken annulation)
     {
+        if (_verrou is null)
+        {
+            return;
+        }
+
         bool saine;
         try
         {

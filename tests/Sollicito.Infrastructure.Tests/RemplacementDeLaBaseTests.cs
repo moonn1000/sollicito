@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Microsoft.Data.Sqlite;
 using Sollicito.Infrastructure.Sauvegardes;
 
@@ -244,6 +245,25 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
         Assert.Equal(SQLitePCL.raw.SQLITE_READONLY, refus.SqliteErrorCode);
         Assert.Equal(abimee, await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken));
         Assert.Equal(journal, await File.ReadAllBytesAsync(Base + "-wal", TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("première page", "SELECT 1")]
+    [InlineData("racine d'une table", "SELECT rootpage FROM sqlite_master WHERE name = 'Candidatures'")]
+    // quick_check ne relit pas le contenu d'un index : il cite sa page dans son rapport, sans lever d'erreur.
+    [InlineData("racine d'un index", "SELECT rootpage FROM sqlite_master WHERE name = 'IX_Poste'")]
+    [UnsupportedOSPlatform("macos")]
+    public async Task Une_page_que_le_disque_ne_rend_pas_leve_son_erreur_au_lieu_de_dire_la_base_abimee(string _, string requete)
+    {
+        var page = int.Parse(Lire(Base, requete), System.Globalization.CultureInfo.InvariantCulture);
+        using var tenue = new FileStream(Base, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        tenue.Lock((page - 1) * TailleDePage, TailleDePage);
+
+        var erreur = await Assert.ThrowsAsync<SqliteException>(() => CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+
+        Assert.Equal(SQLitePCL.raw.SQLITE_IOERR, erreur.SqliteErrorCode);
+        tenue.Unlock((page - 1) * TailleDePage, TailleDePage);
+        Assert.True(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -253,6 +253,7 @@ public sealed partial class RestaurationDeLaBase(
 
         // Porte fermée et sous le sémaphore des copies : personne d'autre n'écrit une copie d'avant, ni un import.
         var instant = sauvegardes.InstantLibreDUneCopieDAvant();
+        var dejaGardee = false;
         try
         {
             Directory.CreateDirectory(dossier.DossierDesSauvegardes);
@@ -265,7 +266,11 @@ public sealed partial class RestaurationDeLaBase(
                     return await CopieDeLaBase.EstSaineAsync(fichier, jeton);
                 }, annulation);
             }
-            else if (!await CopiesBrutes.EstDejaGardeeAsync(dossier.Fichier, dossier.DossierDesSauvegardes, annulation))
+            else if (await CopiesBrutes.EstDejaGardeeAsync(dossier.Fichier, dossier.DossierDesSauvegardes, annulation))
+            {
+                dejaGardee = true;
+            }
+            else
             {
                 var brute = Path.Combine(dossier.DossierDesSauvegardes, NomsDesCopies.AvantRestaurationBrute(instant));
                 await CopiesBrutes.EcrireUneCopieBruteAsync(dossier.Fichier, brute, annulation, () => etapes.Atteinte(EtapeDeLaRestauration.CopieDAvantEcrite));
@@ -277,7 +282,15 @@ public sealed partial class RestaurationDeLaBase(
             return IssueDeLaRestauration.CopieDAvantImpossible;
         }
 
-        CopieDAvantFaite(journal, saine ? "verifiee" : "brute");
+        if (dejaGardee)
+        {
+            CopieBruteDejaGardee(journal);
+        }
+        else
+        {
+            CopieDAvantFaite(journal, saine ? "verifiee" : "brute");
+        }
+
         etapes.Atteinte(EtapeDeLaRestauration.CopieDAvantFaite);
 
         var premiereTranche = true;
@@ -338,6 +351,9 @@ public sealed partial class RestaurationDeLaBase(
 
     [LoggerMessage(EventId = 53, Level = LogLevel.Information, Message = "Copie d'avant la restauration faite ({Sorte}).")]
     private static partial void CopieDAvantFaite(ILogger journal, string sorte);
+
+    [LoggerMessage(EventId = 58, Level = LogLevel.Information, Message = "Copie d'avant la restauration : une copie brute garde déjà cette base, aucune autre ne s'écrit.")]
+    private static partial void CopieBruteDejaGardee(ILogger journal);
 
     [LoggerMessage(EventId = 55, Level = LogLevel.Information, Message = "Base abîmée : une copie qui se vérifie se propose ({Sorte}).")]
     private static partial void CopieProposee(ILogger journal, SorteDeCopie sorte);

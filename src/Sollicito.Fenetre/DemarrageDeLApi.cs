@@ -84,7 +84,7 @@ internal static class DemarrageDeLApi
                 recherche.DossierChoisiIllisible));
         }
 
-        var question = TextesDeLaRestauration.QuestionDuLancement(demande, TimeZoneInfo.Local, recherche.DossierChoisiIllisible);
+        var question = TextesDeLaRestauration.QuestionDuLancement(demande, TimeZoneInfo.Local, recherche.CopiesNonLues, recherche.DossierChoisiIllisible);
         if (!confirmation.Confirmer(null, question))
         {
             return (false, null);

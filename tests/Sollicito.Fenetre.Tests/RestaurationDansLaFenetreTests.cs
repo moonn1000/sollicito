@@ -117,11 +117,13 @@ public sealed class RestaurationDansLaFenetreTests
 
     // La question du lancement (#96), écrite ici en entier.
     [Theory]
-    [InlineData(false, "")]
-    [InlineData(true, "\n\nLe dossier que vous avez choisi pour vos sauvegardes n'a pas pu être lu : une copie plus récente s'y trouve peut-être. Pour l'utiliser, annulez, rebranchez son support, puis relancez Sollicito.")]
-    public void Au_lancement_la_question_dit_la_date_la_perte_et_le_dossier_qui_ne_se_lit_pas(bool dossierChoisiIllisible, string ajout)
+    [InlineData(false, false, "")]
+    [InlineData(false, true, "\n\nUne copie plus récente n'a pas pu être lue. Pour réessayer, annulez, puis relancez Sollicito.")]
+    [InlineData(true, true, "\n\nUne copie plus récente n'a pas pu être lue. Pour réessayer, annulez, puis relancez Sollicito.\n\nLe dossier que vous avez choisi pour vos sauvegardes n'a pas pu être lu : une copie plus récente s'y trouve peut-être. Pour l'utiliser, annulez, rebranchez son support, puis relancez Sollicito.")]
+    [InlineData(true, false, "\n\nLe dossier que vous avez choisi pour vos sauvegardes n'a pas pu être lu : une copie plus récente s'y trouve peut-être. Pour l'utiliser, annulez, rebranchez son support, puis relancez Sollicito.")]
+    public void Au_lancement_la_question_dit_la_date_la_perte_et_ce_qui_n_a_pas_pu_se_lire(bool dossierChoisiIllisible, bool copiePlusRecenteNonLue, string ajout)
     {
-        var question = TextesDeLaRestauration.QuestionDuLancement(Demande(SorteDeCopie.DuJour, EtatDeLaBase.Abimee), Bruxelles, dossierChoisiIllisible);
+        var question = TextesDeLaRestauration.QuestionDuLancement(Demande(SorteDeCopie.DuJour, EtatDeLaBase.Abimee), Bruxelles, copiePlusRecenteNonLue, dossierChoisiIllisible);
 
         Assert.Equal("Votre base ne s'ouvre plus. Restaurer la copie du 18 novembre 2026 à 21:04 ?", question.Titre);
         Assert.Equal(

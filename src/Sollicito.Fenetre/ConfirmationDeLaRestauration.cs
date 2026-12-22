@@ -65,20 +65,32 @@ internal static class TextesDeLaRestauration
         + "Sollicito garde d'abord les fichiers abîmés tels quels, mais ne pourra pas les restaurer. Si vous annulez, il se "
         + "ferme sans rien changer.";
 
+    private const string CopiePlusRecenteNonLue =
+        "Une copie plus récente n'a pas pu être lue. Pour réessayer, annulez, puis relancez Sollicito.";
+
     private const string DossierIllisibleAuLancement =
         MessagesDuLancement.DossierChoisiNonLu + " Pour l'utiliser, annulez, rebranchez son support, puis relancez Sollicito.";
 
     /// <summary>
-    /// La question du lancement, quand la base ne s'ouvre plus (#96) ; elle dit aussi si le dossier choisi pour les copies
-    /// n'a pas pu se lire.
+    /// La question du lancement, quand la base ne s'ouvre plus (#96) ; elle dit aussi si une copie plus récente, ou le
+    /// dossier choisi pour les copies, n'a pas pu se lire.
     /// </summary>
-    public static QuestionDeRestauration QuestionDuLancement(DemandeDeRestauration demande, TimeZoneInfo fuseau, bool dossierChoisiIllisible)
+    public static QuestionDeRestauration QuestionDuLancement(DemandeDeRestauration demande, TimeZoneInfo fuseau, bool copiePlusRecenteNonLue, bool dossierChoisiIllisible)
     {
         ArgumentNullException.ThrowIfNull(demande);
 
-        return new QuestionDeRestauration(
-            $"Votre base ne s'ouvre plus. Restaurer la copie du {DateEtHeure(demande.FaiteLe, fuseau)} ?",
-            dossierChoisiIllisible ? PerteAuLancement + "\n\n" + DossierIllisibleAuLancement : PerteAuLancement);
+        var texte = PerteAuLancement;
+        if (copiePlusRecenteNonLue)
+        {
+            texte += "\n\n" + CopiePlusRecenteNonLue;
+        }
+
+        if (dossierChoisiIllisible)
+        {
+            texte += "\n\n" + DossierIllisibleAuLancement;
+        }
+
+        return new QuestionDeRestauration($"Votre base ne s'ouvre plus. Restaurer la copie du {DateEtHeure(demande.FaiteLe, fuseau)} ?", texte);
     }
 
     /// <summary>Un instant, à l'heure de ce fuseau, en français, sans dépendre de la langue de Windows : « 18 novembre 2026 à 21:04 ».</summary>
