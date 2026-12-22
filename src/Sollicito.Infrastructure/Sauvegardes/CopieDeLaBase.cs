@@ -105,14 +105,26 @@ public static class CopieDeLaBase
     /// appelé entre deux tranches, voit donc la transaction ouverte. Une erreur, ou un arrêt avant la fin, défait la
     /// transaction, et la base reste celle d'avant. La base n'est jamais renommée, et ses journaux restent les siens.
     /// L'annulation n'est lue qu'avant la première tranche : un remplacement commencé va au bout.
+    /// <para><paramref name="baseAbimee"/> se pose seulement sur une base que <see cref="SeRelitSaineAsync"/> dit abîmée
+    /// (#96, ADR-0024) : SQLite la prend alors pour vide, sans lire son en-tête ni son schéma, et écrit par-dessus. Sans ce
+    /// réglage, un en-tête illisible ou un fichier tronqué fait échouer l'ouverture de la transaction. Le remplacement
+    /// reste une transaction, qu'un arrêt défait : la base revient octet pour octet, à ceci près qu'un fichier coupé au
+    /// milieu d'une page se complète de zéros jusqu'à la fin de cette page.</para>
     /// </summary>
-    public static async Task RemplacerAsync(string baseSource, string baseDestination, CancellationToken annulation, Action? apresUneTranche = null)
+    public static async Task RemplacerAsync(string baseSource, string baseDestination, CancellationToken annulation, Action? apresUneTranche = null, bool baseAbimee = false)
     {
         await using var source = new SqliteConnection(ChaineDeConnexion(baseSource, SqliteOpenMode.ReadOnly));
         await using var destination = new SqliteConnection(ChaineDeConnexion(baseDestination, SqliteOpenMode.ReadWrite));
         await source.OpenAsync(annulation);
         await destination.OpenAsync(annulation);
         annulation.ThrowIfCancellationRequested();
+        if (baseAbimee)
+        {
+            // Sur cette connexion seulement, et pour elle seule : rien ne s'efface tant que la copie n'est pas validée.
+            var reglage = raw.sqlite3_db_config(destination.Handle, raw.SQLITE_DBCONFIG_RESET_DATABASE, 1, out _);
+            SqliteException.ThrowExceptionForRC(reglage, destination.Handle);
+        }
+
         var sauvegarde = raw.sqlite3_backup_init(destination.Handle, "main", source.Handle, "main");
         if (sauvegarde is null || sauvegarde.IsInvalid)
         {

@@ -6,8 +6,8 @@ namespace Sollicito.Infrastructure.Tests;
 /// <summary>
 /// Le remplacement du contenu d'une base par l'API de sauvegarde de SQLite, par tranches de pages (#28, ADR-0012) : une
 /// seule transaction de la base, que SQLite ne valide qu'à la dernière tranche ; une erreur entre deux tranches la
-/// défait. Il écrit aussi par-dessus une base abîmée, dont les fichiers se gardent d'abord tels quels. Dossier temporaire ;
-/// données fictives.
+/// défait. Il écrit aussi par-dessus une base abîmée, dont les fichiers se gardent d'abord tels quels, même quand son
+/// en-tête ne se lit plus ou que son fichier est tronqué (#96, ADR-0024). Dossier temporaire ; données fictives.
 /// </summary>
 public sealed class RemplacementDeLaBaseTests : IDisposable
 {
@@ -127,6 +127,102 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
         Assert.DoesNotContain(Directory.EnumerateFiles(_dossier), fichier => fichier.EndsWith(".partielle", StringComparison.Ordinal));
     }
 
+    public static TheoryData<Abimage, bool> AbimagesAvecEtSansJournal()
+    {
+        var cas = new TheoryData<Abimage, bool>();
+        foreach (var abimage in Enum.GetValues<Abimage>())
+        {
+            cas.Add(abimage, false);
+            cas.Add(abimage, true);
+        }
+
+        return cas;
+    }
+
+    [Theory]
+    [MemberData(nameof(AbimagesAvecEtSansJournal))]
+    public async Task Une_base_qui_ne_s_ouvre_plus_se_remplace_et_ses_fichiers_se_gardent_d_abord_tels_quels(Abimage abimage, bool avecJournal)
+    {
+        if (avecJournal)
+        {
+            LaisserUnJournal();
+        }
+
+        Appliquer(abimage, Base);
+        var abimee = await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken);
+        var journal = avecJournal ? await File.ReadAllBytesAsync(Base + "-wal", TestContext.Current.CancellationToken) : null;
+        Assert.False(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+        var brute = Path.Combine(_dossier, "avant-brute.db");
+
+        await CopiesBrutes.EcrireUneCopieBruteAsync(Base, brute, TestContext.Current.CancellationToken);
+        await CopieDeLaBase.RemplacerAsync(Source, Base, TestContext.Current.CancellationToken, baseAbimee: true);
+
+        Assert.Equal(abimee, await File.ReadAllBytesAsync(brute, TestContext.Current.CancellationToken));
+        Assert.Equal(journal, avecJournal ? await File.ReadAllBytesAsync(brute + "-wal", TestContext.Current.CancellationToken) : null);
+        Assert.Equal("ok", Lire(Base, "PRAGMA integrity_check"));
+        Assert.Equal("300", Compter(Base));
+    }
+
+    [Theory]
+    [MemberData(nameof(AbimagesAvecEtSansJournal))]
+    public async Task Un_arret_pendant_le_remplacement_d_une_base_qui_ne_s_ouvre_plus_la_rend_telle_qu_avant(Abimage abimage, bool avecJournal)
+    {
+        // Une grosse copie déborde le cache de SQLite. Un en-tête illisible ne dit plus que la base est en WAL : sans
+        // journal WAL à côté d'elle, SQLite écrit alors dans le fichier de la base avant la validation, et garde les pages
+        // d'avant dans un journal « -journal ». L'arrêt se prend à cet instant.
+        var grosse = Path.Combine(_dossier, "grosse.db");
+        Creer(grosse, lignes: 20_000, poste: "Poste fictif restauré");
+        if (avecJournal)
+        {
+            LaisserUnJournal();
+        }
+
+        Appliquer(abimage, Base);
+        var temoin = Path.Combine(_dossier, "temoin.db");
+        CopierLesFichiers(Base, temoin);
+        var abimee = await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken);
+        var tailleDuJournal = avecJournal ? new FileInfo(Base + "-wal").Length : 0;
+        var apresArret = Path.Combine(_dossier, "apres-arret.db");
+        var pris = false;
+
+        await CopieDeLaBase.RemplacerAsync(grosse, Base, TestContext.Current.CancellationToken, () =>
+        {
+            var ecrit = avecJournal ? new FileInfo(Base + "-wal").Length > tailleDuJournal : !LireOuvert(Base).AsSpan().SequenceEqual(abimee);
+            if (!pris && ecrit)
+            {
+                CopierLesFichiers(Base, apresArret);
+                pris = true;
+            }
+        }, baseAbimee: true);
+
+        Assert.True(pris, "Rien d'écrit sur le disque avant la validation.");
+        Assert.Equal(avecJournal, File.Exists(apresArret + "-wal"));
+        Assert.Equal(!avecJournal, File.Exists(apresArret + "-journal"));
+        // Le lancement suivant ouvre d'abord la base en écriture, ce qui défait la transaction, puis la relit. Le témoin,
+        // la même base abîmée sans remplacement, passe par les mêmes ouvertures.
+        foreach (var fichier in new[] { temoin, apresArret })
+        {
+            OuvrirEnEcriture(fichier);
+            Assert.False(await CopieDeLaBase.SeRelitSaineAsync(fichier, TestContext.Current.CancellationToken));
+        }
+
+        if (avecJournal)
+        {
+            Assert.Equal(await File.ReadAllBytesAsync(temoin, TestContext.Current.CancellationToken), await File.ReadAllBytesAsync(apresArret, TestContext.Current.CancellationToken));
+        }
+        else
+        {
+            // SQLite ne remet que des pages entières : une dernière page coupée se complète de zéros.
+            Array.Resize(ref abimee, (abimee.Length + TailleDePage - 1) / TailleDePage * TailleDePage);
+            Assert.Equal(abimee, await File.ReadAllBytesAsync(apresArret, TestContext.Current.CancellationToken));
+        }
+
+        // La question se repose, et le remplacement se refait.
+        await CopieDeLaBase.RemplacerAsync(Source, apresArret, TestContext.Current.CancellationToken, baseAbimee: true);
+        Assert.Equal("300", Compter(apresArret));
+        Assert.Equal("ok", Lire(apresArret, "PRAGMA integrity_check"));
+    }
+
     [Fact]
     public async Task La_copie_brute_garde_aussi_le_journal_et_ne_laisse_rien_de_provisoire_quand_elle_manque()
     {
@@ -140,6 +236,110 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
         Assert.Equal(await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken), await File.ReadAllBytesAsync(brute, TestContext.Current.CancellationToken));
         Assert.Equal("journal fictif", await File.ReadAllTextAsync(brute + "-wal", TestContext.Current.CancellationToken));
         Assert.DoesNotContain(Directory.EnumerateFiles(_dossier), fichier => fichier.EndsWith(".partielle", StringComparison.Ordinal));
+    }
+
+    /// <summary>Ce qui empêche une base de s'ouvrir.</summary>
+    public enum Abimage
+    {
+        EnTeteEcrase,
+        EnTeteAZero,
+        PremierePageEcrasee,
+        PremierePageAbimeeSousLEnTete,
+        RacineDUneTable,
+        Tronquee,
+        TronqueeEnPleinePage,
+        TronqueeAUnePage,
+    }
+
+    private static void Appliquer(Abimage abimage, string fichier)
+    {
+        using var flux = new FileStream(fichier, FileMode.Open, FileAccess.Write, FileShare.None);
+        var pages = flux.Length / TailleDePage;
+        switch (abimage)
+        {
+            case Abimage.EnTeteEcrase:
+                Ecrire(0, 100, 0x5A);
+                break;
+            case Abimage.EnTeteAZero:
+                Ecrire(0, 100, 0x00);
+                break;
+            case Abimage.PremierePageEcrasee:
+                Ecrire(0, TailleDePage, 0x5A);
+                break;
+            case Abimage.PremierePageAbimeeSousLEnTete:
+                Ecrire(100, TailleDePage - 100, 0x5A);
+                break;
+            case Abimage.RacineDUneTable:
+                Ecrire(TailleDePage, TailleDePage, 0x5A);
+                break;
+            case Abimage.Tronquee:
+                flux.SetLength(pages / 2 * TailleDePage);
+                break;
+            case Abimage.TronqueeEnPleinePage:
+                flux.SetLength((pages / 2 * TailleDePage) + 1000);
+                break;
+            case Abimage.TronqueeAUnePage:
+                flux.SetLength(TailleDePage);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(abimage));
+        }
+
+        void Ecrire(int position, int longueur, byte valeur)
+        {
+            flux.Position = position;
+            flux.Write([.. Enumerable.Repeat(valeur, longueur)]);
+        }
+    }
+
+    // Le journal WAL qu'un arrêt brutal laisse à côté de la base : une ligne modifiée et validée, que rien n'a encore
+    // reportée dans le fichier. La première page n'y est pas : l'en-tête de la base reste le seul.
+    private void LaisserUnJournal()
+    {
+        var prise = Path.Combine(_dossier, "prise.db");
+        using (var connexion = new SqliteConnection(CopieDeLaBase.ChaineDeConnexion(Base, SqliteOpenMode.ReadWrite)))
+        {
+            connexion.Open();
+            Executer(connexion, "PRAGMA wal_autocheckpoint = 0");
+            Executer(connexion, "UPDATE Candidatures SET Poste = replace(Poste, 'fictif', 'inédit') WHERE Id = 7");
+            CopierLesFichiers(Base, prise);
+        }
+
+        foreach (var suffixe in new[] { "", "-wal" })
+        {
+            File.Move(prise + suffixe, Base + suffixe, overwrite: true);
+        }
+    }
+
+    private static void OuvrirEnEcriture(string fichier)
+    {
+        using var connexion = new SqliteConnection(CopieDeLaBase.ChaineDeConnexion(fichier, SqliteOpenMode.ReadWrite));
+        connexion.Open();
+        try
+        {
+            Executer(connexion, "SELECT COUNT(*) FROM Candidatures");
+        }
+        catch (SqliteException)
+        {
+            // Abîmée : seule l'ouverture compte.
+        }
+    }
+
+    // La base et ses journaux, tels qu'un arrêt les laisserait. Le fichier « -shm » n'en est pas : SQLite le refait.
+    private static void CopierLesFichiers(string source, string destination)
+    {
+        foreach (var suffixe in new[] { "", "-wal", "-journal" }.Where(suffixe => File.Exists(source + suffixe)))
+        {
+            CopierOuvert(source + suffixe, destination + suffixe);
+        }
+    }
+
+    private static byte[] LireOuvert(string fichier)
+    {
+        using var flux = new FileStream(fichier, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var octets = new byte[flux.Length];
+        flux.ReadExactly(octets);
+        return octets;
     }
 
     private static void Creer(string fichier, int lignes, string poste)
