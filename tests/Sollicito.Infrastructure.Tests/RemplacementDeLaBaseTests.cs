@@ -267,6 +267,36 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
     }
 
     [Fact]
+    [UnsupportedOSPlatform("macos")]
+    public async Task Une_page_de_debordement_que_le_disque_ne_rend_pas_leve_aussi_une_erreur()
+    {
+        // Un texte long, comme celui d'une offre, tient sur des pages de débordement : quick_check cite celle qu'il ne lit
+        // pas par une autre phrase, sans code d'erreur. Écrasée, la même page dit bien la base abîmée.
+        using (var connexion = new SqliteConnection(CopieDeLaBase.ChaineDeConnexion(Base, SqliteOpenMode.ReadWrite)))
+        {
+            connexion.Open();
+            Executer(connexion, "CREATE TABLE Offres (Id INTEGER PRIMARY KEY, Texte TEXT NOT NULL)");
+            Executer(connexion, "INSERT INTO Offres (Texte) VALUES (replace(hex(zeroblob(10000)), '0', 'q'))");
+        }
+
+        // Une page de débordement : le numéro de la suivante sur quatre octets, puis rien que le texte.
+        var octets = await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken);
+        var page = Enumerable.Range(1, octets.Length / TailleDePage).First(numero =>
+            octets.AsSpan(((numero - 1) * TailleDePage) + 4, TailleDePage - 4).IndexOfAnyExcept((byte)'q') < 0);
+        using (var tenue = new FileStream(Base, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+        {
+            tenue.Lock((page - 1) * TailleDePage, TailleDePage);
+            var erreur = await Assert.ThrowsAsync<SqliteException>(() => CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+            Assert.Equal(SQLitePCL.raw.SQLITE_IOERR, erreur.SqliteErrorCode);
+            tenue.Unlock((page - 1) * TailleDePage, TailleDePage);
+        }
+
+        Assert.True(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+        Abimer(Base, page, 0x5A);
+        Assert.False(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task La_copie_brute_garde_aussi_le_journal_et_ne_laisse_rien_de_provisoire_quand_elle_manque()
     {
         await File.WriteAllTextAsync(Base + "-wal", "journal fictif", TestContext.Current.CancellationToken);

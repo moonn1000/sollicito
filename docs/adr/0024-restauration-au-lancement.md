@@ -24,7 +24,7 @@ Quand la préparation de la base échoue, la base se relit par `PRAGMA quick_che
 Deux précautions gardent cette règle :
 
 - **sans le verrou du dossier**, la base ne se relit pas : l'échec ne vient pas d'elle, et un autre Sollicito pourrait y écrire pendant la question ;
-- **une page que le disque ne rend pas** ne lève pas toujours d'erreur : pour un index, `quick_check` la cite dans son rapport (« unable to get the page. error code=… »). Sollicito lit ce code, et le traite comme une erreur de lecture.
+- **une page que le disque ne rend pas** ne lève pas toujours d'erreur : `quick_check` peut la citer dans son rapport, avec un code (« unable to get the page. error code=… », pour un index par exemple) ou sans (« failed to get page … », pour une page de débordement ou de la liste libre). Sollicito reconnaît ces deux phrases, et les traite comme une erreur de lecture.
 
 Une base abîmée qui s'ouvre quand même (une page touchée ailleurs, ou un fichier tronqué dont le journal WAL garde l'essentiel) n'est pas concernée : la fenêtre s'ouvre, et la restauration de l'ADR-0012 suffit.
 

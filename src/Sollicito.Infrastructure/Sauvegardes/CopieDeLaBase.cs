@@ -193,10 +193,16 @@ public static partial class CopieDeLaBase
         }
     }
 
-    // Une page que le disque ne rend pas ne lève pas d'erreur : quick_check la cite dans son rapport, avec le code de
-    // l'erreur (#96). Elle ne dit pas que la base est abîmée : l'erreur se lève, comme pour toute autre lecture.
+    // Une page que le disque ne rend pas ne lève pas toujours d'erreur : quick_check la cite dans son rapport (#96), avec le
+    // code de l'erreur, ou sans lui pour une page de débordement ou de la liste libre. Elle ne dit pas que la base est
+    // abîmée : l'erreur se lève, comme pour toute autre lecture.
     private static void LeverUneErreurDuDisque(List<string> rapport)
     {
+        if (rapport.Any(ligne => ligne.Contains("failed to get page", StringComparison.Ordinal)))
+        {
+            throw new SqliteException("Une page de la base n'a pas pu se lire.", raw.SQLITE_IOERR);
+        }
+
         foreach (var page in rapport.SelectMany(ligne => PageNonLue().Matches(ligne)))
         {
             var code = int.Parse(page.Groups["code"].Value, CultureInfo.InvariantCulture);
