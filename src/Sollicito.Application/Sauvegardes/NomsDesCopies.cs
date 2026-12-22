@@ -77,6 +77,9 @@ public static partial class NomsDesCopies
     /// </summary>
     public static string AvantRestaurationBrute(DateTimeOffset instant) => $"{Prefixe}{MarqueAvantRestauration}{Horodatage(instant)}-brute{Extension}";
 
+    /// <summary>Le motif de recherche des copies brutes d'un dossier, sans leurs journaux (#96).</summary>
+    public const string MotifDesCopiesBrutes = $"{Prefixe}{MarqueAvantRestauration}*-brute{Extension}";
+
     /// <summary>Un nom provisoire pour une copie à venir : il ne désigne aucune copie tant qu'il n'est pas renommé.</summary>
     public static string Provisoire(string nomFinal) =>
         $"{nomFinal}.{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}{SuffixeProvisoire}";

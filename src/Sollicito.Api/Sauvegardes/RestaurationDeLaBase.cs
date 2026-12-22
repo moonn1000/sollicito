@@ -265,7 +265,7 @@ public sealed partial class RestaurationDeLaBase(
                     return await CopieDeLaBase.EstSaineAsync(fichier, jeton);
                 }, annulation);
             }
-            else
+            else if (!await CopiesBrutes.EstDejaGardeeAsync(dossier.Fichier, dossier.DossierDesSauvegardes, annulation))
             {
                 var brute = Path.Combine(dossier.DossierDesSauvegardes, NomsDesCopies.AvantRestaurationBrute(instant));
                 await CopiesBrutes.EcrireUneCopieBruteAsync(dossier.Fichier, brute, annulation, () => etapes.Atteinte(EtapeDeLaRestauration.CopieDAvantEcrite));

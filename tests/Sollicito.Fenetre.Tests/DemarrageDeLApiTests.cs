@@ -49,6 +49,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
         CreerUneBase(Fichier, migration: null, "Comptable A", "Chauffeur B");
         CreerUneBase(UneCopie, migration: null, "Comptable A");
         PoserLaCopie(DuJour(20), EcriteLe);
+        _dialogue.Regarder = Empreintes;
     }
 
     private string Donnees => Path.Combine(_racine, Compte, "Sollicito");
@@ -368,6 +369,41 @@ public sealed class DemarrageDeLApiTests : IDisposable
     }
 
     [Fact]
+    public void Des_echecs_repetes_n_empilent_pas_la_meme_copie_brute()
+    {
+        Abimer(Panne.EnTeteEcrase);
+        _dialogue.Reponse = true;
+        _etapes.Panne = EtapeDeLaRestauration.PendantLeRemplacement;
+
+        Assert.Null(Demarrer());
+        Assert.Null(Demarrer());
+        var premiere = Assert.Single(CopiesBrutes());
+        Assert.Equal(File.ReadAllBytes(Fichier), File.ReadAllBytes(premiere));
+
+        // Un octet de plus change, au bout de la base : ce n'est plus la même.
+        Ecraser(Fichier, (int)new FileInfo(Fichier).Length - 1, 1);
+        Assert.Null(Demarrer());
+        Assert.Equal(2, CopiesBrutes().Length);
+        Assert.Contains(CopiesBrutes(), copie => File.ReadAllBytes(copie).AsSpan().SequenceEqual(File.ReadAllBytes(Fichier)));
+
+        // La plus récente, tenue par un autre programme, ne se compare pas : une copie neuve s'écrit. Le test ne la lit pas
+        // non plus pendant la question.
+        _dialogue.Regarder = null;
+        using (new FileStream(CopiesBrutes().Max(StringComparer.Ordinal)!, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(Demarrer());
+        }
+
+        Assert.Equal(3, CopiesBrutes().Length);
+        // Le journal d'un seul côté non plus.
+        File.WriteAllText(CopiesBrutes().Max(StringComparer.Ordinal) + "-wal", "journal fictif");
+        Assert.Null(Demarrer());
+        Assert.Equal(4, CopiesBrutes().Length);
+        Assert.Equal(5, _dialogue.Questions.Count);
+        SansReste();
+    }
+
+    [Fact]
     public void Un_second_demarrage_rate_se_dit_sans_reposer_la_question()
     {
         Abimer(Panne.EnTeteEcrase);
@@ -401,7 +437,6 @@ public sealed class DemarrageDeLApiTests : IDisposable
 
     private WebApplication Construire(string donnees)
     {
-        _dialogue.Regarder = Empreintes;
         var api = ApiLocale.ConstruirePourLaFenetre(new NullFileProvider(), donnees, _etapes);
         api.Services.GetRequiredService<ILoggerFactory>().AddProvider(_journal);
         return api;
