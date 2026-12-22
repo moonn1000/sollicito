@@ -127,6 +127,7 @@ postuler ..> : include enregistrer
 | IA facultative | Faire rédiger par l'IA un brouillon de relance ‡, relu avant l'ouverture dans la messagerie | [#47](https://github.com/moonn1000/sollicito/issues/47) | P4 |
 | Données | Sauvegarder la base automatiquement : les sept dernières sauvegardes, plus une avant chaque migration | [#26](https://github.com/moonn1000/sollicito/issues/26) | P2 |
 | Données | Restaurer une sauvegarde | [#28](https://github.com/moonn1000/sollicito/issues/28) | P3 |
+| Données | Restaurer au lancement la sauvegarde utilisable la plus récente, quand la base est abîmée et ne s'ouvre plus | [#96](https://github.com/moonn1000/sollicito/issues/96) | V2 |
 | Données | Exporter toutes ses données, en JSON ou en CSV ‡, dans un fichier choisi dans le dialogue de Windows, hors du dossier de données, sans la clé d'IA ni les réglages | [#49](https://github.com/moonn1000/sollicito/issues/49) | P5 |
 
 Sans IA configurée, tous les cas hors du domaine « IA facultative » fonctionnent (ADR-0001, D7). Aucun cas n'envoie quoi que ce soit à la place de l'utilisateur : le brouillon d'une relance s'ouvre dans sa messagerie, et c'est lui qui l'envoie (ADR-0001, D8).

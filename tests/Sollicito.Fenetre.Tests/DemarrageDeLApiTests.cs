@@ -79,6 +79,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
     [InlineData(Panne.Tronquee)]
     [InlineData(Panne.HistoriqueIllisible)]
     [InlineData(Panne.AbimeeAvantUneMiseAJour)]
+    [InlineData(Panne.AutreTailleDePage)]
     public void Une_base_abimee_pose_la_question_et_le_non_ne_change_rien_puis_la_question_revient(Panne panne)
     {
         Abimer(panne);
@@ -103,6 +104,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
     [InlineData(Panne.Tronquee)]
     [InlineData(Panne.HistoriqueIllisible)]
     [InlineData(Panne.AbimeeAvantUneMiseAJour)]
+    [InlineData(Panne.AutreTailleDePage)]
     public async Task Le_oui_restaure_la_copie_garde_les_fichiers_abimes_et_ouvre_Sollicito_dans_le_meme_lancement(Panne panne)
     {
         Abimer(panne);
@@ -431,6 +433,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
         Tronquee,
         HistoriqueIllisible,
         AbimeeAvantUneMiseAJour,
+        AutreTailleDePage,
     }
 
     private WebApplication? Demarrer() => DemarrageDeLApi.Demarrer(() => Construire(Donnees), _dialogue, _messages.Add);
@@ -510,6 +513,15 @@ public sealed class DemarrageDeLApiTests : IDisposable
                 // L'historique se lit, une mise à jour attend, et la copie d'avant échoue sur la table abîmée.
                 PoserUneBaseDe12();
                 Ecraser(Fichier, (Racine("Candidatures") - 1) * TailleDePage, TailleDePage);
+                break;
+            case Panne.AutreTailleDePage:
+                // L'en-tête annonce des pages de 8192 octets : la copie, saine, ne se compare pas à lui.
+                using (var flux = new FileStream(Fichier, FileMode.Open, FileAccess.Write))
+                {
+                    flux.Position = 16;
+                    flux.WriteByte(0x20);
+                }
+
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(panne));
