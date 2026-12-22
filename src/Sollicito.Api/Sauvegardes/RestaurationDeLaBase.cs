@@ -81,6 +81,43 @@ public sealed partial class RestaurationDeLaBase(
     }
 
     /// <summary>
+    /// Cherche la copie à proposer au lancement, quand la base est abîmée et ne s'ouvre plus (#96, ADR-0024) : de la plus
+    /// récente à la plus ancienne, chacune se recopie et se vérifie comme pour une restauration, jusqu'à la première saine.
+    /// Une copie abîmée, étrangère, plus récente que l'exe, disparue ou illisible se passe. Ni la base ni les copies ne
+    /// s'écrivent. Ne se demande que sur l'API qui n'a pas démarré : son verrou du dossier tient encore, et aucune copie
+    /// automatique ne tourne. Ne lève rien d'autre que l'annulation.
+    /// </summary>
+    public async Task<RechercheDUneCopie> ChercherUneCopieAsync(CancellationToken annulation)
+    {
+        var (copies, dossierChoisiIllisible) = await sauvegardes.CopiesAProposerAuLancementAsync(annulation);
+        var nonLues = false;
+        foreach (var copie in copies)
+        {
+            var demande = new DemandeDeRestauration(copie.Id, copie.Nom, copie.Lieu, copie.Sorte, copie.FaiteLe, EtatDeLaBase.Abimee);
+            var copieDeTravail = Path.Combine(dossier.Chemin, RestesDUnArret.NomDUneCopieARestaurer());
+            try
+            {
+                var (verdict, arret) = await RecopierEtVerifierAsync(demande, copieDeTravail, annulation);
+                if (verdict is not null)
+                {
+                    CopieProposee(journal, copie.Sorte);
+                    return new RechercheDUneCopie(demande, nonLues, dossierChoisiIllisible);
+                }
+
+                CopiePassee(journal, arret!.Value);
+                nonLues |= arret == IssueDeLaRestauration.Impossible;
+            }
+            finally
+            {
+                await CopiesVerifiees.EffacerAsync(copieDeTravail);
+            }
+        }
+
+        AucuneCopieAProposer(journal, copies.Count);
+        return new RechercheDUneCopie(null, nonLues, dossierChoisiIllisible);
+    }
+
+    /// <summary>
     /// Restaure la copie, une fois le oui donné. L'annulation (la fenêtre qui se ferme) interrompt la préparation et la
     /// copie d'avant ; un remplacement commencé va au bout. Ne lève rien d'autre que l'annulation.
     /// </summary>
@@ -103,59 +140,75 @@ public sealed partial class RestaurationDeLaBase(
         }
     }
 
-    private async Task<IssueDeLaRestauration> MenerAsync(DemandeDeRestauration demande, CancellationToken annulation)
+    // Recopie la copie que désigne la demande dans la copie de travail, puis la vérifie. Rend son verdict si elle peut
+    // remplacer la base ; sinon, l'issue qui arrête là. Seule une issue « impossible » est déjà au journal.
+    private async Task<(VerdictDUneCopie? Verdict, IssueDeLaRestauration? Arret)> RecopierEtVerifierAsync(DemandeDeRestauration demande, string copieDeTravail, CancellationToken annulation)
     {
         var (source, refus) = sauvegardes.RetrouverLaCopie(demande);
-        if (refus is { } motif)
+        if (refus is not null)
         {
-            return Refuser(motif);
+            return (null, refus);
         }
 
+        VerdictDUneCopie verdict;
+        try
+        {
+            await CopiesBrutes.CopierLeFichierAsync(source!, copieDeTravail, annulation);
+            etapes.Atteinte(EtapeDeLaRestauration.CopieDeTravailEcrite);
+            // La copie se relit après sa recopie : un instant qui a changé pendant elle dit qu'elle a été réécrite, et la
+            // copie de travail n'est peut-être plus celle que l'utilisateur a confirmée.
+            if (sauvegardes.RetrouverLaCopie(demande).Refus is { } changement)
+            {
+                return (null, changement);
+            }
+
+            using var borne = new CancellationTokenSource(DelaiDeLaVerification, horloge);
+            using var liee = CancellationTokenSource.CreateLinkedTokenSource(annulation, borne.Token);
+            verdict = await VerificationDUneCopie.VerifierEtMettreAJourAsync(
+                copieDeTravail,
+                demande.EtatDeLaBase == EtatDeLaBase.Saine ? dossier.Fichier : null,
+                liee.Token);
+        }
+        catch (Exception erreur) when (erreur is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return (null, IssueDeLaRestauration.Introuvable);
+        }
+        catch (OperationCanceledException) when (!annulation.IsCancellationRequested)
+        {
+            RestaurationImpossible(journal, "Verification", nameof(TimeoutException));
+            return (null, IssueDeLaRestauration.Impossible);
+        }
+        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException or SqliteException or InvalidOperationException)
+        {
+            RestaurationImpossible(journal, "CopieDeTravail", erreur.GetType().Name);
+            return (null, IssueDeLaRestauration.Impossible);
+        }
+
+        switch (verdict.Sorte)
+        {
+            case SorteDeVerdict.Abimee:
+                return (null, IssueDeLaRestauration.Abimee);
+            case SorteDeVerdict.Etrangere:
+                return (null, IssueDeLaRestauration.Etrangere);
+            case SorteDeVerdict.PlusRecente:
+                return (null, IssueDeLaRestauration.PlusRecente);
+        }
+
+        etapes.Atteinte(EtapeDeLaRestauration.CopieDeTravailVerifiee);
+        return (verdict, null);
+    }
+
+    private async Task<IssueDeLaRestauration> MenerAsync(DemandeDeRestauration demande, CancellationToken annulation)
+    {
         var copieDeTravail = Path.Combine(dossier.Chemin, RestesDUnArret.NomDUneCopieARestaurer());
         try
         {
-            VerdictDUneCopie verdict;
-            try
+            var (verdict, arret) = await RecopierEtVerifierAsync(demande, copieDeTravail, annulation);
+            if (verdict is null)
             {
-                await CopiesBrutes.CopierLeFichierAsync(source!, copieDeTravail, annulation);
-                etapes.Atteinte(EtapeDeLaRestauration.CopieDeTravailEcrite);
-                // La copie se relit après sa recopie : un instant qui a changé pendant elle dit qu'elle a été réécrite, et la
-                // copie de travail n'est peut-être plus celle que l'utilisateur a confirmée.
-                if (sauvegardes.RetrouverLaCopie(demande).Refus is { } changement)
-                {
-                    return Refuser(changement);
-                }
-
-                using var borne = new CancellationTokenSource(DelaiDeLaVerification, horloge);
-                using var liee = CancellationTokenSource.CreateLinkedTokenSource(annulation, borne.Token);
-                verdict = await VerificationDUneCopie.VerifierEtMettreAJourAsync(copieDeTravail, dossier.Fichier, liee.Token);
-            }
-            catch (Exception erreur) when (erreur is FileNotFoundException or DirectoryNotFoundException)
-            {
-                return Refuser(IssueDeLaRestauration.Introuvable);
-            }
-            catch (OperationCanceledException) when (!annulation.IsCancellationRequested)
-            {
-                RestaurationImpossible(journal, "Verification", nameof(TimeoutException));
-                return IssueDeLaRestauration.Impossible;
-            }
-            catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException or SqliteException or InvalidOperationException)
-            {
-                RestaurationImpossible(journal, "CopieDeTravail", erreur.GetType().Name);
-                return IssueDeLaRestauration.Impossible;
+                return arret == IssueDeLaRestauration.Impossible ? IssueDeLaRestauration.Impossible : Refuser(arret!.Value);
             }
 
-            switch (verdict.Sorte)
-            {
-                case SorteDeVerdict.Abimee:
-                    return Refuser(IssueDeLaRestauration.Abimee);
-                case SorteDeVerdict.Etrangere:
-                    return Refuser(IssueDeLaRestauration.Etrangere);
-                case SorteDeVerdict.PlusRecente:
-                    return Refuser(IssueDeLaRestauration.PlusRecente);
-            }
-
-            etapes.Atteinte(EtapeDeLaRestauration.CopieDeTravailVerifiee);
             if (!await porte.FermerAsync(DelaiDesRequetesEnCours, horloge, annulation))
             {
                 return Refuser(IssueDeLaRestauration.Occupee);
@@ -238,7 +291,7 @@ public sealed partial class RestaurationDeLaBase(
                     premiereTranche = false;
                     etapes.Atteinte(EtapeDeLaRestauration.PendantLeRemplacement);
                 }
-            });
+            }, baseAbimee: !saine);
         }
         catch (Exception erreur) when (erreur is SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -285,6 +338,15 @@ public sealed partial class RestaurationDeLaBase(
 
     [LoggerMessage(EventId = 53, Level = LogLevel.Information, Message = "Copie d'avant la restauration faite ({Sorte}).")]
     private static partial void CopieDAvantFaite(ILogger journal, string sorte);
+
+    [LoggerMessage(EventId = 55, Level = LogLevel.Information, Message = "Base abîmée : une copie qui se vérifie se propose ({Sorte}).")]
+    private static partial void CopieProposee(ILogger journal, SorteDeCopie sorte);
+
+    [LoggerMessage(EventId = 56, Level = LogLevel.Warning, Message = "Base abîmée : une copie ne peut pas se proposer ({Motif}), la suivante s'essaie.")]
+    private static partial void CopiePassee(ILogger journal, IssueDeLaRestauration motif);
+
+    [LoggerMessage(EventId = 57, Level = LogLevel.Error, Message = "Base abîmée : aucune copie utilisable, sur {Copies} essayée(s).")]
+    private static partial void AucuneCopieAProposer(ILogger journal, int copies);
 
     [LoggerMessage(EventId = 54, Level = LogLevel.Warning, Message = "Base restaurée, mais pas remise en mode WAL ({TypeDErreur}) : le lancement suivant l'y remettra.")]
     private static partial void ModeWalNonRemis(ILogger journal, string typeDErreur);

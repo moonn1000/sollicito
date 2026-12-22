@@ -45,15 +45,23 @@ internal static class Program
             }
 
             Directory.CreateDirectory(lancement.DossierDeDonnees);
-            api = ApiLocale.ConstruirePourLaFenetre(
-                fichiers,
-                lancement.DossierDeDonnees,
-                lancement.EtapesDeLaRestauration,
-                lancement.FaussesReponsesDeLIA,
-                lancement.EtapesDeLExport,
-                lancement.AvisDesRelances,
-                new DepartDuRappel(lancement.DernierJourTraiteAuDepart));
-            api.StartAsync().GetAwaiter().GetResult();
+            var demarree = DemarrageDeLApi.Demarrer(
+                () => ApiLocale.ConstruirePourLaFenetre(
+                    fichiers,
+                    lancement.DossierDeDonnees,
+                    lancement.EtapesDeLaRestauration,
+                    lancement.FaussesReponsesDeLIA,
+                    lancement.EtapesDeLExport,
+                    lancement.AvisDesRelances,
+                    new DepartDuRappel(lancement.DernierJourTraiteAuDepart)),
+                lancement.ConfirmationDeLaRestauration,
+                message => Signalement.Afficher(message));
+            if (demarree is null)
+            {
+                return 1;
+            }
+
+            api = demarree;
         }
         catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException or InvalidOperationException)
         {

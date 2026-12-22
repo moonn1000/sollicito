@@ -115,6 +115,22 @@ public sealed class RestaurationDansLaFenetreTests
             StringComparison.Ordinal);
     }
 
+    // La question du lancement (#96), écrite ici en entier.
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "\n\nLe dossier que vous avez choisi pour vos sauvegardes n'a pas pu être lu : une copie plus récente s'y trouve peut-être. Pour l'utiliser, annulez, rebranchez son support, puis relancez Sollicito.")]
+    public void Au_lancement_la_question_dit_la_date_la_perte_et_le_dossier_qui_ne_se_lit_pas(bool dossierChoisiIllisible, string ajout)
+    {
+        var question = TextesDeLaRestauration.QuestionDuLancement(Demande(SorteDeCopie.DuJour, EtatDeLaBase.Abimee), Bruxelles, dossierChoisiIllisible);
+
+        Assert.Equal("Votre base ne s'ouvre plus. Restaurer la copie du 18 novembre 2026 à 21:04 ?", question.Titre);
+        Assert.Equal(
+            "Votre base est abîmée. Sollicito peut la remplacer par cette copie, la plus récente qui soit utilisable : tout ce que vous avez saisi ou modifié depuis sera perdu."
+            + "\n\nSollicito garde d'abord les fichiers abîmés tels quels, mais ne pourra pas les restaurer. Si vous annulez, il se ferme sans rien changer."
+            + ajout,
+            question.Texte);
+    }
+
     [Fact]
     public void La_date_s_ecrit_en_francais_a_l_heure_du_poste_premier_du_mois_compris()
     {

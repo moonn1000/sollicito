@@ -57,6 +57,12 @@ public sealed record DemandeDeRestauration(string Copie, string Nom, LieuDUneCop
 /// <param name="Refus">Le motif du refus, sinon.</param>
 public sealed record PreparationDeLaRestauration(DemandeDeRestauration? Demande, IssueDeLaRestauration? Refus);
 
+/// <summary>Ce que donne la recherche d'une copie au lancement, quand la base ne s'ouvre plus (#96, ADR-0024).</summary>
+/// <param name="Demande">La restauration à proposer : la copie la plus récente qui se vérifie ; <c>null</c> s'il n'y en a aucune.</param>
+/// <param name="CopiesNonLues">Vrai si une copie au moins n'a pas pu se lire ni se vérifier : place qui manque, support en erreur, délai dépassé.</param>
+/// <param name="DossierChoisiIllisible">Vrai si le dossier choisi pour les copies, ou le réglage qui le nomme, n'a pas pu se lire : une copie plus récente s'y trouve peut-être.</param>
+public sealed record RechercheDUneCopie(DemandeDeRestauration? Demande, bool CopiesNonLues, bool DossierChoisiIllisible);
+
 /// <summary>
 /// Ce qu'a donné une restauration. Seules <see cref="Restauree"/> et <see cref="RestaureeDepuisUneBaseAbimee"/> ont changé
 /// la base.

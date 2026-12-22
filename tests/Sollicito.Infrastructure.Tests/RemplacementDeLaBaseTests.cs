@@ -224,6 +224,29 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Une_autre_taille_de_page_dans_l_en_tete_avec_un_journal_fait_echouer_le_remplacement_sans_rien_changer()
+    {
+        // La limite écrite dans l'ADR-0024 : deux pannes à la fois. Par ce journal, la base est en WAL, et SQLite y refuse
+        // une copie d'une autre taille de page que celle de l'en-tête, ici 8192 au lieu de 4096.
+        LaisserUnJournal();
+        await using (var flux = new FileStream(Base, FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            flux.Position = 16;
+            flux.WriteByte(0x20);
+        }
+
+        var abimee = await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken);
+        var journal = await File.ReadAllBytesAsync(Base + "-wal", TestContext.Current.CancellationToken);
+        Assert.False(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+
+        var refus = await Assert.ThrowsAsync<SqliteException>(() => CopieDeLaBase.RemplacerAsync(Source, Base, TestContext.Current.CancellationToken, baseAbimee: true));
+
+        Assert.Equal(SQLitePCL.raw.SQLITE_READONLY, refus.SqliteErrorCode);
+        Assert.Equal(abimee, await File.ReadAllBytesAsync(Base, TestContext.Current.CancellationToken));
+        Assert.Equal(journal, await File.ReadAllBytesAsync(Base + "-wal", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task La_copie_brute_garde_aussi_le_journal_et_ne_laisse_rien_de_provisoire_quand_elle_manque()
     {
         await File.WriteAllTextAsync(Base + "-wal", "journal fictif", TestContext.Current.CancellationToken);

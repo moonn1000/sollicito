@@ -61,6 +61,29 @@ public sealed class MessagesDuLancementTests
         Assert.Equal(MessagesDuLancement.ApiNonDemarree, message);
     }
 
+    // Les textes de #96, écrits ici en entier.
+    [Fact]
+    public void Une_base_abimee_sans_restauration_a_ses_messages()
+    {
+        Assert.Equal("Votre base est abîmée et ne s'ouvre plus. Sollicito n'a trouvé aucune sauvegarde utilisable et n'a rien changé.", MessagesDuLancement.AucuneCopieUtilisable);
+        Assert.Equal("La restauration n'a pas pu se faire : votre base n'a pas changé. Si le disque est plein, libérez de la place, puis relancez Sollicito.", MessagesDuLancement.RestaurationImpossible);
+        Assert.Equal("Votre base a été restaurée, mais Sollicito n'a pas pu s'ouvrir. Relancez-le.", MessagesDuLancement.RestaureeSansOuverture);
+        Assert.Equal("Message.", MessagesDuLancement.AvecLeDossierChoisi("Message.", dossierChoisiIllisible: false));
+        Assert.Equal(
+            "Message.\n\nLe dossier que vous avez choisi pour vos sauvegardes n'a pas pu être lu : une copie plus récente s'y trouve peut-être. "
+            + "Rebranchez son support, puis relancez Sollicito.",
+            MessagesDuLancement.AvecLeDossierChoisi("Message.", dossierChoisiIllisible: true));
+    }
+
+    [Fact]
+    public void Seule_une_base_abimee_se_dit_abimee()
+    {
+        Assert.True(MessagesDuLancement.EstUneBaseAbimee(new BaseAbimee()));
+        Assert.True(MessagesDuLancement.EstUneBaseAbimee(new AggregateException(new IOException("autre"), new BaseAbimee())));
+        Assert.False(MessagesDuLancement.EstUneBaseAbimee(new BaseDejaOuverte()));
+        Assert.False(MessagesDuLancement.EstUneBaseAbimee(new MiseAJourDeLaBaseEchouee(RaisonDeLEchec.CopieDAvant, "SqliteException")));
+    }
+
     [Fact]
     public void Aucun_message_ne_cite_un_chemin_developpe()
     {
