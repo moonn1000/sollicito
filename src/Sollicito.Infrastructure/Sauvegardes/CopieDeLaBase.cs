@@ -157,7 +157,8 @@ public static class CopieDeLaBase
 
     /// <summary>
     /// Ce que dit <c>PRAGMA quick_check</c> d'une base, lue sans être écrite : saine, ou abîmée. Une base qui ne se lit
-    /// plus du tout (page illisible, fichier qui n'est pas une base) est abîmée. L'annulation interrompt la lecture.
+    /// plus du tout (page illisible, fichier qui n'est pas une base, format que SQLite ne connaît pas) est abîmée. Une base
+    /// occupée, refusée ou un disque en erreur ont leurs propres codes : l'erreur se lève. L'annulation interrompt la lecture.
     /// </summary>
     public static async Task<bool> SeRelitSaineAsync(string fichier, CancellationToken annulation)
     {
@@ -181,8 +182,10 @@ public static class CopieDeLaBase
         {
             throw new OperationCanceledException("La relecture de la base a été interrompue.", erreur, annulation);
         }
-        catch (SqliteException erreur) when ((erreur.SqliteErrorCode & 0xFF) is raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB)
+        catch (SqliteException erreur) when ((erreur.SqliteErrorCode & 0xFF) is raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB or raw.SQLITE_ERROR)
         {
+            // SQLITE_ERROR : « unsupported file format », quand l'en-tête annonce un format de schéma inconnu (#96). La requête
+            // est constante : elle ne peut pas l'expliquer autrement.
             return false;
         }
     }

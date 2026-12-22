@@ -268,6 +268,7 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
         EnTeteAZero,
         PremierePageEcrasee,
         PremierePageAbimeeSousLEnTete,
+        FormatDuSchemaInconnu,
         RacineDUneTable,
         Tronquee,
         TronqueeEnPleinePage,
@@ -291,6 +292,10 @@ public sealed class RemplacementDeLaBaseTests : IDisposable
                 break;
             case Abimage.PremierePageAbimeeSousLEnTete:
                 Ecrire(100, TailleDePage - 100, 0x5A);
+                break;
+            case Abimage.FormatDuSchemaInconnu:
+                // Un seul octet de l'en-tête : SQLite rend une erreur générale, ni SQLITE_CORRUPT ni SQLITE_NOTADB.
+                Ecrire(47, 1, 0x5A);
                 break;
             case Abimage.RacineDUneTable:
                 Ecrire(TailleDePage, TailleDePage, 0x5A);

@@ -19,7 +19,7 @@ Relevés du 2026-12-22, sur SQLite 3.53.3, chaque abîmage essayé sans et avec 
 
 ### Reconnaître une base abîmée
 
-Quand la préparation de la base échoue, la base se relit par `PRAGMA quick_check`, en lecture seule. Si elle est abîmée, le lancement lève `BaseAbimee`, sans chemin ni erreur d'origine. Une base saine, occupée, tenue par un autre programme, refusée, ou un disque en erreur gardent leur échec et leur message : la question ne se pose jamais sur elles. Un second lancement dit toujours que Sollicito est déjà ouvert, avant toute lecture de la base.
+Quand la préparation de la base échoue, la base se relit par `PRAGMA quick_check`, en lecture seule. Elle est abîmée si `quick_check` ne rend pas « ok », ou si SQLite répond `SQLITE_CORRUPT`, `SQLITE_NOTADB`, ou l'erreur générale `SQLITE_ERROR`, qu'il rend quand l'en-tête annonce un format de schéma inconnu. Le lancement lève alors `BaseAbimee`, sans chemin ni erreur d'origine. Une base saine, occupée, tenue par un autre programme, refusée, ou un disque en erreur gardent leur échec et leur message : la question ne se pose jamais sur elles. Un second lancement dit toujours que Sollicito est déjà ouvert, avant toute lecture de la base.
 
 Une base abîmée qui s'ouvre quand même (une page touchée ailleurs, ou un fichier tronqué dont le journal WAL garde l'essentiel) n'est pas concernée : la fenêtre s'ouvre, et la restauration de l'ADR-0012 suffit.
 
@@ -77,6 +77,7 @@ La base abîmée, la sorte de la copie proposée, le motif de chaque copie pass�
   - une base dont l'en-tête annonce une autre taille de page valide, et qui a encore un journal WAL valide, ne se remplace pas : SQLite refuse une copie d'une autre taille de page que celle d'une base en WAL. Il faut deux pannes à la fois ; la base ne change pas, et le message le dit ;
   - un fichier coupé au milieu d'une page, si un arrêt interrompt son remplacement, revient complété de zéros jusqu'à la fin de cette page. Aucune donnée ne se perd, et la copie brute, faite avant, garde les octets d'origine ; une seconde copie brute s'écrit alors au lancement suivant ;
   - avant la question, SQLite peut reporter dans la base les données validées d'un journal WAL en attente, même quand l'en-tête ne se lit pas : la copie brute les garde alors dans son fichier, et non dans son journal ;
+  - un lancement qui s'arrête sur une base abîmée peut laisser à côté d'elle un journal WAL vide et son index `-shm`, que SQLite crée pour lire une base en WAL. Ils ne portent aucune donnée, et SQLite les reprend ou les retire à l'ouverture suivante ;
   - une vieille copie restaurée devient la base, et la copie du jour se refait à partir d'elle : elle remplace celle du même jour, qui pouvait être meilleure. Celles des autres jours restent, dans la limite de la rotation. C'était déjà vrai depuis l'ADR-0012 ;
   - la copie la plus récente peut être celle d'avant une restauration, donc l'état que l'utilisateur avait voulu quitter ; la date le montre, et les autres copies restent dans les réglages ;
   - si le poste a changé de nom, ses anciennes copies du jour passent pour celles d'une autre installation (ADR-0008), et ne se proposent pas ;

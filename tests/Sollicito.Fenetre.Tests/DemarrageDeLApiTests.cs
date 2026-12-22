@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
@@ -41,6 +42,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
     private readonly EtapesEnPanne _etapes = new();
     private readonly CaptureDuJournal _journal = new();
     private readonly List<string> _messages = [];
+    private readonly List<WebApplication> _construites = [];
 
     public DemarrageDeLApiTests()
     {
@@ -64,6 +66,13 @@ public sealed class DemarrageDeLApiTests : IDisposable
 
     public void Dispose()
     {
+        // Un lancement qui échoue pour une autre raison ne libère pas son API : dans l'exe, le processus s'arrête aussitôt.
+        // Ici, elle tiendrait le verrou du dossier, qui ne s'effacerait pas.
+        foreach (var api in _construites)
+        {
+            Task.Run(async () => await api.DisposeAsync()).GetAwaiter().GetResult();
+        }
+
         try
         {
             Directory.Delete(_racine, recursive: true);
@@ -80,6 +89,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
     [InlineData(Panne.HistoriqueIllisible)]
     [InlineData(Panne.AbimeeAvantUneMiseAJour)]
     [InlineData(Panne.AutreTailleDePage)]
+    [InlineData(Panne.FormatDuSchemaInconnu)]
     public void Une_base_abimee_pose_la_question_et_le_non_ne_change_rien_puis_la_question_revient(Panne panne)
     {
         Abimer(panne);
@@ -105,6 +115,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
     [InlineData(Panne.HistoriqueIllisible)]
     [InlineData(Panne.AbimeeAvantUneMiseAJour)]
     [InlineData(Panne.AutreTailleDePage)]
+    [InlineData(Panne.FormatDuSchemaInconnu)]
     public async Task Le_oui_restaure_la_copie_garde_les_fichiers_abimes_et_ouvre_Sollicito_dans_le_meme_lancement(Panne panne)
     {
         Abimer(panne);
@@ -370,6 +381,38 @@ public sealed class DemarrageDeLApiTests : IDisposable
         RienNeFuit();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Une_copie_disparue_ou_reecrite_pendant_la_question_ne_se_restaure_pas(bool disparue)
+    {
+        Abimer(Panne.EnTeteEcrase);
+        var abimee = File.ReadAllBytes(Fichier);
+        var copie = Path.Combine(ParDefaut, DuJour(20));
+        _dialogue.Reponse = true;
+        _dialogue.Regarder = () =>
+        {
+            if (disparue)
+            {
+                File.Delete(copie);
+            }
+            else
+            {
+                File.SetLastWriteTimeUtc(copie, EcriteLe.AddMinutes(1));
+            }
+
+            return [];
+        };
+
+        Assert.Null(Demarrer());
+
+        Assert.Single(_dialogue.Questions);
+        Assert.Equal([MessagesDuLancement.RestaurationImpossible], _messages);
+        Assert.Equal(abimee, File.ReadAllBytes(Fichier));
+        Assert.Empty(CopiesBrutes());
+        SansReste();
+    }
+
     [Fact]
     public void Des_echecs_repetes_n_empilent_pas_la_meme_copie_brute()
     {
@@ -434,6 +477,7 @@ public sealed class DemarrageDeLApiTests : IDisposable
         HistoriqueIllisible,
         AbimeeAvantUneMiseAJour,
         AutreTailleDePage,
+        FormatDuSchemaInconnu,
     }
 
     private WebApplication? Demarrer() => DemarrageDeLApi.Demarrer(() => Construire(Donnees), _dialogue, _messages.Add);
@@ -441,6 +485,10 @@ public sealed class DemarrageDeLApiTests : IDisposable
     private WebApplication Construire(string donnees)
     {
         var api = ApiLocale.ConstruirePourLaFenetre(new NullFileProvider(), donnees, _etapes);
+        _construites.Add(api);
+        // Les journaux au niveau le plus bavard : ce qu'un réglage du poste pourrait faire écrire.
+        api.Configuration["Logging:LogLevel:Default"] = "Trace";
+        ((IConfigurationRoot)api.Configuration).Reload();
         api.Services.GetRequiredService<ILoggerFactory>().AddProvider(_journal);
         return api;
     }
@@ -459,6 +507,8 @@ public sealed class DemarrageDeLApiTests : IDisposable
     {
         Assert.Contains(_journal.Entrees, entree => entree.Contains("La base de données est abîmée", StringComparison.Ordinal));
         Assert.Contains(_journal.Entrees, entree => entree.Contains("Hosting failed to start", StringComparison.Ordinal));
+        // Témoin : les entrées les plus bavardes sont bien dans la capture.
+        Assert.True(_journal.EntreesDeDetail > 0);
         var textes = _messages.Concat(_dialogue.Questions.SelectMany(question => new[] { question.Titre, question.Texte })).ToArray();
         Assert.All(textes, texte =>
         {
@@ -513,6 +563,9 @@ public sealed class DemarrageDeLApiTests : IDisposable
                 // L'historique se lit, une mise à jour attend, et la copie d'avant échoue sur la table abîmée.
                 PoserUneBaseDe12();
                 Ecraser(Fichier, (Racine("Candidatures") - 1) * TailleDePage, TailleDePage);
+                break;
+            case Panne.FormatDuSchemaInconnu:
+                Ecraser(Fichier, 47, 1);
                 break;
             case Panne.AutreTailleDePage:
                 // L'en-tête annonce des pages de 8192 octets : la copie, saine, ne se compare pas à lui.
@@ -657,7 +710,11 @@ public sealed class DemarrageDeLApiTests : IDisposable
     {
         private readonly ConcurrentQueue<string> _entrees = new();
 
+        private int _entreesDeDetail;
+
         public string[] Entrees => [.. _entrees];
+
+        public int EntreesDeDetail => Volatile.Read(ref _entreesDeDetail);
 
         public ILogger CreateLogger(string categoryName) => this;
 
@@ -666,8 +723,14 @@ public sealed class DemarrageDeLApiTests : IDisposable
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
             _entrees.Enqueue(formatter(state, exception) + exception);
+            if (logLevel <= LogLevel.Debug)
+            {
+                Interlocked.Increment(ref _entreesDeDetail);
+            }
+        }
 
         public void Dispose()
         {
