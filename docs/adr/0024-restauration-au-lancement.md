@@ -1,6 +1,6 @@
 # ADR-0024 : une base qui ne s'ouvre plus : la restauration proposée au lancement, une seule copie, un seul nouveau démarrage
 
-- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-22 ; les quatre choix (« Les choix ») et les textes de l'écran attendent la validation du mainteneur
+- **Statut** : acceptée ; critères et décisions acceptés par le pilote le 2026-12-22 ; les quatre choix (« Les choix ») et les textes de l'écran validés mot pour mot par le mainteneur le même jour
 - **Date** : 2026-12-22
 - **Précise** : [ADR-0012](0012-restauration-d-une-sauvegarde.md) (la base qui ne s'ouvre plus, renvoyée à une story à part ; le remplacement d'une base dont l'en-tête ne se lit plus ; la taille de page attendue d'une copie ; la copie brute, qui ne se refait pas si elle est déjà gardée) ; [ADR-0003](0003-hote-interface-webview2.md), « Durcissement de la fenêtre » (un dialogue de l'hôte avant la fenêtre, que la page ne demande pas) ; [ADR-0008](0008-sauvegardes-de-la-base.md) (les copies de cette installation, relues sans en faire)
 
