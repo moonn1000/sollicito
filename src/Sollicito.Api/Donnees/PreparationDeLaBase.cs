@@ -1,4 +1,6 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SQLitePCL;
 using Sollicito.Infrastructure.Persistance;
 using Sollicito.Infrastructure.Sauvegardes;
 
@@ -15,6 +17,7 @@ namespace Sollicito.Api.Donnees;
 /// sans quoi les migrations l'attendraient sans fin (<see cref="VerrouDesMigrations"/>).</item>
 /// <item>Sans migration en attente, rien n'est copié.</item>
 /// </list>
+/// Un échec sur une base abîmée lève <see cref="BaseAbimee"/> : la fenêtre propose alors de restaurer une copie (#96).
 /// L'échec arrête le lancement, sans que son message ne cite un chemin, ni que l'erreur relancée ne garde celle
 /// d'origine, que l'hôte écrirait en entier (#80, point 1). Le verrou du dossier se rend à l'arrêt de l'API.
 /// </summary>
@@ -75,6 +78,7 @@ internal sealed partial class PreparationDeLaBase(
         catch (MiseAJourDeLaBaseEchouee echec)
         {
             MiseAJourEchouee(journal, echec.Raison, echec.TypeDeLaCause);
+            await LeverSiLaBaseEstAbimeeAsync(cancellationToken);
             throw;
         }
         catch (Exception erreur) when (erreur is not OperationCanceledException)
@@ -82,10 +86,43 @@ internal sealed partial class PreparationDeLaBase(
             // Le type seul : le message d'une erreur d'accès au fichier cite son chemin, donc le nom du compte Windows. Et
             // sans l'erreur d'origine : l'hôte écrit toute la chaîne d'un lancement qui échoue (#80, point 1).
             BaseNonPreparee(journal, erreur.GetType().Name);
+            // Une base qu'un autre programme occupe n'est pas abîmée, et l'attendre une seconde fois ne dirait rien de plus.
+            if (erreur is not SqliteException { SqliteErrorCode: raw.SQLITE_BUSY or raw.SQLITE_LOCKED })
+            {
+                await LeverSiLaBaseEstAbimeeAsync(cancellationToken);
+            }
+
             throw new InvalidOperationException("La base de données n'a pas pu être créée ni mise à jour.");
         }
 
         BasePreparee(journal);
+    }
+
+    // La base se relit en lecture seule. Une relecture qui échoue pour une autre raison (base occupée, accès refusé, disque
+    // en erreur) ne dit pas que la base est abîmée : l'échec du lancement garde alors son message. Sans le verrou du dossier,
+    // l'échec ne vient pas de la base, et un autre Sollicito pourrait y écrire pendant la question : elle ne se relit pas.
+    private async Task LeverSiLaBaseEstAbimeeAsync(CancellationToken annulation)
+    {
+        if (_verrou is null)
+        {
+            return;
+        }
+
+        bool saine;
+        try
+        {
+            saine = !File.Exists(dossier.Fichier) || await CopieDeLaBase.SeRelitSaineAsync(dossier.Fichier, annulation);
+        }
+        catch (Exception erreur) when (erreur is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        if (!saine)
+        {
+            BaseDeDonneesAbimee(journal);
+            throw new BaseAbimee();
+        }
     }
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -126,6 +163,9 @@ internal sealed partial class PreparationDeLaBase(
 
     [LoggerMessage(EventId = 15, Level = LogLevel.Error, Message = "Mise à jour de la base échouée ({Raison}, {TypeDErreur}) : la base est restée telle qu'avant.")]
     private static partial void MiseAJourEchouee(ILogger journal, RaisonDeLEchec raison, string typeDErreur);
+
+    [LoggerMessage(EventId = 17, Level = LogLevel.Error, Message = "La base de données est abîmée : le lancement s'arrête sur elle.")]
+    private static partial void BaseDeDonneesAbimee(ILogger journal);
 
     [LoggerMessage(EventId = 16, Level = LogLevel.Warning, Message = "Restes d'un arrêt brutal retirés du dossier de données : {Restes} reste(s).")]
     private static partial void RestesRetires(ILogger journal, int restes);

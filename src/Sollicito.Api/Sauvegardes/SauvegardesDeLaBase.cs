@@ -326,6 +326,34 @@ public sealed partial class SauvegardesDeLaBase
             StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Les copies que Sollicito peut proposer quand sa base ne s'ouvre plus (#96, ADR-0024), de la plus récente à la plus
+    /// ancienne, relues sur le disque sans rien écrire ni copier ; et si le dossier choisi, ou le réglage qui le nomme, n'a
+    /// pas pu se lire. Seulement les copies de cette installation : sur un dossier partagé, la plus récente peut être celle
+    /// d'un autre poste. Une copie d'avant ne dit pas son installation dans son nom : seules comptent celles du dossier par
+    /// défaut, où cette installation écrit les siennes.
+    /// </summary>
+    internal async Task<(IReadOnlyList<CopieGardee> Copies, bool DossierChoisiIllisible)> CopiesAProposerAuLancementAsync(CancellationToken annulation)
+    {
+        await _uneALaFois.WaitAsync(annulation);
+        try
+        {
+            Charger();
+            var (copies, lu) = LireLesCopies();
+            var lieuParDefaut = _dossierChoisi is null ? LieuDUneCopie.DossierDesCopies : LieuDUneCopie.DossierParDefaut;
+            return (
+                [.. copies
+                    .Where(copie => copie.Sorte == SorteDeCopie.DuJour
+                        || (copie.Sorte is SorteDeCopie.AvantRestauration or SorteDeCopie.AvantMiseAJour && copie.Lieu == lieuParDefaut))
+                    .OrderByDescending(copie => copie.FaiteLe)],
+                _reglageIllisible || (_dossierChoisi is not null && !lu));
+        }
+        finally
+        {
+            _uneALaFois.Release();
+        }
+    }
+
+    /// <summary>
     /// Mène une restauration seule (#28) : aucune copie du jour, aucune rotation, aucun choix de dossier ni aucune copie de
     /// fermeture ne passe pendant elle. Rend <see cref="IssueDeLaRestauration.Occupee"/> si une autre opération sur les
     /// copies ne laisse pas la place dans <paramref name="attente"/>. L'état se republie après elle, copie d'avant
@@ -434,7 +462,7 @@ public sealed partial class SauvegardesDeLaBase
     /// <summary>
     /// Le chemin de la copie que l'utilisateur a choisie, relue sur le disque : elle doit porter encore le nom et l'instant
     /// que la liste montrait, donc le même identifiant. Sinon, le motif du refus : introuvable, ou changée. À n'appeler
-    /// que pendant <see cref="RestaurerSeuleAsync"/>.
+    /// que pendant <see cref="RestaurerSeuleAsync"/>, ou au lancement qui a échoué, où rien d'autre ne touche aux copies.
     /// </summary>
     internal (string? Chemin, IssueDeLaRestauration? Refus) RetrouverLaCopie(DemandeDeRestauration demande)
     {
@@ -467,16 +495,12 @@ public sealed partial class SauvegardesDeLaBase
     }
 
     // Relit les copies gardées, puis publie l'état. Un dossier qui ne se lit plus garde la date de la dernière copie
-    // réussie, que sauvegardes.json garde aussi d'une séance à l'autre. Toutes les copies de Sollicito des deux dossiers se
-    // listent, pour la restauration (#28) ; la dernière copie ne compte que les copies du jour de cette installation, dans
-    // le dossier des copies.
+    // réussie, que sauvegardes.json garde aussi d'une séance à l'autre. La dernière copie ne compte que les copies du jour de
+    // cette installation, dans le dossier des copies.
     private async Task<EtatDesSauvegardes> PublierAsync()
     {
-        var copies = new List<CopieGardee>();
-        var dossier = DossierDesCopies;
-        var noms = LireLesNoms(dossier);
-        copies.AddRange(Garder(dossier, PlanDesCopies.CopiesDuJour(noms ?? [], _installation), SorteDeCopie.DuJour, LieuDUneCopie.DossierDesCopies));
-        if (copies.Select(copie => (DateTime?)copie.FaiteLe).Max() is { } lue && lue != _derniereCopie)
+        var (copies, _) = LireLesCopies();
+        if (copies.Where(copie => copie is { Sorte: SorteDeCopie.DuJour, Lieu: LieuDUneCopie.DossierDesCopies }).Select(copie => (DateTime?)copie.FaiteLe).Max() is { } lue && lue != _derniereCopie)
         {
             _derniereCopie = lue;
             try
@@ -490,6 +514,27 @@ public sealed partial class SauvegardesDeLaBase
             }
         }
 
+        var etat = new EtatDesSauvegardes(
+            DossierDesCopies,
+            ParDefaut: _dossierChoisi is null,
+            _base.DossierDesSauvegardes,
+            _derniereCopie,
+            copies,
+            _reglageIllisible,
+            _echec,
+            Verifie: true);
+        Volatile.Write(ref _etat, etat);
+        return etat;
+    }
+
+    // Toutes les copies de Sollicito des deux dossiers, pour la liste et la restauration (#28), et si le dossier des copies
+    // s'est lu.
+    private (List<CopieGardee> Copies, bool DossierLu) LireLesCopies()
+    {
+        var copies = new List<CopieGardee>();
+        var dossier = DossierDesCopies;
+        var noms = LireLesNoms(dossier);
+        copies.AddRange(Garder(dossier, PlanDesCopies.CopiesDuJour(noms ?? [], _installation), SorteDeCopie.DuJour, LieuDUneCopie.DossierDesCopies));
         copies.AddRange(Garder(dossier, PlanDesCopies.CopiesDuJourDesAutresInstallations(noms ?? [], _installation), SorteDeCopie.DuJourDUneAutreInstallation, LieuDUneCopie.DossierDesCopies));
         var parDefaut = _base.DossierDesSauvegardes;
         var lieuParDefaut = LieuDUneCopie.DossierDesCopies;
@@ -509,17 +554,7 @@ public sealed partial class SauvegardesDeLaBase
 
         copies.AddRange(Garder(parDefaut, PlanDesCopies.CopiesDAvantUneRestauration(nomsParDefaut ?? []), SorteDeCopie.AvantRestauration, lieuParDefaut));
         copies.AddRange(Garder(parDefaut, PlanDesCopies.CopiesDAvantUneMiseAJour(nomsParDefaut ?? []), SorteDeCopie.AvantMiseAJour, lieuParDefaut));
-        var etat = new EtatDesSauvegardes(
-            dossier,
-            ParDefaut: _dossierChoisi is null,
-            _base.DossierDesSauvegardes,
-            _derniereCopie,
-            copies,
-            _reglageIllisible,
-            _echec,
-            Verifie: true);
-        Volatile.Write(ref _etat, etat);
-        return etat;
+        return (copies, noms is not null);
     }
 
     private static IEnumerable<CopieGardee> Garder(string dossier, IEnumerable<CopieNommee> copies, SorteDeCopie sorte, LieuDUneCopie lieu)

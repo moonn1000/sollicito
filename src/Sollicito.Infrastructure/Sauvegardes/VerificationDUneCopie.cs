@@ -13,7 +13,8 @@ namespace Sollicito.Infrastructure.Sauvegardes;
 /// <list type="number">
 /// <item>ni vue, ni déclencheur, ni table virtuelle : <c>integrity_check</c> évalue les expressions du schéma (index sur
 /// expression, index partiels), et appellerait la vérification d'une table virtuelle ;</item>
-/// <item><c>PRAGMA integrity_check</c>, puis une taille de page égale à celle de la base ;</item>
+/// <item><c>PRAGMA integrity_check</c>, puis une taille de page égale à celle de la base, ou, si la base est abîmée, à
+/// celle d'une base que l'exe crée ;</item>
 /// <item>l'historique des migrations : celui de l'exe, ou un début de celui-ci ; plus long, la copie est plus récente ;</item>
 /// <item>aucune clé étrangère sans sa ligne (<c>foreign_key_check</c>) ;</item>
 /// <item>le verrou des migrations de la copie de travail en est retiré, quel qu'il soit (EF Core le recrée), puis la copie
@@ -25,11 +26,14 @@ namespace Sollicito.Infrastructure.Sauvegardes;
 /// </summary>
 public static class VerificationDUneCopie
 {
-    /// <summary>Vérifie la copie de travail, et la met à jour si elle est plus ancienne que l'exe.</summary>
-    public static async Task<VerdictDUneCopie> VerifierEtMettreAJourAsync(string copieDeTravail, string baseEnCours, CancellationToken annulation)
+    /// <summary>
+    /// Vérifie la copie de travail, et la met à jour si elle est plus ancienne que l'exe. <paramref name="baseEnCours"/> est
+    /// nulle quand la base est abîmée (#96) : son en-tête ne dit plus rien de sûr, et une taille de page fausse ferait
+    /// passer une copie saine pour étrangère.
+    /// </summary>
+    public static async Task<VerdictDUneCopie> VerifierEtMettreAJourAsync(string copieDeTravail, string? baseEnCours, CancellationToken annulation)
     {
         ArgumentNullException.ThrowIfNull(copieDeTravail);
-        ArgumentNullException.ThrowIfNull(baseEnCours);
 
         try
         {
@@ -147,9 +151,10 @@ public static class VerificationDUneCopie
         }
     }
 
-    private static async Task<string> TailleDePageAsync(string fichier, CancellationToken annulation)
+    // Sans base en cours : la taille d'une base neuve, celle que l'exe donne à la sienne.
+    private static async Task<string> TailleDePageAsync(string? fichier, CancellationToken annulation)
     {
-        await using var connexion = new SqliteConnection(CopieDeLaBase.ChaineDeConnexion(fichier, SqliteOpenMode.ReadOnly));
+        await using var connexion = new SqliteConnection(fichier is null ? "Data Source=:memory:" : CopieDeLaBase.ChaineDeConnexion(fichier, SqliteOpenMode.ReadOnly));
         await connexion.OpenAsync(annulation);
         return Valeur(connexion, "PRAGMA page_size", annulation);
     }

@@ -163,7 +163,7 @@ internal static class VersionDeTest
     /// </summary>
     private sealed class ConfirmationLueDansUnFichier(string reponse, string questions) : IConfirmationDeLaRestauration
     {
-        public bool Confirmer(IWin32Window proprietaire, QuestionDeRestauration question)
+        public bool Confirmer(IWin32Window? proprietaire, QuestionDeRestauration question)
         {
             File.AppendAllText(questions, question.Titre + Environment.NewLine + question.Texte.ReplaceLineEndings(" ") + Environment.NewLine);
             return File.Exists(reponse) && File.ReadAllText(reponse).Trim() == "restaurer";

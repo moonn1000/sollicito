@@ -45,6 +45,7 @@ export interface OptionsDuLancement {
 
 const DELAI_DE_LANCEMENT_EN_MS = 60_000;
 const DELAI_DE_FERMETURE_EN_MS = 20_000;
+const DELAI_SANS_FENETRE_EN_MS = 25_000;
 
 /**
  * Lance la version de test sur un dossier de données neuf, ou sur celui que donne le test, et attend que l'interface
@@ -124,6 +125,51 @@ export async function lancerLaFenetre(options: OptionsDuLancement = {}): Promise
     await nettoyer();
     throw new Error(`La fenêtre ne s'est pas ouverte. Sortie de l'exe :\n${sortie}`, { cause: erreur });
   }
+}
+
+/** Un lancement de la version de test qui s'arrête avant d'ouvrir sa fenêtre, sur une base abîmée par exemple (#96). */
+export interface LancementSansFenetre {
+  /** Attend que l'exe s'arrête de lui-même : son code de sortie, et le message affiché. Au-delà du délai, le tue et échoue. */
+  attendreLaFin(): Promise<{ code: number | null; sortieDErreur: string }>;
+  /** Tue l'exe par son PID, sans rien lui laisser finir : un arrêt brutal. */
+  tuer(): Promise<void>;
+}
+
+/** Lance la version de test sur ce dossier de données temporaire, sans attendre de fenêtre. */
+export function lancerSansFenetre(dossierDeDonnees: string, environnement: Record<string, string> = {}): LancementSansFenetre {
+  if (!resolve(dossierDeDonnees).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase())) {
+    throw new Error("La version de test ne se lance que sur un dossier de données temporaire.");
+  }
+  const processus = spawn(EXE_DE_TEST, [], {
+    env: { ...process.env, ...environnement, SOLLICITO_TEST_DOSSIER_DONNEES: dossierDeDonnees },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let sortie = "";
+  let sortieDErreur = "";
+  // La version de test écrit le message affiché sur sa sortie d'erreur, dans la page de code de Windows.
+  processus.stdout.setEncoding("latin1").on("data", (texte: string) => (sortie += texte));
+  processus.stderr.setEncoding("latin1").on("data", (texte: string) => (sortieDErreur += texte));
+  const fin = new Promise<number | null | Error>((resoudre) => {
+    processus.once("error", resoudre);
+    processus.once("close", (code) => resoudre(code));
+  });
+  const tuer = async () => {
+    if (processus.exitCode === null && processus.pid !== undefined) {
+      await executer("taskkill", ["/PID", String(processus.pid), "/T", "/F"]).catch(() => undefined);
+      await Promise.race([fin, attendre(5_000)]);
+    }
+  };
+  return {
+    tuer,
+    attendreLaFin: async () => {
+      const code = await Promise.race([fin, attendre(DELAI_SANS_FENETRE_EN_MS).then(() => "délai" as const)]);
+      if (code === "délai" || code instanceof Error) {
+        await tuer();
+        throw new Error(`L'exe ne s'est pas arrêté de lui-même. Sortie de l'exe :\n${sortie}`, { cause: code });
+      }
+      return { code, sortieDErreur };
+    },
+  };
 }
 
 /** Attend, en millisecondes. */

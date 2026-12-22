@@ -63,6 +63,29 @@ public sealed class VerificationDUneCopieTests : IDisposable
         Assert.Equal(["Atelier fictif"], Lire(Copie, "SELECT Nom FROM Entreprises"));
     }
 
+    [Theory]
+    [InlineData("en-tête écrasé", 0, 100, 0x5A)]
+    [InlineData("en-tête à zéro", 0, 100, 0x00)]
+    [InlineData("première page écrasée", 0, 4096, 0x5A)]
+    [InlineData("autre taille de page, 8192", 16, 1, 0x20)]
+    [InlineData("autre taille de page, 512", 16, 1, 0x02)]
+    public async Task Une_copie_saine_le_reste_devant_une_base_a_l_en_tete_abime(string _, int position, int longueur, byte valeur)
+    {
+        await CreerUneBaseAsync(Copie, migration: null);
+        await using (var flux = new FileStream(Base, FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            flux.Position = position;
+            flux.Write([.. Enumerable.Repeat(valeur, longueur)]);
+        }
+
+        Assert.False(await CopieDeLaBase.SeRelitSaineAsync(Base, TestContext.Current.CancellationToken));
+
+        // Une base abîmée ne se compare pas : la taille de page attendue est celle d'une base neuve de l'exe.
+        var verdict = await VerificationDUneCopie.VerifierEtMettreAJourAsync(Copie, baseEnCours: null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new VerdictDUneCopie(SorteDeVerdict.Saine, 0), verdict);
+    }
+
     [Fact]
     public async Task Une_copie_plus_ancienne_se_migre_sur_la_copie_de_travail_sans_rien_perdre()
     {

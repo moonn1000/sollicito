@@ -501,16 +501,25 @@ Pendant la copie d'avant et le remplacement, la porte de la base est fermée : t
 ### La base d'avant
 
 - **Saine**, elle se copie par `VACUUM INTO`, se vérifie et se pousse sur le disque, dans le dossier par défaut, sous `sollicito-avant-restauration-<instant>.db`, avant le remplacement ; manquée, rien n'est remplacé. Elle se liste, sous « Avant une restauration ou un import », et se restaure : c'est le retour en arrière. La même copie se fait, par le même code, avant chaque import d'un fichier CSV (#40, voir « Import d'offres d'un fichier CSV »).
-- **Abîmée**, `VACUUM INTO` ne la copie plus : ses fichiers se gardent tels quels, la base et son journal, sous `…-brute.db`. Cette copie brute ne se liste pas et ne se restaure pas.
+- **Abîmée**, `VACUUM INTO` ne la copie plus : ses fichiers se gardent tels quels, la base et son journal, sous `…-brute.db`. Cette copie brute ne se liste pas et ne se restaure pas ; elle ne se refait pas si la plus récente garde déjà la même base, octet pour octet (#96).
 - **Ces copies d'avant** ne quittent jamais le disque de la base, n'entrent dans aucune rotation, et Sollicito ne les efface jamais. Elles ont la protection du dossier par défaut, celle du profil (voir « Qui peut lire une copie »).
 
 ### Le remplacement, et un arrêt brutal
 
 L'API de sauvegarde de SQLite remplace le contenu de la base par tranches, en une transaction de la base, validée à la dernière tranche. La base ne change jamais de nom, et ses journaux restent les siens : un arrêt avant la validation laisse la base d'avant, après, la base restaurée, jamais un mélange. Les restes d'un arrêt (la copie de travail, un fichier provisoire de la copie d'avant) se retirent au lancement suivant, sous le verrou du dossier ; une copie finie et tout fichier qui n'est pas à Sollicito restent. Fermer la fenêtre pendant une restauration attend sa fin.
 
+### Au lancement, sur une base abîmée
+
+Une base abîmée qui ne s'ouvre plus arrête le lancement avant la fenêtre (#96, ADR-0024). Sollicito cherche alors la copie la plus récente qui se vérifie, par la même vérification et sur une copie de travail, puis pose la question dans le même dialogue de Windows, « Annuler » par défaut.
+
+- **Jamais à tort** : la question ne se pose que si `quick_check` dit la base abîmée. Une base occupée, tenue par un autre programme, refusée ou saine garde son message d'échec, comme une base dont le disque ne rend pas une page, et un second lancement dit que Sollicito est déjà ouvert. Sans le verrou du dossier, la question ne se pose pas non plus : un autre Sollicito pourrait écrire dans la base entre-temps.
+- **Seules les copies de cette installation** se proposent : dans un dossier partagé, la copie la plus récente peut être celle d'un autre poste, ou un fichier posé sous son nom. Un fichier piégé qui prendrait le nom d'une copie de cette installation passe par la vérification d'une copie qui n'est pas sûre, puis par le oui de l'utilisateur.
+- **Rien ne se perd** : avant la question, Sollicito n'écrit rien dans la base, hors ce que tout lancement peut y faire : SQLite y reporte un journal en attente, et un verrou des migrations abandonné s'en retire (#79) ; après le oui, les fichiers abîmés se gardent d'abord dans une copie brute, et le remplacement reste une transaction.
+- **Le verrou du dossier** reste pris de l'échec jusqu'à la fin de la restauration : un second lancement ne touche pas à la base entre-temps.
+
 ### Ce que les journaux en disent
 
-La restauration faite, refusée (son motif), impossible (son étape, le type de l'erreur), la copie d'avant faite (vérifiée ou brute), une requête refusée porte fermée (sans son adresse). Ni chemin, ni nom de copie, ni identifiant d'installation, ni donnée.
+La restauration faite, refusée (son motif), impossible (son étape, le type de l'erreur), la copie d'avant faite (vérifiée ou brute), une requête refusée porte fermée (sans son adresse) ; au lancement, la base abîmée, la sorte de la copie proposée, le motif de chaque copie passée. Ni chemin, ni nom de copie, ni identifiant d'installation, ni donnée.
 
 *Tests* :
 
@@ -520,7 +529,9 @@ La restauration faite, refusée (son motif), impossible (son étape, le type de 
 - `tests/Sollicito.Fenetre.Tests/RestaurationDansLaFenetreTests.cs` : seul un message de l'interface, de la forme exacte, demande une restauration ; la réponse ne porte que la copie et l'issue ; le dialogue montre la date et la perte, et ne promet aucun retour devant une base abîmée.
 - `interface/src/sauvegardes/SectionDesSauvegardes.test.tsx`, `interface/src/hote/canalDeLHote.test.ts` et `App.test.tsx` : la page n'envoie que l'identifiant, jamais un chemin ; elle dit attendre le oui, puis que la restauration est en cours ; chaque refus le dit ; la restauration ramène au tableau de bord, qui relit la base.
 - `interface/tests-fenetre/restauration.test.ts`, dans la vraie fenêtre : une copie se restaure après le oui du remplaçant du dialogue, qui montre sa date et la perte ; puis un arrêt brutal à chacune des sept étapes, par le PID de l'exe, et un relancement : la base est celle d'avant ou la restaurée, `integrity_check` rend « ok », et aucun reste ne demeure.
-- *À vérifier à la main* sur l'exe publié (ADR-0012, « À vérifier ») : le vrai dialogue de Windows.
+- `tests/Sollicito.Fenetre.Tests/DemarrageDeLApiTests.cs` (#96) : une base à l'en-tête écrasé, tronquée, à l'historique illisible, ou abîmée avant une mise à jour pose la question, avec la date de la copie, sans que rien n'ait changé ; le non ne change rien ; le oui restaure, garde les fichiers abîmés et démarre l'API ; une copie d'un autre poste, abîmée, étrangère ou plus récente se passe ; un dossier choisi, ou une copie plus récente, qui ne se lit pas se dit ; une base occupée, tenue, refusée, saine ou déjà ouverte, une page que le disque ne rend pas, ou un verrou du dossier impossible à prendre ne posent aucune question ; la place qui manque laisse la base telle quelle ; une copie disparue ou réécrite pendant la question ne se restaure pas ; des échecs répétés n'empilent pas la même copie brute ; un second démarrage raté se dit ; ni un texte ni un journal ne porte un chemin, un nom de copie ou une donnée. `RemplacementDeLaBaseTests.cs` : neuf abîmages, sans et avec un journal WAL, se remplacent ; un arrêt pendant le remplacement rend la base d'avant.
+- `interface/tests-fenetre/base-abimee.test.ts`, dans la version de test : le oui, le non, l'absence de copie, puis un arrêt brutal à chacune des sept étapes, et un relancement.
+- *À vérifier à la main* sur l'exe publié (ADR-0012 et ADR-0024, « À vérifier ») : le vrai dialogue de Windows, avec et sans fenêtre derrière lui.
 
 ## Relances et brouillons
 
@@ -918,7 +929,7 @@ Sollicito embarque du code d'autrui : des paquets npm dans l'interface, des paqu
 - **Le oui à remplacer un fichier** (#49, #118) : il vaut pour le fichier vu au retour du dialogue, reconnu à sa taille et à ses dates de création et de dernière écriture, comparées juste avant le renommage. Un fichier remplacé ou réécrit entre-temps n'est donc pas remplacé. Restent deux cas : un remplacement dans l'instant qui sépare la comparaison du renommage, et un fichier qui garde la même taille et les mêmes dates, ce qu'un programme du même compte peut régler. Sollicito ne lit pas l'identifiant du fichier, qu'il faudrait demander à Windows par un appel natif (voir « Export »).
 - **Un CSV réenregistré** (#49) : un tableur qui réenregistre l'export CSV peut en retirer l'apostrophe de tête, et le fichier réenregistré n'est plus protégé. Ce qu'Excel et LibreOffice affichent de cette apostrophe reste à vérifier (ADR-0020, « À vérifier »).
 - **Un CSV lu avec un autre séparateur** (#49 ; #127, ADR-0021) : l'export CSV sépare ses cellules par `;`. Un tableur réglé sur la virgule, ou qui coupe aussi à la tabulation, fait une nouvelle cellule de ce qui suit une virgule ou une tabulation, au milieu d'une cellule, guillemets ou pas. Depuis la version 2 du format, une formule qui suit une coupure (virgule, point-virgule, tabulation, fin de ligne) reçoit une apostrophe, comme au début d'une cellule ; un oracle de `ExportEnCsvTests.cs` coupe la ligne écrite à chaque coupure et n'y trouve aucune formule. Restent hors de la règle : une espace ou un guillemet entre la coupure et la formule (`texte, =1+2`, `texte,"=1+2`), et un séparateur qui n'est pas une coupure, comme l'espace (voir « Export » et `docs/export.md`, « Ses limites »).
-- **Une base qui ne s'ouvre plus** fait échouer le lancement : la fenêtre ne s'ouvre pas, et l'application ne peut pas la restaurer. Aucune story de la V1 ne propose de restauration au lancement.
+- **Une base qui ne s'ouvre plus** se restaure au lancement (#96, ADR-0024), si une copie de cette installation se vérifie. Sans elle, Sollicito le dit et s'arrête : il ne répare pas une base abîmée, et ne repart pas d'une base vide. Une base dont l'en-tête annonce une autre taille de page, et qui a encore un journal WAL valide, ne se remplace pas : rien ne change, et un message le dit.
 
 ## À reprendre
 

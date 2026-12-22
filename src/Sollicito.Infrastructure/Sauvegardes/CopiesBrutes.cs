@@ -72,6 +72,64 @@ public static class CopiesBrutes
     }
 
     /// <summary>
+    /// Vrai si la copie brute la plus récente de ce dossier garde déjà cette base, octet pour octet, journal WAL compris
+    /// (#96) : des restaurations qui échouent l'une après l'autre, ou qu'un arrêt interrompt, n'empilent pas la même copie.
+    /// Un journal vide vaut un journal absent. Dans le doute, une copie qui ne se lit pas par exemple, faux : la copie se
+    /// refait. À ne lire que connexions closes, porte de la base fermée, juste avant le remplacement.
+    /// </summary>
+    public static async Task<bool> EstDejaGardeeAsync(string baseSource, string dossierDesCopies, CancellationToken annulation)
+    {
+        try
+        {
+            // L'instant, dans le nom, a une longueur fixe : le dernier nom est le plus récent.
+            var derniere = Directory.EnumerateFiles(dossierDesCopies, NomsDesCopies.MotifDesCopiesBrutes).Max(StringComparer.Ordinal);
+            return derniere is not null
+                && await SontIdentiquesAsync(baseSource, derniere, annulation)
+                && await SontIdentiquesAsync(baseSource + "-wal", derniere + "-wal", annulation);
+        }
+        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<bool> SontIdentiquesAsync(string fichier, string copie, CancellationToken annulation)
+    {
+        var taille = Taille(fichier);
+        if (taille != Taille(copie))
+        {
+            return false;
+        }
+
+        if (taille == 0)
+        {
+            return true;
+        }
+
+        await using var premier = Lire(fichier);
+        await using var second = Lire(copie);
+        var (blocDuPremier, blocDuSecond) = (new byte[TailleDUnBloc], new byte[TailleDUnBloc]);
+        int lus;
+        do
+        {
+            lus = await premier.ReadAtLeastAsync(blocDuPremier, TailleDUnBloc, throwOnEndOfStream: false, annulation);
+            var lusDuSecond = await second.ReadAtLeastAsync(blocDuSecond, TailleDUnBloc, throwOnEndOfStream: false, annulation);
+            if (!blocDuPremier.AsSpan(0, lus).SequenceEqual(blocDuSecond.AsSpan(0, lusDuSecond)))
+            {
+                return false;
+            }
+        }
+        while (lus == TailleDUnBloc);
+
+        return true;
+
+        static long Taille(string chemin) => File.Exists(chemin) ? new FileInfo(chemin).Length : 0;
+
+        static FileStream Lire(string chemin) =>
+            new(chemin, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.Asynchronous | FileOptions.SequentialScan);
+    }
+
+    /// <summary>
     /// Pousse sur le disque ce que le système garde encore en mémoire d'un fichier : une copie d'avant doit survivre à une
     /// panne de courant pendant le remplacement qui la suit.
     /// </summary>

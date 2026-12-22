@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
 
@@ -10,7 +12,7 @@ namespace Sollicito.Infrastructure.Sauvegardes;
 /// à moitié écrite. <c>VACUUM INTO</c> écrit au contraire un instantané cohérent, journal compris, dans un fichier
 /// autonome. Aucune connexion n'est regroupée : refermée, plus rien ne tient un fichier ouvert.
 /// </summary>
-public static class CopieDeLaBase
+public static partial class CopieDeLaBase
 {
     // Le chemin de la copie passe en paramètre, jamais dans le texte de la requête.
     private const string CopierVers = "VACUUM INTO $destination";
@@ -105,14 +107,26 @@ public static class CopieDeLaBase
     /// appelé entre deux tranches, voit donc la transaction ouverte. Une erreur, ou un arrêt avant la fin, défait la
     /// transaction, et la base reste celle d'avant. La base n'est jamais renommée, et ses journaux restent les siens.
     /// L'annulation n'est lue qu'avant la première tranche : un remplacement commencé va au bout.
+    /// <para><paramref name="baseAbimee"/> se pose seulement sur une base que <see cref="SeRelitSaineAsync"/> dit abîmée
+    /// (#96, ADR-0024) : SQLite la prend alors pour vide, sans lire son en-tête ni son schéma, et écrit par-dessus. Sans ce
+    /// réglage, un en-tête illisible ou un fichier tronqué fait échouer l'ouverture de la transaction. Le remplacement
+    /// reste une transaction, qu'un arrêt défait : la base revient octet pour octet, à ceci près qu'un fichier coupé au
+    /// milieu d'une page se complète de zéros jusqu'à la fin de cette page.</para>
     /// </summary>
-    public static async Task RemplacerAsync(string baseSource, string baseDestination, CancellationToken annulation, Action? apresUneTranche = null)
+    public static async Task RemplacerAsync(string baseSource, string baseDestination, CancellationToken annulation, Action? apresUneTranche = null, bool baseAbimee = false)
     {
         await using var source = new SqliteConnection(ChaineDeConnexion(baseSource, SqliteOpenMode.ReadOnly));
         await using var destination = new SqliteConnection(ChaineDeConnexion(baseDestination, SqliteOpenMode.ReadWrite));
         await source.OpenAsync(annulation);
         await destination.OpenAsync(annulation);
         annulation.ThrowIfCancellationRequested();
+        if (baseAbimee)
+        {
+            // Sur cette connexion seulement, et pour elle seule : rien ne s'efface tant que la copie n'est pas validée.
+            var reglage = raw.sqlite3_db_config(destination.Handle, raw.SQLITE_DBCONFIG_RESET_DATABASE, 1, out _);
+            SqliteException.ThrowExceptionForRC(reglage, destination.Handle);
+        }
+
         var sauvegarde = raw.sqlite3_backup_init(destination.Handle, "main", source.Handle, "main");
         if (sauvegarde is null || sauvegarde.IsInvalid)
         {
@@ -145,7 +159,8 @@ public static class CopieDeLaBase
 
     /// <summary>
     /// Ce que dit <c>PRAGMA quick_check</c> d'une base, lue sans être écrite : saine, ou abîmée. Une base qui ne se lit
-    /// plus du tout (page illisible, fichier qui n'est pas une base) est abîmée. L'annulation interrompt la lecture.
+    /// plus du tout (page illisible, fichier qui n'est pas une base, format que SQLite ne connaît pas) est abîmée. Une base
+    /// occupée, refusée ou un disque en erreur ont leurs propres codes : l'erreur se lève. L'annulation interrompt la lecture.
     /// </summary>
     public static async Task<bool> SeRelitSaineAsync(string fichier, CancellationToken annulation)
     {
@@ -163,17 +178,43 @@ public static class CopieDeLaBase
                 lignes.Add(lecture.GetString(0));
             }
 
+            LeverUneErreurDuDisque(lignes);
             return lignes is ["ok"];
         }
         catch (SqliteException erreur) when (annulation.IsCancellationRequested)
         {
             throw new OperationCanceledException("La relecture de la base a été interrompue.", erreur, annulation);
         }
-        catch (SqliteException erreur) when ((erreur.SqliteErrorCode & 0xFF) is raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB)
+        catch (SqliteException erreur) when ((erreur.SqliteErrorCode & 0xFF) is raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB or raw.SQLITE_ERROR)
         {
+            // SQLITE_ERROR : « unsupported file format », quand l'en-tête annonce un format de schéma inconnu (#96). La requête
+            // est constante : elle ne peut pas l'expliquer autrement.
             return false;
         }
     }
+
+    // Une page que le disque ne rend pas ne lève pas toujours d'erreur : quick_check la cite dans son rapport (#96), avec le
+    // code de l'erreur, ou sans lui pour une page de débordement ou de la liste libre. Elle ne dit pas que la base est
+    // abîmée : l'erreur se lève, comme pour toute autre lecture.
+    private static void LeverUneErreurDuDisque(List<string> rapport)
+    {
+        if (rapport.Any(ligne => ligne.Contains("failed to get page", StringComparison.Ordinal)))
+        {
+            throw new SqliteException("Une page de la base n'a pas pu se lire.", raw.SQLITE_IOERR);
+        }
+
+        foreach (var page in rapport.SelectMany(ligne => PageNonLue().Matches(ligne)))
+        {
+            var code = int.Parse(page.Groups["code"].Value, CultureInfo.InvariantCulture);
+            if ((code & 0xFF) is not (raw.SQLITE_CORRUPT or raw.SQLITE_NOTADB))
+            {
+                throw new SqliteException("Une page de la base n'a pas pu se lire.", code & 0xFF, code);
+            }
+        }
+    }
+
+    [GeneratedRegex(@"unable to get the page\. error code=(?<code>[0-9]{1,9})", RegexOptions.CultureInvariant)]
+    private static partial Regex PageNonLue();
 
     /// <summary>
     /// Règle une connexion ouverte sur un fichier qui n'est pas sûr, avant sa première instruction (#28, page « Defense
