@@ -694,16 +694,23 @@ button:disabled {
 
 /* Une colonne garde une largeur minimale, pour qu'un mot courant ne s'y coupe pas en son milieu ; un mot plus long se coupe
    encore. */
-.offres :is(th, td):is(:nth-child(2), :nth-child(3)),
 .lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(4) {
   min-width: 6.25rem;
 }
 
-.offres :is(th, td):first-child,
 .lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(2),
 .lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)),
 .copies :is(th, td):nth-child(2) {
   min-width: 7.75rem;
+}
+
+/* Les offres : le poste, puis l'entreprise et le lieu. */
+.offres :is(th, td):is(:nth-child(2), :nth-child(3)) {
+  min-width: 7.75rem;
+}
+
+.offres :is(th, td):first-child {
+  min-width: 8.625rem;
 }
 
 /* Les filtres d'une liste : trois champs alignés par le haut ; « Effacer les filtres » se loge sous les deux derniers,
@@ -1541,6 +1548,12 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* La date et l'heure d'une offre passent sur deux lignes quand la place manque, sans couper ni l'une ni l'autre. */
+  .offres time {
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+
   /* Les offres ont cinq colonnes : leurs marges se resserrent, et l'entreprise et le lieu gagnent en largeur. */
   .offres :is(th, td) {
     padding-inline: 0.375rem;
@@ -1551,7 +1564,7 @@ input:is([type="checkbox"], [type="radio"]) {
   }
 
   .offres :is(th, td):first-child {
-    min-width: 7.375rem;
+    min-width: 7.875rem;
   }
 
   /* Le compte rendu du suivi a six colonnes : elles se serrent, sans couper « importer » ni « Doublon ». */
