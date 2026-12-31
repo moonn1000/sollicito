@@ -1608,7 +1608,6 @@ input:is([type="checkbox"], [type="radio"]) {
   .filtres-de-la-liste .actions {
     grid-area: auto / 1 / auto / -1;
   }
-
 }
 
 /* Le contraste élevé de Windows retire les fonds et la couleur : l'écran ouvert garde un contour, et un bouton sans bordure
