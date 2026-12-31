@@ -435,6 +435,30 @@ public sealed class ExportDesDonneesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Un_fichier_vu_disparu_depuis_le_dialogue_est_ecrit_sans_remplacement()
+    {
+        // Le oui ne vaut que pour un fichier encore présent et comparé égal (#134) : s'il a disparu, l'export s'écrit
+        // sans remplacer de fichier existant.
+        var etapes = new EtapesDeTest();
+        await using var api = await LancerSurLaBaseDeMainAsync(etapes.Utiliser);
+        var fichier = Path.Combine(Sortie, "export.json");
+        await File.WriteAllTextAsync(fichier, "le fichier vu dans le dialogue", Annulation);
+        var vu = FichierVu.Lire(fichier);
+        etapes.Action = etape =>
+        {
+            if (etape == EtapeDeLExport.FichierEcrit)
+            {
+                File.Delete(fichier);
+            }
+        };
+
+        Assert.Equal(IssueDeLExport.Exporte, await api.Export().ExporterAsync(FormatDExport.Json, fichier, vu, Annulation));
+        using var export = JsonDocument.Parse(await File.ReadAllBytesAsync(fichier, Annulation));
+        Assert.Equal("sollicito-export", export.RootElement.GetProperty("format").GetString());
+        Assert.Equal(["export.json"], Fichiers(Sortie));
+    }
+
+    [Fact]
     [SupportedOSPlatform("windows")]
     public async Task Un_fichier_en_lecture_seule_un_dossier_interdit_ou_disparu_ne_laissent_rien_et_le_disent()
     {

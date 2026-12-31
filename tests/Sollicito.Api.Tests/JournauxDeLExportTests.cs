@@ -79,6 +79,19 @@ public sealed class JournauxDeLExportTests : IAsyncLifetime
             Assert.Equal(IssueDeLExport.Existe, await export.ExporterAsync(FormatDExport.Json, fichier, vu, Annulation));
             _etapes.Action = null;
 
+            // Le fichier vu a disparu avant le renommage (#134) : l'export s'écrit sans remplacer de fichier existant, et le
+            // journal ne dit pas qu'un fichier existant a été remplacé.
+            var vuDisparu = Oui(fichier);
+            _etapes.Action = etape =>
+            {
+                if (etape == EtapeDeLExport.FichierEcrit)
+                {
+                    File.Delete(fichier);
+                }
+            };
+            Assert.Equal(IssueDeLExport.Exporte, await export.ExporterAsync(FormatDExport.Json, fichier, vuDisparu, Annulation));
+            _etapes.Action = null;
+
             // Refusé pour chaque motif : l'extension, le dossier de données, un chemin relatif, la porte fermée.
             Assert.Equal(IssueDeLExport.Extension, await export.ExporterAsync(FormatDExport.Json, Path.Combine(documents, NomDuFichier + ".txt"), aRemplacer: null, Annulation));
             Assert.Equal(IssueDeLExport.DossierDeDonnees, await export.ExporterAsync(FormatDExport.Json, Path.Combine(donnees, NomDuFichier + ".json"), aRemplacer: Oui(Path.Combine(donnees, NomDuFichier + ".json")), Annulation));
@@ -157,8 +170,8 @@ public sealed class JournauxDeLExportTests : IAsyncLifetime
 
         var entrees = _capture.Entrees.ToArray();
         // Témoins : chaque chemin a bien été parcouru, et l'entrée dit l'issue, les comptes et la durée.
-        Assert.Contains(entrees, entree => entree.Contains("Export Json fait : 1 entreprise(s), 0 contact(s), 0 offre(s), 1 candidature(s), 0 relance(s) et 1 événement(s), en ", StringComparison.Ordinal) && entree.Contains("fichier existant remplacé : False", StringComparison.Ordinal));
-        Assert.Contains(entrees, entree => entree.Contains("fichier existant remplacé : True", StringComparison.Ordinal));
+        Assert.Equal(2, entrees.Count(entree => entree.Contains("Export Json fait : 1 entreprise(s), 0 contact(s), 0 offre(s), 1 candidature(s), 0 relance(s) et 1 événement(s), en ", StringComparison.Ordinal) && entree.Contains("fichier existant remplacé : False", StringComparison.Ordinal)));
+        Assert.Equal(1, entrees.Count(entree => entree.Contains("Export Json fait : 1 entreprise(s), 0 contact(s), 0 offre(s), 1 candidature(s), 0 relance(s) et 1 événement(s), en ", StringComparison.Ordinal) && entree.Contains("fichier existant remplacé : True", StringComparison.Ordinal)));
         foreach (var motif in new[] { "Extension", "DossierDeDonnees", "CheminRelatif", "RestaurationEnCours" })
         {
             Assert.Contains(entrees, entree => entree.Contains($"Export Json refusé ({motif})", StringComparison.Ordinal));

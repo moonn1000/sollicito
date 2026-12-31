@@ -113,16 +113,32 @@ public sealed partial class ExportDesDonnees(
             // fichier à remplacer se compare juste avant chaque essai : un fichier changé depuis le dialogue, même pendant
             // l'attente d'un autre programme qui le tenait, n'est plus celui que l'utilisateur a accepté de remplacer.
             var change = false;
+            var remplace = false;
             await CopiesVerifiees.ReessayerAsync(
                 () =>
                 {
-                    if (aRemplacer is not null && FichierVu.Lire(cible) is { } present && present != aRemplacer)
+                    if (aRemplacer is not null)
                     {
-                        change = true;
+                        // Le oui ne vaut que pour un fichier encore présent et comparé égal : s'il a disparu, le renommage
+                        // n'écrase rien, et un fichier apparu entre-temps est refusé par Windows (ERROR_ALREADY_EXISTS).
+                        if (FichierVu.Lire(cible) is not { } present)
+                        {
+                            File.Move(provisoire, cible, overwrite: false);
+                            return;
+                        }
+
+                        if (present != aRemplacer)
+                        {
+                            change = true;
+                            return;
+                        }
+
+                        File.Move(provisoire, cible, overwrite: true);
+                        remplace = true;
                         return;
                     }
 
-                    File.Move(provisoire, cible, overwrite: aRemplacer is not null);
+                    File.Move(provisoire, cible, overwrite: false);
                 },
                 annulation);
             if (change)
@@ -142,7 +158,7 @@ public sealed partial class ExportDesDonnees(
                 comptes.Relances,
                 comptes.Evenements,
                 Duree(debut),
-                aRemplacer is not null);
+                remplace);
             return IssueDeLExport.Exporte;
         }
         catch (OperationCanceledException) when (annulation.IsCancellationRequested)
