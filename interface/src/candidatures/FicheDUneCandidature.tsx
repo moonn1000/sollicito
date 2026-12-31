@@ -373,16 +373,16 @@ export function FicheDUneCandidature({
         <h2 id="titre-de-la-fiche" ref={titre} tabIndex={-1}>
           Fiche de la candidature
         </h2>
+        {annonceDeDepart !== undefined && chargement.etape === "prete" && (
+          <p className="annonce" role="status">
+            {annonceDeDepart}
+          </p>
+        )}
         <button type="button" className="lien retour" disabled={suppression === "en-cours"} onClick={revenir}>
           <Icone nom="retour" />
           Revenir au tableau de bord
         </button>
       </div>
-      {annonceDeDepart !== undefined && chargement.etape === "prete" && (
-        <p className="annonce" role="status">
-          {annonceDeDepart}
-        </p>
-      )}
       {chargement.etape === "chargement" && <p>Chargement de la fiche…</p>}
       {chargement.etape === "introuvable" && (
         <p className="alerte" role="alert">

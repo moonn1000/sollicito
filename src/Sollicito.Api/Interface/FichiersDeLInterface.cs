@@ -4,7 +4,7 @@ using Microsoft.Extensions.FileProviders;
 namespace Sollicito.Api.Interface;
 
 /// <summary>
-/// Les fichiers de l'interface React construite (<c>index.html</c>, scripts, styles), que l'API sert à la même
+/// Les fichiers de l'interface React construite (<c>index.html</c>, scripts, styles, icônes), que l'API sert à la même
 /// origine qu'elle (ADR-0003, « Montage »). Ils sont publics et ne portent aucune donnée : ils sont servis sans
 /// jeton ni contrôle d'<c>Origin</c>, puisque la page les charge avant de recevoir le jeton, et seul leur en-tête
 /// <c>Host</c> est contrôlé (ADR-0003, « Règles d'accès »). Rien n'est servi sous <c>/api</c>, qui reste aux

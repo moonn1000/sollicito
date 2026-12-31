@@ -195,6 +195,7 @@ body {
 }
 
 .en-tete nav button {
+  position: relative;
   justify-content: flex-start;
   width: 100%;
   min-height: 2.25rem;
@@ -218,6 +219,17 @@ body {
 
 .en-tete nav button[aria-current="page"] .icone {
   color: var(--accent);
+}
+
+/* Le repère de l'écran ouvert, celui des applications de Windows 11 : le fond seul se distingue trop peu du cadre. */
+.en-tete nav button:not(.creer)[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 0.1875rem;
+  height: 1.125rem;
+  border-radius: 1rem;
+  background: var(--accent);
 }
 
 /* « Nouvelle candidature » est le geste le plus courant : un bouton plein, au-dessus des écrans. */
@@ -631,10 +643,13 @@ button:disabled {
   text-decoration-color: currentColor;
 }
 
-/* Une copie se reconnaît d'un coup d'œil : ni son nom de fichier ni son bouton ne se coupent. */
-.copies .chemin,
+/* Le bouton d'une copie ne se coupe pas ; son nom de fichier, qui peut être long, passe à la ligne après un tiret. */
 .copies button {
   white-space: nowrap;
+}
+
+.copies .chemin {
+  overflow-wrap: break-word;
 }
 
 .sauvegardes[aria-busy="true"] .copies {
@@ -840,7 +855,7 @@ button:disabled {
 
 .champ-refuse :is(input, select, textarea):focus-visible {
   border-color: var(--refus);
-  outline-color: var(--refus);
+  outline-offset: 2px;
 }
 
 input:is([type="checkbox"], [type="radio"]) {
@@ -892,10 +907,6 @@ input:is([type="checkbox"], [type="radio"]) {
 
 .etat-de-la-proposition {
   margin: 0;
-}
-
-.etat-de-la-proposition:empty {
-  display: none;
 }
 
 /* --- Les relances du tableau de bord (#14) : deux listes, l'échue en couleur ; chaque ligne porte son bouton. --- */
@@ -952,6 +963,7 @@ input:is([type="checkbox"], [type="radio"]) {
 .liste-de-relances li > p {
   grid-column: 1;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .liste-de-relances li > p + p {
@@ -1001,6 +1013,17 @@ input:is([type="checkbox"], [type="radio"]) {
   justify-content: space-between;
   gap: 0.25rem 1.5rem;
   margin-bottom: 1.25rem;
+}
+
+/* L'annonce se lit après le titre et avant le retour, mais s'affiche sous eux, sur toute la largeur. */
+.barre-de-la-fiche .annonce {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0.75rem 0 0;
+}
+
+.colonnes-de-la-fiche section > :not(h3) + .annonce {
+  margin-top: 0.875rem;
 }
 
 .barre-de-la-fiche h2 {
@@ -1193,6 +1216,7 @@ input:is([type="checkbox"], [type="radio"]) {
 
 .contacts p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Un contact qu'on modifie ou qu'on supprime prend toute la largeur. */
@@ -1499,6 +1523,16 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
+
+  .sauvegardes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sauvegardes > h3,
+  .sauvegardes > :not(h3) {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 56rem) {
@@ -1561,18 +1595,33 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-area: auto / 1 / auto / -1;
   }
 
-  .sauvegardes {
-    grid-template-columns: minmax(0, 1fr);
+  /* Le compte rendu du suivi a six colonnes : elles se serrent, sans couper « importer » ni « Doublon ». */
+  .lignes-du-suivi :is(th, td) {
+    padding-inline: 0.375rem;
   }
 
-  .sauvegardes > h3,
-  .sauvegardes > :not(h3) {
-    grid-column: 1;
-    grid-row: auto;
+  .lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    min-width: 5.75rem;
   }
 
-  .copies .chemin {
-    white-space: normal;
+  .lignes-du-suivi :is(th, td):last-child {
+    min-width: 8rem;
+  }
+}
+
+/* Le contraste élevé de Windows retire les fonds et la couleur : l'écran ouvert garde un contour, et un bouton sans bordure
+   se souligne, pour ne pas passer pour du texte. */
+@media (forced-colors: active) {
+  .en-tete nav button[aria-current="page"] {
+    border-color: Highlight;
+  }
+
+  .secondaire.danger,
+  .historique .corriger,
+  .correction .secondaire,
+  .contacts li > .actions .secondaire,
+  .filtres-de-la-liste .actions .secondaire {
+    text-decoration: underline;
   }
 }
 
