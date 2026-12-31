@@ -1554,7 +1554,7 @@ input:is([type="checkbox"], [type="radio"]) {
     overflow-wrap: normal;
   }
 
-  /* Les offres ont cinq colonnes : leurs marges se resserrent, et l'entreprise et le lieu gagnent en largeur. */
+  /* Les offres ont cinq colonnes : leurs marges et leurs largeurs minimales se resserrent. */
   .offres :is(th, td) {
     padding-inline: 0.375rem;
   }
