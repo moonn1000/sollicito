@@ -93,6 +93,7 @@ export function RelancesDuTableauDeBord({
       {chargement.etape === "pret" && chargement.relances.echues.length > 0 && (
         <ListeDesRelances
           titre="Échues"
+          echues
           relances={chargement.relances.echues}
           aujourdhui={chargement.relances.aujourdhui}
           ouvrirLaFiche={ouvrirLaFiche}
@@ -116,6 +117,7 @@ export function RelancesDuTableauDeBord({
 
 function ListeDesRelances({
   titre,
+  echues = false,
   relances,
   aujourdhui,
   ouvrirLaFiche,
@@ -123,6 +125,8 @@ function ListeDesRelances({
   apres,
 }: {
   titre: string;
+  /** Vrai pour les relances échues, que l'écran fait ressortir. */
+  echues?: boolean;
   relances: RelanceSignalee[];
   aujourdhui: string;
   ouvrirLaFiche: (candidature: number) => void;
@@ -130,7 +134,7 @@ function ListeDesRelances({
   apres: (issue: IssueDuBrouillon) => void;
 }) {
   return (
-    <div className="liste-de-relances">
+    <div className={echues ? "liste-de-relances echues" : "liste-de-relances"}>
       <h4>
         {titre} ({relances.length})
       </h4>

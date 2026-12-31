@@ -1,35 +1,147 @@
-/* La mise en page commune de l'interface (#11, absorbe #24). Servie comme fichier de l'origine de l'interface : la
-   politique de sécurité du contenu n'admet ni style en ligne ni feuille venue d'ailleurs (style-src 'self'). */
+/* L'habillage de l'interface (#11, absorbe #24). Servi comme fichier de l'origine de l'interface : la politique de
+   sécurité du contenu n'admet ni style en ligne, ni feuille venue d'ailleurs, ni image en adresse data: (style-src et
+   img-src 'self') ; les icônes sont donc du SVG dans la page (miseEnPage/Icone.tsx) ou des fichiers du dossier icones/.
+   Les polices sont celles de Windows : Segoe UI Variable sous Windows 11, Segoe UI sous Windows 10. */
 
 :root {
   color-scheme: light dark;
-  --fond: #f7f7f5;
+
+  /* Trois fonds : le cadre, où vit la navigation ; la feuille, où l'on travaille ; un creux, pour ce qui s'y détache. */
+  --cadre: #e9eff1;
   --surface: #ffffff;
-  --texte: #1f2328;
-  --texte-discret: #57606a;
-  --bordure: #d0d7de;
-  --accent: #0b5cad;
+  --creux: #f4f7f8;
+  --survol: #edf2f4;
+  --bordure: #dae2e5;
+  --bordure-de-bouton: #c5d0d4;
+  /* Le trait du bas d'un champ : 3:1 au moins sur la feuille, pour que le champ se voie sans sa couleur. */
+  --contour: #7b8c93;
+
+  --texte: #15242a;
+  --texte-discret: #52636a;
+
+  --accent: #0b6477;
+  --accent-vif: #084f5e;
   --accent-texte: #ffffff;
-  --refus: #a40e26;
-  --focus: #0b5cad;
-  font-family: system-ui, "Segoe UI", sans-serif;
+  --accent-voile: #e0f0f3;
+  --accent-bordure: #bcdde3;
+  --focus: #0b6477;
+
+  --echue: #9c390c;
+  --echue-voile: #fdf3ed;
+  --echue-bordure: #f0d3c3;
+  --refus: #ab281e;
+  --refus-vif: #8d1e16;
+  --refus-voile: #fdf0ee;
+  --refus-bordure: #efcac6;
+  --reserve-voile: #fcf5e2;
+  --reserve-bordure: #ebdcb1;
+
+  --arrondi: 0.375rem;
+  --arrondi-large: 0.625rem;
+  --titres: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
   color: var(--texte);
-  background: var(--fond);
+  background: var(--cadre);
+  scrollbar-width: thin;
+  scrollbar-color: var(--contour) transparent;
+  scrollbar-gutter: stable;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fond: #16181b;
-    --surface: #1f2328;
-    --texte: #e6edf3;
-    --texte-discret: #a8b1bb;
-    --bordure: #444c56;
-    --accent: #6cb6ff;
-    --accent-texte: #0d1117;
-    --refus: #ff9492;
-    --focus: #6cb6ff;
+    --cadre: #10171a;
+    --surface: #182125;
+    --creux: #1f2a2f;
+    --survol: #263338;
+    --bordure: #2c3a40;
+    --bordure-de-bouton: #3d4d54;
+    --contour: #8297a0;
+
+    --texte: #e5ecee;
+    --texte-discret: #a2b3ba;
+
+    --accent: #82cddb;
+    --accent-vif: #a3dfea;
+    --accent-texte: #05272f;
+    --accent-voile: #1b3a42;
+    --accent-bordure: #2c5560;
+    --focus: #82cddb;
+
+    --echue: #ffb38f;
+    --echue-voile: #33231b;
+    --echue-bordure: #573a2b;
+    --refus: #ffb0a8;
+    --refus-vif: #ffc9c3;
+    --refus-voile: #3a2220;
+    --refus-bordure: #61332f;
+    --reserve-voile: #332c19;
+    --reserve-bordure: #57492a;
+  }
+}
+
+/* Les couleurs d'un statut : son étiquette, et le point de son bouton sur la fiche. */
+[data-statut] {
+  --statut: #52636a;
+  --statut-voile: #ebeff1;
+}
+
+[data-statut="Envoyee"] {
+  --statut: #1c5585;
+  --statut-voile: #e2eef9;
+}
+
+[data-statut="Entretien"] {
+  --statut: #5b3da3;
+  --statut-voile: #eee9fb;
+}
+
+[data-statut="Proposition"] {
+  --statut: #7a5200;
+  --statut-voile: #fbefcf;
+}
+
+[data-statut="Acceptee"] {
+  --statut: #1b6a3a;
+  --statut-voile: #dff3e5;
+}
+
+[data-statut="Refusee"] {
+  --statut: #ab281e;
+  --statut-voile: #fce8e6;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-statut] {
+    --statut: #a2b3ba;
+    --statut-voile: #29363b;
+  }
+
+  [data-statut="Envoyee"] {
+    --statut: #9ccbf2;
+    --statut-voile: #1d3448;
+  }
+
+  [data-statut="Entretien"] {
+    --statut: #c9b6ff;
+    --statut-voile: #322a4d;
+  }
+
+  [data-statut="Proposition"] {
+    --statut: #f0cc78;
+    --statut-voile: #3a3018;
+  }
+
+  [data-statut="Acceptee"] {
+    --statut: #93dcab;
+    --statut-voile: #1b3a27;
+  }
+
+  [data-statut="Refusee"] {
+    --statut: #ffb0a8;
+    --statut-voile: #43231f;
   }
 }
 
@@ -39,111 +151,301 @@
 
 body {
   margin: 0;
+  font-size: 0.9375rem;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
+/* --- La mise en page : la navigation à gauche, l'état de la connexion à son pied, la feuille de travail à droite. --- */
+
 .mise-en-page {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .en-tete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 2rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--bordure);
+  grid-area: 1 / 1;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  padding: 1.5rem 0.75rem 4rem;
 }
 
 .en-tete h1 {
-  margin: 0;
-  font-size: 1.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0 0.75rem;
+  color: var(--accent);
+  font-family: var(--titres);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .en-tete nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  gap: 0.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .en-tete nav button {
-  padding: 0.4rem 0.9rem;
-  border: 1px solid transparent;
-  border-radius: 0.4rem;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border-color: transparent;
   background: none;
-  color: var(--texte);
-  font: inherit;
-  cursor: pointer;
+  color: var(--texte-discret);
 }
 
 .en-tete nav button:hover {
-  border-color: var(--bordure);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--texte);
 }
 
 .en-tete nav button[aria-current="page"] {
-  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--texte);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(9 34 42 / 12%);
+}
+
+.en-tete nav button[aria-current="page"] .icone {
   color: var(--accent);
+}
+
+/* « Nouvelle candidature » est le geste le plus courant : un bouton plein, au-dessus des écrans. */
+.en-tete nav .creer {
+  margin-bottom: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-texte);
   font-weight: 600;
 }
 
+.en-tete nav .creer:hover:not([aria-current="page"]) {
+  background: var(--accent-vif);
+  color: var(--accent-texte);
+}
+
+/* Son écran ouvert, il dit où l'on se trouve, comme les autres entrées, sans cesser d'être un bouton à part. */
+.en-tete nav .creer[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .contenu {
-  flex: 1;
-  width: 100%;
-  max-width: 60rem;
+  grid-area: 1 / 2;
+  margin: 0.5rem 0.5rem 0.5rem 0;
+  padding: 1.75rem 2.25rem 2.5rem;
+  border: 1px solid var(--bordure);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.contenu > section {
+  max-width: 66rem;
   margin: 0 auto;
-  padding: 1.5rem;
 }
 
 .contenu h2 {
-  margin-top: 0;
+  margin: 0 0 1.25rem;
+  font-family: var(--titres);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.contenu h3 {
+  margin: 0 0 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.contenu h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .pied {
-  padding: 0.5rem 1.5rem;
-  border-top: 1px solid var(--bordure);
+  grid-area: 1 / 1;
+  align-self: end;
+  position: sticky;
+  bottom: 0;
+  padding: 1rem 1.5rem;
   color: var(--texte-discret);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .pied p {
   margin: 0;
 }
 
-button {
+.icone {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Les boutons. Sans classe, un bouton est neutre : aucun ne retombe sur l'habillage du navigateur. Dans un groupe
+   d'actions, il est l'action principale, pleine ; « secondaire » le rend neutre, « danger » dit qu'il supprime. --- */
+
+button,
+::file-selector-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 2.125rem;
+  padding: 0.3125rem 0.875rem;
+  border: 1px solid var(--bordure-de-bouton);
+  border-radius: var(--arrondi);
+  background: var(--surface);
+  color: var(--texte);
   font: inherit;
-}
-
-.vide button,
-.actions button {
-  padding: 0.5rem 1.1rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.4rem;
-  background: var(--accent);
-  color: var(--accent-texte);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.35;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
 }
 
-.actions button:disabled {
-  opacity: 0.6;
+button:hover:not(:disabled),
+::file-selector-button:hover {
+  background: var(--survol);
+}
+
+button:disabled {
+  opacity: 0.55;
   cursor: progress;
 }
 
-.annonce {
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
+.actions,
+.actions-de-la-fiche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.contenu > section > .actions:not(:last-child) {
+  margin-bottom: 1.375rem;
+}
+
+.vide button,
+.actions button,
+.echues .brouillon button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-texte);
+  font-weight: 600;
+}
+
+.vide button:hover:not(:disabled),
+.actions button:hover:not(:disabled),
+.echues .brouillon button:hover:not(:disabled) {
+  border-color: var(--accent-vif);
+  background: var(--accent-vif);
+}
+
+.actions .secondaire {
+  border-color: var(--bordure-de-bouton);
   background: var(--surface);
+  color: var(--texte);
+  font-weight: 500;
+}
+
+.actions .secondaire:hover:not(:disabled) {
+  border-color: var(--bordure-de-bouton);
+  background: var(--survol);
+}
+
+.danger,
+.actions .danger {
+  border-color: var(--refus);
+  background: var(--refus);
+  color: var(--surface);
+}
+
+.actions .danger:hover:not(:disabled) {
+  border-color: var(--refus-vif);
+  background: var(--refus-vif);
+}
+
+.secondaire.danger,
+.actions .secondaire.danger {
+  border-color: transparent;
+  background: none;
+  color: var(--refus);
+}
+
+.secondaire.danger:hover:not(:disabled),
+.actions .secondaire.danger:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--refus-voile);
+}
+
+.vide {
+  margin-bottom: 0.75rem;
+}
+
+.vide p {
+  margin: 0 0 0.75rem;
+}
+
+.lien {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.1875rem;
+  background: none;
+  color: var(--accent);
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.lien:hover:not(:disabled) {
+  background: none;
+  text-decoration-color: currentColor;
+}
+
+/* --- Ce que l'écran annonce, ce qu'il signale, ce qu'il demande de confirmer. --- */
+
+.annonce,
+.avertissement,
+.confirmation,
+.signal-de-l-offre,
+.carte-de-l-ia,
+.alerte-des-sauvegardes {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent-bordure);
+  border-radius: var(--arrondi-large);
+  background: var(--accent-voile);
+}
+
+.annonce {
+  margin: 0 0 1rem;
 }
 
 .alerte {
@@ -151,390 +453,70 @@ button {
   font-weight: 600;
 }
 
-.candidatures {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
+.avertissement {
+  border-color: var(--reserve-bordure);
+  background: var(--reserve-voile);
 }
 
-.candidatures caption {
-  padding-bottom: 0.5rem;
+.confirmation,
+.alerte-des-sauvegardes {
+  border-color: var(--refus-bordure);
+  background: var(--refus-voile);
+}
+
+.confirmation {
+  margin-top: 1rem;
+}
+
+.confirmation p,
+.avertissement p,
+.alerte-des-sauvegardes p {
+  margin: 0 0 0.75rem;
+}
+
+.avertissement h3 {
+  margin: 0 0 0.375rem;
+}
+
+.alerte-des-sauvegardes {
+  margin: 0 0 1.5rem;
+}
+
+.alerte-des-sauvegardes p {
+  color: var(--refus);
+  font-weight: 600;
+}
+
+.carte-de-l-ia {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0 0 1.75rem;
+}
+
+.carte-de-l-ia h3,
+.carte-de-l-ia p {
+  margin: 0;
+}
+
+.carte-de-l-ia .actions {
+  margin-top: 0.375rem;
+}
+
+.aide {
+  margin: 0;
   color: var(--texte-discret);
-  text-align: left;
-}
-
-.candidatures th,
-.candidatures td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--bordure);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.candidatures th {
-  font-weight: 600;
-}
-
-/* L'import du suivi de career-ops (#64) : les en-têtes, le numéro, la date et le statut d'une ligne ne se coupent pas. */
-.lignes-du-suivi th,
-.lignes-du-suivi .sans-coupure {
-  white-space: nowrap;
-}
-
-.saisie {
-  display: grid;
-  gap: 1rem;
-  max-width: 36rem;
-}
-
-.champ {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.champ label {
-  font-weight: 600;
-}
-
-.champ input,
-.champ select,
-.champ textarea {
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.3rem;
-  background: var(--surface);
-  color: var(--texte);
-  font: inherit;
-}
-
-.champ textarea {
-  resize: vertical;
-}
-
-.champ-refuse input,
-.champ-refuse select,
-.champ-refuse textarea {
-  border: 2px solid var(--refus);
+  font-size: 0.8125rem;
 }
 
 .refus {
   margin: 0;
   color: var(--refus);
-}
-
-/* Un champ que l'IA a rempli, à relire (#46). */
-.marque {
-  margin: 0.3rem 0 0;
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.proposition-de-l-ia {
-  margin: 0 0 1rem;
-}
-
-.etat-de-la-proposition {
-  margin: 0.3rem 0 0;
-}
-
-.propositions p {
-  margin: 0 0 0.3rem;
-  color: var(--texte-discret);
-}
-
-.propositions ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.propositions button {
-  padding: 0.25rem 0.7rem;
-  border: 1px solid var(--bordure);
-  border-radius: 1rem;
-  background: var(--surface);
-  color: var(--texte);
-  cursor: pointer;
-}
-
-.propositions button:hover {
-  border-color: var(--accent);
-}
-
-.statut-de-depart {
-  margin: 0;
-}
-
-/* La fiche d'une candidature (#12) : résumé, passages de statut, correction, note d'une étape, historique. */
-
-.lien {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--accent);
-  text-align: left;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.fiche section {
-  margin-top: 1.75rem;
-}
-
-.fiche h3 {
-  margin: 0 0 0.75rem;
-  font-size: 1.15rem;
-}
-
-.resume {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1.25rem;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
-  background: var(--surface);
-}
-
-.resume dt {
-  color: var(--texte-discret);
-}
-
-.resume dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.passages p {
-  margin: 0 0 0.4rem;
-  color: var(--texte-discret);
-}
-
-.passages ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.passages button {
-  padding: 0.45rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.4rem;
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.passages button:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-texte);
-}
-
-.correction {
-  margin-top: 1rem;
-}
-
-.secondaire {
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
-  background: var(--surface);
-  color: var(--texte);
-  cursor: pointer;
-}
-
-.secondaire:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.passages button:disabled,
-.secondaire:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.aide {
-  margin: 0.3rem 0 0;
-  color: var(--texte-discret);
-  font-size: 0.9rem;
-}
-
-.historique {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.historique li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--bordure);
-  background: var(--surface);
-}
-
-.historique li.etape {
-  border-left-color: var(--accent);
-}
-
-.historique time {
-  color: var(--texte-discret);
-  font-variant-numeric: tabular-nums;
-}
-
-.marque {
-  padding: 0 0.45rem;
-  border: 1px solid var(--bordure);
-  border-radius: 1rem;
-  color: var(--texte-discret);
-  font-size: 0.85rem;
-}
-
-.note {
-  flex-basis: 100%;
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Modifier ou supprimer une candidature (#25) : les actions de la fiche, et la confirmation de la suppression. */
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.actions .secondaire {
-  border-color: var(--bordure);
-  background: var(--surface);
-  color: var(--texte);
-  font-weight: normal;
-}
-
-.actions-de-la-fiche {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.danger,
-.actions .danger {
-  border: 1px solid var(--refus);
-  background: var(--refus);
-  color: var(--surface);
-}
-
-.secondaire.danger {
-  background: var(--surface);
-  color: var(--refus);
-}
-
-.secondaire.danger:hover:not(:disabled) {
-  border-color: var(--refus);
-}
-
-.danger:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.confirmation {
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--refus);
-  border-radius: 0.4rem;
-  background: var(--surface);
-}
-
-.confirmation p {
-  margin: 0 0 0.75rem;
-}
-
-/* Corriger une étape de l'historique (#25) : le bouton à droite de l'étape, le formulaire à sa place, sur toute la
-   largeur. */
-
-.historique .corriger {
-  margin-left: auto;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.9rem;
-}
-
-.correction-d-etape {
-  flex-basis: 100%;
-  margin-top: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
-}
-
-.correction-d-etape > p {
-  margin: 0 0 0.75rem;
-  font-weight: 600;
-}
-
-/* L'avertissement d'un nom d'entreprise corrigé (#25, ADR-0007), et la ligne de l'envoi dans l'historique. */
-
-.avertissement {
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--accent);
-  border-radius: 0.4rem;
-  background: var(--surface);
-}
-
-.avertissement h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1.05rem;
-}
-
-.avertissement p {
-  margin: 0 0 0.75rem;
-}
-
-.historique li.envoi {
-  border-left-color: var(--texte-discret);
-}
-
-/* Les sauvegardes (#26) : la section des réglages, et l'alerte du tableau de bord quand les copies ne se font plus. */
-
-.sauvegardes {
-  display: grid;
-  gap: 0.9rem;
-  max-width: 48rem;
-}
-
-.sauvegardes h3 {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.sauvegardes > p,
-.sauvegardes .aide {
-  margin: 0;
-}
-
-.sauvegardes .avertissement {
-  margin: 0;
-  font-weight: 600;
+  font-size: 0.875rem;
 }
 
 .chemin {
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-size: 0.8125rem;
   font-weight: normal;
   overflow-wrap: anywhere;
 }
@@ -552,146 +534,885 @@ button {
   border: 0;
 }
 
-/* Pendant une restauration, la section dit qu'elle travaille ; ses boutons sont inactifs. */
+/* --- Le statut d'une candidature, en étiquette. Le texte le dit ; la couleur aide à le repérer dans une liste. --- */
+
+.statut {
+  display: inline-block;
+  padding: 0.0625rem 0.5625rem;
+  /* Invisible, sauf en contraste élevé, où Windows retire les fonds : l'étiquette garde alors son contour. */
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  background: var(--statut-voile);
+  color: var(--statut);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.lien.statut {
+  text-decoration: none;
+}
+
+.lien.statut:hover:not(:disabled) {
+  background: var(--statut-voile);
+  text-decoration: underline;
+}
+
+[data-statut="SansReponse"].statut {
+  border: 1px dashed var(--bordure-de-bouton);
+  background: none;
+}
+
+.sans-candidature {
+  color: var(--texte-discret);
+}
+
+/* --- Les listes : candidatures, offres, copies, lignes d'un import. --- */
+
+.compte-de-la-liste {
+  margin: 0 0 0.125rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.candidatures {
+  width: 100%;
+  margin: 0 0 1.25rem;
+  border-collapse: collapse;
+}
+
+.candidatures caption {
+  padding: 0 0 0.625rem;
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.candidatures th,
+.candidatures td {
+  padding: 0.5625rem 0.75rem;
+  border-bottom: 1px solid var(--bordure);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.candidatures td {
+  height: 2.75rem;
+}
+
+.candidatures th {
+  padding-block: 0.375rem;
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.candidatures tbody tr:hover {
+  background: var(--creux);
+}
+
+.candidatures time {
+  color: var(--texte-discret);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.candidatures td > .lien:not(.statut) {
+  color: var(--texte);
+  font-weight: 600;
+  text-decoration-color: transparent;
+}
+
+.candidatures td > .lien:not(.statut):hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+/* Une copie se reconnaît d'un coup d'œil : ni son nom de fichier ni son bouton ne se coupent. */
+.copies .chemin,
+.copies button {
+  white-space: nowrap;
+}
+
 .sauvegardes[aria-busy="true"] .copies {
   opacity: 0.6;
 }
 
-.alerte-des-sauvegardes {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--refus);
-  border-radius: 0.4rem;
-  background: var(--surface);
+/* Les lignes d'un import (#40, #64) : une ligne peut porter plusieurs motifs, tous se lisent depuis le haut ; l'en-tête,
+   le numéro, la date et le statut ne se coupent pas. */
+.lignes-du-fichier td {
+  vertical-align: top;
 }
 
-.alerte-des-sauvegardes p {
+.lignes-du-fichier td > .lien:not(.statut) {
+  color: var(--accent);
+  font-weight: inherit;
+}
+
+.lignes-du-suivi .sans-coupure {
+  white-space: nowrap;
+}
+
+.comptes-de-l-import,
+.motifs-d-une-ligne,
+.doublons-d-une-ligne {
   margin: 0 0 0.75rem;
-  color: var(--refus);
+  padding-left: 1.125rem;
+}
+
+.sort-d-une-ligne {
   font-weight: 600;
 }
 
-/* Les relances (#14) : leur liste au tableau de bord, la relance et les contacts de la fiche, le brouillon. */
-
-.relances {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0 0 1.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--texte-discret);
-  border-radius: 0.4rem;
-  background: var(--surface);
+.garder-la-ligne {
+  display: block;
+  margin-top: 0.375rem;
 }
 
-.relances h3,
-.relances h4 {
+/* Le lien d'une ligne se lit sous son sort, jamais collé à lui. */
+.sort-d-une-ligne ~ .lien {
+  display: block;
+}
+
+/* Une colonne de mots courts garde la place d'un mot : ni une ville ni un poste ne se coupe en son milieu. */
+.offres :is(th, td):nth-child(3),
+.lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(4) {
+  min-width: 6.25rem;
+}
+
+.lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(2),
+.lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)),
+.copies :is(th, td):nth-child(2) {
+  min-width: 7.75rem;
+}
+
+/* Les filtres d'une liste : trois champs alignés par le haut ; « Effacer les filtres » se loge sous les deux derniers,
+   à côté de l'aide de la recherche, sans rien déplacer quand il apparaît. */
+.filtres-de-la-liste {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+
+.filtres-de-la-liste input[type="search"] {
+  padding-left: 2.125rem;
+  background-image: url("./icones/recherche.svg");
+  background-position: 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
+
+/* Placés à la main : le bouton partage la rangée des champs, qui sinon passeraient dessous. */
+.filtres-de-la-liste .champ:nth-child(2) {
+  grid-area: 1 / 2;
+}
+
+.filtres-de-la-liste .champ:nth-child(3) {
+  grid-area: 1 / 3;
+}
+
+.filtres-de-la-liste .actions {
+  grid-area: 1 / 2 / auto / -1;
+  align-self: end;
+  justify-self: end;
+}
+
+.filtres-de-la-liste ::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+.filtres-de-la-liste .actions .secondaire {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+
+.filtres-de-la-liste .actions .secondaire:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* --- Les formulaires. --- */
+
+.saisie {
+  display: grid;
+  gap: 1.125rem;
+  max-width: 34rem;
+}
+
+.saisie > p {
   margin: 0;
 }
 
-.relances h3 {
-  font-size: 1.15rem;
+/* L'aide d'une case à cocher se lit avec elle. */
+.saisie > p:has(> label) + .aide {
+  margin-top: -0.875rem;
+  padding-left: 1.375rem;
 }
 
-.relances h4 {
-  font-size: 1rem;
-}
-
-.liste-de-relances ul,
-.contacts {
+.champ {
   display: grid;
-  gap: 0.75rem;
-  margin: 0.5rem 0 0;
+  gap: 0.25rem;
+}
+
+.champ label,
+.choix-du-fournisseur legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.filtres-de-la-liste .champ label {
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+}
+
+.champ input,
+.champ select,
+.champ textarea {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--bordure-de-bouton);
+  border-bottom-color: var(--contour);
+  border-radius: var(--arrondi);
+  background-color: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  line-height: 1.4;
+}
+
+.champ input:hover,
+.champ select:hover,
+.champ textarea:hover {
+  border-color: var(--contour);
+}
+
+.champ :is(input, select, textarea):focus-visible {
+  border-color: var(--focus);
+  outline-offset: -1px;
+}
+
+.champ select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("./icones/chevron.svg");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
+
+.champ textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.champ input[type="number"] {
+  max-width: 8rem;
+}
+
+.champ input:is([type="datetime-local"], [type="date"]) {
+  max-width: 15rem;
+}
+
+.champ input[type="file"] {
+  padding: 0.375rem;
+}
+
+::file-selector-button {
+  margin-right: 0.75rem;
+}
+
+.champ-refuse input,
+.champ-refuse select,
+.champ-refuse textarea {
+  border-color: var(--refus);
+  box-shadow: 0 0 0 1px var(--refus);
+}
+
+.champ-refuse :is(input, select, textarea):focus-visible {
+  border-color: var(--refus);
+  outline-color: var(--refus);
+}
+
+input:is([type="checkbox"], [type="radio"]) {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  margin: 0;
+  accent-color: var(--accent);
+  vertical-align: -0.1875rem;
+}
+
+.statut-de-depart {
+  margin: 0;
+}
+
+.propositions p {
+  margin: 0 0 0.375rem;
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+}
+
+.propositions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.liste-de-relances li,
-.contacts li {
-  padding-left: 0.75rem;
-  border-left: 3px solid var(--accent);
+.propositions button {
+  min-height: 1.75rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
 }
 
-.liste-de-relances p,
-.contacts p {
-  margin: 0 0 0.35rem;
-}
-
-.nom-du-contact {
+/* Un champ que l'IA a rempli, à relire (#46). */
+.marque {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.brouillon {
+.proposition-de-l-ia {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.375rem;
 }
 
-.brouillon p {
+.etat-de-la-proposition {
   margin: 0;
+}
+
+.etat-de-la-proposition:empty {
+  display: none;
+}
+
+/* --- Les relances du tableau de bord (#14) : deux listes, l'échue en couleur ; chaque ligne porte son bouton. --- */
+
+.relances {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.75rem;
+}
+
+.relances > h3,
+.relances > p {
+  margin: 0;
+}
+
+.liste-de-relances h4 {
+  margin: 0 0 0.375rem;
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+}
+
+.liste-de-relances.echues h4 {
+  color: var(--echue);
+}
+
+.liste-de-relances ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi-large);
+  list-style: none;
+}
+
+.liste-de-relances.echues ul {
+  border-color: var(--echue-bordure);
+  background: var(--echue-voile);
+}
+
+.liste-de-relances li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding: 0.4375rem 0.5625rem 0.4375rem 0.875rem;
+}
+
+.liste-de-relances li + li {
+  border-top: 1px solid var(--bordure);
+}
+
+.liste-de-relances.echues li + li {
+  border-top-color: var(--echue-bordure);
+}
+
+.liste-de-relances li > p {
+  grid-column: 1;
+  margin: 0;
+}
+
+.liste-de-relances li > p + p {
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+}
+
+.liste-de-relances .lien {
+  color: var(--texte);
+  font-weight: 600;
+  text-decoration-color: transparent;
+}
+
+.liste-de-relances .lien:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+/* Le bouton du brouillon se range dans la ligne ou le groupe d'actions qui le porte ; son message, dessous, en entier. */
+.brouillon {
+  display: contents;
+}
+
+.liste-de-relances .brouillon > button {
+  grid-area: 1 / 2 / span 2 / auto;
+  align-self: center;
+}
+
+.liste-de-relances .brouillon > p {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0.375rem 0.25rem 0;
+}
+
+.actions .brouillon > p {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0.25rem 0 0;
+}
+
+/* --- Les fiches : ce dont il s'agit en tête, le poste en grand ; puis, à gauche, ce qu'on y fait et, à droite, ce qui
+   s'est passé. Les deux colonnes suivent l'ordre de la page : la lecture et la tabulation ne sautent pas. --- */
+
+.barre-de-la-fiche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.barre-de-la-fiche h2 {
+  margin: 0;
+  color: var(--texte-discret);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+}
+
+.retour {
+  display: inline-flex;
+  gap: 0.375rem;
+  font-weight: 500;
+  text-decoration-color: transparent;
+}
+
+.retour .icone {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem 2.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.resume dt {
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+}
+
+.resume dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.resume .chemin {
+  font-weight: normal;
+}
+
+.resume .poste-de-la-fiche {
+  order: -1;
+  flex-basis: 100%;
+}
+
+.poste-de-la-fiche dd {
+  font-family: var(--titres);
+  font-size: 1.625rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.actions-de-la-fiche .secondaire.danger {
+  margin-left: auto;
+}
+
+.fiche > .actions {
+  margin-bottom: 1.5rem;
+}
+
+.colonnes-de-la-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2.5rem;
+  align-items: start;
+  margin-top: 1.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--bordure);
+}
+
+.colonnes-de-la-fiche section + section {
+  margin-top: 2rem;
+}
+
+.colonne-laterale {
+  padding: 1.125rem 1.25rem 1.25rem;
+  border-radius: var(--arrondi-large);
+  background: var(--creux);
+}
+
+.passages p {
+  margin: 0 0 0.375rem;
+  color: var(--texte-discret);
+  font-size: 0.875rem;
+}
+
+.passages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passages button {
+  gap: 0.5rem;
+}
+
+.passages button::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--statut);
+}
+
+.correction {
+  display: grid;
+  justify-items: start;
+  gap: 0.125rem;
+  margin-top: 0.875rem;
+}
+
+.correction .secondaire {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.correction .secondaire:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.relance-de-la-fiche {
+  padding: 1rem 1.125rem 1.125rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi-large);
+}
+
+.relance-de-la-fiche > p {
+  margin: 0 0 0.75rem;
+}
+
+.relance-de-la-fiche > p:last-child {
+  margin-bottom: 0;
+}
+
+.relance-de-la-fiche > .aide {
+  margin: 0.625rem 0 0;
+}
+
+.relance-de-la-fiche > .actions ~ .saisie {
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--bordure);
+}
+
+.relance-de-la-fiche > :is(.annonce, .alerte) {
+  margin: 0.875rem 0 0;
 }
 
 /* Le premier jet d'une relance par l'IA (#47) : un bloc sous les actions de la relance, séparé d'elles, son texte dans un
    champ modifiable. */
 .premier-jet {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
+  gap: 0.625rem;
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
   border-top: 1px solid var(--bordure);
-}
-
-.premier-jet h4 {
-  margin: 0;
-  font-size: 1rem;
 }
 
 .premier-jet p {
   margin: 0;
 }
 
-.historique li.cloture {
-  border-left-color: var(--accent);
+.premier-jet h4 + p {
+  color: var(--texte-discret);
+  font-size: 0.875rem;
 }
 
-/* Les offres collées (#36) : le texte, gardé tel quel, ses sauts de ligne rendus par le style, et les signaux du
-   dédoublonnage (le même texte déjà enregistré, un doublon possible). */
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.875rem 1.5rem;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  list-style: none;
+}
 
-.texte-de-l-offre {
+.contacts p {
   margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
-  background: var(--surface);
+}
+
+/* Un contact qu'on modifie ou qu'on supprime prend toute la largeur. */
+.contacts li:has(> form, > .confirmation) {
+  grid-column: 1 / -1;
+}
+
+.contacts .confirmation p {
+  margin-bottom: 0.75rem;
+}
+
+.nom-du-contact {
+  display: block;
+  font-weight: 600;
+}
+
+.contacts .chemin {
+  color: var(--texte-discret);
+  font-family: inherit;
+}
+
+.contacts .actions {
+  gap: 0 1rem;
+}
+
+.contacts li > .actions .secondaire {
+  min-height: 1.625rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.contacts li > .actions .secondaire.danger {
+  color: var(--refus);
+}
+
+.contacts li > .actions .secondaire:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* L'historique : un fil, du plus ancien au plus récent. L'instant au-dessus de l'événement, sa note dessous. */
+.historique {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historique li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding-bottom: 1.125rem;
+}
+
+.historique li:last-child {
+  padding-bottom: 0;
+}
+
+.historique li::before {
+  content: "";
+  grid-area: 1 / 1;
+  align-self: start;
+  margin-top: 0.3125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--contour);
+  border-radius: 50%;
+  background: var(--creux);
+  z-index: 1;
+}
+
+.historique li:is(.etape, .envoi)::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Le fil relie un événement au suivant ; le dernier n'en a pas. */
+.historique li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  bottom: -0.5rem;
+  left: 0.25rem;
+  width: 2px;
+  background: var(--bordure-de-bouton);
+}
+
+.historique time {
+  grid-area: 1 / 2;
+  color: var(--texte-discret);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.historique li > time + span {
+  grid-area: 2 / 2 / auto / -1;
+  font-weight: 600;
+}
+
+.historique .marque,
+.historique .corriger {
+  grid-area: 1 / 3;
+}
+
+.historique .marque {
+  color: var(--texte-discret);
+}
+
+.historique .corriger {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+
+.historique .corriger:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.historique .note {
+  grid-column: 2 / -1;
+  margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.signal-de-l-offre {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.4rem;
+.correction-d-etape {
+  grid-column: 1 / -1;
+  z-index: 1;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi-large);
   background: var(--surface);
 }
 
-.signal-de-l-offre h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+.correction-d-etape > p {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+/* --- Les offres (#36, #38) : le texte collé, gardé tel quel, ses sauts de ligne rendus par le style ; les signaux du
+   dédoublonnage ; l'aperçu d'une autre offre, ouvert sur place. --- */
+
+.texte-de-l-offre {
+  max-width: 44rem;
+  margin: 0;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--arrondi-large);
+  background: var(--creux);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fiche-d-une-offre h2 {
+  margin-bottom: 1rem;
+  font-size: 1.625rem;
+}
+
+.fiche-d-une-offre > section,
+.contenu > section > .champ + section,
+.doublons-possibles + .saisie {
+  margin-top: 1.75rem;
+}
+
+.candidature-de-l-offre {
+  margin-bottom: 1rem;
+}
+
+.candidature-de-l-offre p {
+  margin: 0 0 0.625rem;
 }
 
 .signal-de-l-offre ul,
 .doublons-possibles ul {
-  margin: 0 0 0.5rem;
-  padding-left: 1.25rem;
+  margin: 0 0 0.75rem;
+  padding-left: 1.125rem;
 }
 
 .signal-de-l-offre li,
 .doublons-possibles li {
-  margin: 0.35rem 0;
+  margin: 0.375rem 0;
   overflow-wrap: anywhere;
+}
+
+.signal-de-l-offre p {
+  margin: 0 0 0.75rem;
+}
+
+.apercu-d-une-offre {
+  margin: 0.75rem 0;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi-large);
+  background: var(--surface);
+}
+
+.apercu-d-une-offre h4 {
+  margin: 0 0 0.75rem;
+}
+
+.apercu-d-une-offre .texte-de-l-offre {
+  max-height: 20rem;
+  margin-bottom: 0.875rem;
+  overflow-y: auto;
 }
 
 .lien-externe {
   color: var(--accent);
+  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
 
@@ -699,97 +1420,67 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* La liste des offres et « Postuler » (#38) : les filtres, sur une ligne quand la place le permet, et le compte, que le
-   tableau de bord reprend pour ses candidatures (#29) ; et l'aperçu d'une autre offre, ouvert sur place dans la saisie
-   d'une offre (suites de #36). Le tableau reprend celui des candidatures. */
+/* --- Les réglages : une section par sujet, son titre à gauche, ses réglages à droite. --- */
 
-.filtres-de-la-liste {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem 1rem;
-  margin: 1rem 0 0.5rem;
-}
-
-.filtres-de-la-liste .champ {
-  flex: 1 1 11rem;
-}
-
-.filtres-de-la-liste .champ:first-child {
-  flex-basis: 18rem;
-}
-
-.filtres-de-la-liste .aide {
-  margin: 0;
-}
-
-.compte-de-la-liste {
-  margin: 0 0 0.5rem;
-  color: var(--texte-discret);
-}
-
-.candidature-de-l-offre p {
-  margin: 0.75rem 0 0.5rem;
-}
-
-.apercu-d-une-offre {
-  margin: 0.5rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
-  background: var(--fond);
-}
-
-.apercu-d-une-offre h4 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-
-.apercu-d-une-offre .texte-de-l-offre {
-  max-height: 20rem;
-  overflow-y: auto;
-}
-
-/* L'IA facultative (#43) : la carte « Connecter une IA ? » du tableau de bord, et le choix du fournisseur dans les
-   réglages. */
-
-.carte-de-l-ia {
+.sauvegardes {
   display: grid;
-  gap: 0.6rem;
-  margin: 0 0 1.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.4rem;
-  background: var(--surface);
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  column-gap: 2rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--bordure);
 }
 
-.carte-de-l-ia h3 {
-  margin: 0;
-  font-size: 1.05rem;
+.sauvegardes > h3 {
+  grid-column: 1;
+  grid-row: 1 / span 30;
 }
 
-.carte-de-l-ia p {
-  margin: 0;
+.sauvegardes > :not(h3) {
+  grid-column: 2;
+  max-width: 46rem;
+  margin: 0 0 1rem;
+}
+
+.sauvegardes > .candidatures {
+  max-width: none;
+  margin: 0.5rem 0 0;
+}
+
+.sauvegardes > :last-child {
+  margin-bottom: 0;
 }
 
 .choix-du-fournisseur {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.375rem;
   margin: 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--bordure);
-  border-radius: 0.4rem;
+  padding: 0;
+  border: none;
 }
 
 .choix-du-fournisseur legend {
-  padding: 0 0.25rem;
-  font-weight: 600;
+  margin-bottom: 0.375rem;
+  padding: 0;
 }
 
 .choix-du-fournisseur label {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.625rem;
   align-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi);
+  cursor: pointer;
+}
+
+.choix-du-fournisseur label:hover {
+  background: var(--creux);
+}
+
+.choix-du-fournisseur label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-voile);
 }
 
 .cle-de-l-ia {
@@ -799,4 +1490,94 @@ button {
 
 .cle-de-l-ia p {
   margin: 0;
+}
+
+/* --- Une fenêtre étroite, jusqu'à 640 pixels : la navigation passe en haut, les colonnes s'empilent. --- */
+
+@media (max-width: 68rem) {
+  .colonnes-de-la-fiche {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 56rem) {
+  .mise-en-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .en-tete,
+  .contenu,
+  .pied {
+    grid-area: auto;
+    position: static;
+  }
+
+  .en-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem;
+  }
+
+  .en-tete h1 {
+    margin: 0;
+    padding: 0 0.25rem;
+  }
+
+  .en-tete nav ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .en-tete nav button {
+    width: auto;
+  }
+
+  .en-tete nav .creer {
+    margin: 0 0.25rem 0 0;
+  }
+
+  .contenu {
+    margin: 0 0.5rem;
+    padding: 1.25rem;
+  }
+
+  .filtres-de-la-liste {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .filtres-de-la-liste .champ:nth-child(n) {
+    grid-area: auto;
+  }
+
+  .filtres-de-la-liste .champ:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .filtres-de-la-liste .actions {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .sauvegardes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sauvegardes > h3,
+  .sauvegardes > :not(h3) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .copies .chemin {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

@@ -20,8 +20,8 @@ test("connectée, l'interface le dit et ouvre le tableau de bord, dans la mise e
   expect(await screen.findByText("Connectée à l'API locale.")).toBeDefined();
   const navigation = screen.getByRole("navigation", { name: "Navigation principale" });
   expect(within(navigation).getAllByRole("button").map((bouton) => bouton.textContent)).toEqual([
-    "Tableau de bord",
     "Nouvelle candidature",
+    "Tableau de bord",
     "Offres",
     "Réglages",
   ]);

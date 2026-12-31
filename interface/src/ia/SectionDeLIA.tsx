@@ -373,6 +373,7 @@ export function SectionDeLIA({
                       <div className="actions">
                         <button
                           type="button"
+                          className="secondaire"
                           disabled={enCours}
                           onClick={() => {
                             setMessage(undefined);

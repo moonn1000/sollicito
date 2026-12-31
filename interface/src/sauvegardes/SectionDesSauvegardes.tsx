@@ -224,21 +224,23 @@ function ContenuDesSauvegardes({
         {/* Avant la première vérification, l'API rend l'état de départ, dossier par défaut compris, même si un autre dossier
             est choisi : la section ne le montre pas tant qu'il n'est pas sûr (#88, point 8). */}
         {etat.verifie && (
-          <>
+          <div>
             <dt>Dossier des copies</dt>
             <dd className="chemin">{etat.dossier}</dd>
-          </>
+          </div>
         )}
-        <dt>Dernière copie</dt>
-        <dd>
-          {!etat.verifie ? (
-            "Vérification des copies…"
-          ) : etat.derniereCopie === null ? (
-            "Aucune copie pour l'instant."
-          ) : (
-            <time dateTime={etat.derniereCopie}>{afficherLInstant(etat.derniereCopie)}</time>
-          )}
-        </dd>
+        <div>
+          <dt>Dernière copie</dt>
+          <dd>
+            {!etat.verifie ? (
+              "Vérification des copies…"
+            ) : etat.derniereCopie === null ? (
+              "Aucune copie pour l'instant."
+            ) : (
+              <time dateTime={etat.derniereCopie}>{afficherLInstant(etat.derniereCopie)}</time>
+            )}
+          </dd>
+        </div>
       </dl>
       {!etat.verifie ? null : etat.parDefaut ? (
         <p className="aide">

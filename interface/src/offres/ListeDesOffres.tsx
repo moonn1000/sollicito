@@ -93,7 +93,7 @@ export function ListeDesOffres({
         <button type="button" onClick={collerUneOffre}>
           Coller une offre
         </button>
-        <button type="button" onClick={importerUnFichier}>
+        <button type="button" className="secondaire" onClick={importerUnFichier}>
           Importer un fichier CSV
         </button>
       </div>
@@ -216,14 +216,15 @@ function compter(visibles: number, toutes: number): string {
 function celluleDeLaCandidature(offre: OffreListee, ouvrirLaCandidature: (candidature: number) => void) {
   const { candidature } = offre;
   if (candidature === null) {
-    return "Aucune";
+    return <span className="sans-candidature">Aucune</span>;
   }
 
   const statut = LIBELLES_DES_STATUTS[candidature.statut] ?? candidature.statut;
   return (
     <button
       type="button"
-      className="lien"
+      className="lien statut"
+      data-statut={candidature.statut}
       aria-label={`Candidature ${statut} pour ${decrireLOffre(offre)} : ouvrir sa fiche`}
       onClick={() => ouvrirLaCandidature(candidature.id)}
     >

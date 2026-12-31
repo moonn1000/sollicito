@@ -237,7 +237,7 @@ export function PremierJetParLIA({
         <>
           <p>{TEXTES_DU_PREMIER_JET.avantLeClic(fournisseur)}</p>
           <div className="actions">
-            <button type="button" disabled={occupe} onClick={() => void rediger()}>
+            <button type="button" className="secondaire" disabled={occupe} onClick={() => void rediger()}>
               {redaction.sorte === "enCours" ? TEXTES_DU_PREMIER_JET.redactionEnCours : TEXTES_DU_PREMIER_JET.rediger(fournisseur)}
             </button>
           </div>

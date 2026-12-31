@@ -3,7 +3,8 @@ import type { Candidature, ClientDeLApi } from "../api/clientDeLApi.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { RelancesDuTableauDeBord } from "../relances/RelancesDuTableauDeBord.tsx";
 import { AlerteDesSauvegardes } from "../sauvegardes/AlerteDesSauvegardes.tsx";
-import { afficherLInstant, LIBELLES_DES_STATUTS } from "./affichage.ts";
+import { afficherLInstant } from "./affichage.ts";
+import { EtiquetteDeStatut } from "./EtiquetteDeStatut.tsx";
 import { compterLesCandidatures, filtrerLesCandidatures, type FiltresDesCandidatures } from "./filtres.ts";
 import { FormulaireDesFiltres } from "./FormulaireDesFiltres.tsx";
 import { CarteDeLIA } from "../ia/CarteDeLIA.tsx";
@@ -148,7 +149,9 @@ export function TableauDeBord({
                     <td>
                       <time dateTime={candidature.envoyeeLe}>{afficherLInstant(candidature.envoyeeLe)}</time>
                     </td>
-                    <td>{LIBELLES_DES_STATUTS[candidature.statut] ?? candidature.statut}</td>
+                    <td>
+                      <EtiquetteDeStatut statut={candidature.statut} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

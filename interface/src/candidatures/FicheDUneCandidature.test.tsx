@@ -857,3 +857,14 @@ test("la fiche suit la relance et les contacts de l'entreprise de la candidature
   // Le seul contact de l'entreprise est proposé d'office.
   expect((screen.getByLabelText("Destinataire") as HTMLSelectElement).value).toBe("4");
 });
+
+// L'aide d'une relance sans destinataire dit « ajoutez-en un plus bas » : les contacts restent sous elle, dans sa colonne.
+test("à gauche ce qu'on fait, les contacts sous la relance ; à droite l'historique, lu en dernier", async () => {
+  const { container } = afficher();
+  await screen.findByRole("heading", { name: "Historique" });
+
+  const titres = (parent: Element | undefined) => [...(parent?.querySelectorAll("h3") ?? [])].map((titre) => titre.textContent);
+  const [gauche, droite] = [...container.querySelector(".colonnes-de-la-fiche")!.children];
+  expect(titres(gauche)).toEqual(["Faire avancer la candidature", "Relance", "Contacts de Lumière Verte SA", "Noter un entretien ou un échange"]);
+  expect(titres(droite)).toEqual(["Historique"]);
+});

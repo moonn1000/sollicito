@@ -11,8 +11,10 @@ import {
 } from "../api/clientDeLApi.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { ContactsDeLEntreprise } from "../relances/ContactsDeLEntreprise.tsx";
+import { Icone } from "../miseEnPage/Icone.tsx";
 import { SuiviDesRelances } from "../relances/SuiviDesRelances.tsx";
 import { afficherLInstant, decrireLEvenement, heureSaisieDe, LIBELLES_DES_STATUTS, LIBELLES_DES_TYPES_D_ETAPE } from "./affichage.ts";
+import { EtiquetteDeStatut } from "./EtiquetteDeStatut.tsx";
 import { FormulaireDUneEtape, type ReponseALEtape } from "./FormulaireDUneEtape.tsx";
 import { NoterUneEtape } from "./NoterUneEtape.tsx";
 
@@ -367,19 +369,20 @@ export function FicheDUneCandidature({
 
   return (
     <section aria-labelledby="titre-de-la-fiche" className="fiche">
-      <h2 id="titre-de-la-fiche" ref={titre} tabIndex={-1}>
-        Fiche de la candidature
-      </h2>
+      <div className="barre-de-la-fiche">
+        <h2 id="titre-de-la-fiche" ref={titre} tabIndex={-1}>
+          Fiche de la candidature
+        </h2>
+        <button type="button" className="lien retour" disabled={suppression === "en-cours"} onClick={revenir}>
+          <Icone nom="retour" />
+          Revenir au tableau de bord
+        </button>
+      </div>
       {annonceDeDepart !== undefined && chargement.etape === "prete" && (
         <p className="annonce" role="status">
           {annonceDeDepart}
         </p>
       )}
-      <p>
-        <button type="button" className="lien" disabled={suppression === "en-cours"} onClick={revenir}>
-          Revenir au tableau de bord
-        </button>
-      </p>
       {chargement.etape === "chargement" && <p>Chargement de la fiche…</p>}
       {chargement.etape === "introuvable" && (
         <p className="alerte" role="alert">
@@ -394,16 +397,26 @@ export function FicheDUneCandidature({
       {fiche !== undefined && (
         <>
           <dl className="resume">
-            <dt>Entreprise</dt>
-            <dd>{fiche.entreprise.nom}</dd>
-            <dt>Poste</dt>
-            <dd>{fiche.poste}</dd>
-            <dt>Envoyée le</dt>
-            <dd>
-              <time dateTime={fiche.envoyeeLe}>{afficherLInstant(fiche.envoyeeLe)}</time>
-            </dd>
-            <dt>Statut</dt>
-            <dd>{LIBELLES_DES_STATUTS[fiche.statut] ?? fiche.statut}</dd>
+            <div>
+              <dt>Entreprise</dt>
+              <dd>{fiche.entreprise.nom}</dd>
+            </div>
+            <div className="poste-de-la-fiche">
+              <dt>Poste</dt>
+              <dd>{fiche.poste}</dd>
+            </div>
+            <div>
+              <dt>Envoyée le</dt>
+              <dd>
+                <time dateTime={fiche.envoyeeLe}>{afficherLInstant(fiche.envoyeeLe)}</time>
+              </dd>
+            </div>
+            <div>
+              <dt>Statut</dt>
+              <dd>
+                <EtiquetteDeStatut statut={fiche.statut} />
+              </dd>
+            </div>
           </dl>
           <div className="actions-de-la-fiche">
             {fiche.offre !== null && ouvrirLOffre !== undefined && (
@@ -461,118 +474,124 @@ export function FicheDUneCandidature({
               )}
             </section>
           )}
-          <section aria-labelledby="titre-du-statut">
-            <h3 id="titre-du-statut" ref={titreDuStatut} tabIndex={-1}>
-              Faire avancer la candidature
-            </h3>
-            {fiche.passagesPermis.length > 0 ? (
-              <div className="passages" role="group" aria-labelledby="passages-titre">
-                <p id="passages-titre">Passer au statut :</p>
-                <ul>
-                  {fiche.passagesPermis.map((statut) => (
-                    <li key={statut}>
-                      <button type="button" disabled={enCours} onClick={() => void changerLeStatut(statut)}>
-                        {LIBELLES_DES_STATUTS[statut] ?? statut}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p>La candidature est close : son statut ne change plus.</p>
-            )}
-            {correction !== null && (
-              <div className="correction">
-                <button type="button" className="secondaire" disabled={enCours} onClick={() => void corriger(correction.changement)}>
-                  Corriger le dernier changement : revenir à {LIBELLES_DES_STATUTS[correction.retourA]}
-                </button>
-                <p className="aide">Le changement corrigé reste dans l'historique, marqué comme corrigé.</p>
-              </div>
-            )}
-            {message?.sorte === "annonce" && (
-              <p className="annonce" role="status">
-                {message.texte}
-              </p>
-            )}
-            {message?.sorte === "alerte" && (
-              <p className="alerte" role="alert">
-                {message.texte}
-              </p>
-            )}
-          </section>
-          <SuiviDesRelances
-            client={client}
-            fiche={fiche}
-            contacts={Array.isArray(contactsDeLEntreprise) ? contactsDeLEntreprise : undefined}
-            ouvrirLeBrouillon={ouvrirLeBrouillon}
-            ouvrirLeBrouillonRelu={ouvrirLeBrouillonRelu}
-            montrer={(recue) => {
-              setMessage(undefined);
-              setAnnonceDeDepart(undefined);
-              setConfirmation("fermee");
-              montrer(recue);
-            }}
-            relire={relire}
-          />
-          <ContactsDeLEntreprise
-            client={client}
-            entreprise={fiche.entreprise}
-            contacts={contactsDeLEntreprise}
-            remplacer={(nouveaux) => setContacts({ entreprise: fiche.entreprise.id, contacts: nouveaux })}
-            quandChanges={() => void relire()}
-          />
-          <NoterUneEtape
-            client={client}
-            candidature={candidature}
-            maintenant={maintenant}
-            autresActions={actionsTerminees + correctionsTerminees}
-            prendreLaGarde={prendreLaGarde}
-            occupe={enCours}
-            quandNotee={(fiche) => {
-              setMessage(undefined);
-              setAnnonceDeDepart(undefined);
-              setAnnonceDeLHistorique(undefined);
-              setConfirmation("fermee");
-              montrer(fiche);
-            }}
-          />
-          <Historique
-            envoyeeLe={fiche.envoyeeLe}
-            evenements={fiche.historique}
-            titre={titreDeLHistorique}
-            annonce={annonceDeLHistorique}
-            etapeEnCorrection={etapeEnCorrection}
-            ouvrir={(etape) => {
-              setAnnonceDeLHistorique(undefined);
-              setConfirmation("fermee");
-              setEtapeEnCorrection(etape.id);
-            }}
-            enCours={enCours}
-            boutonDeCorrection={(etape) => (bouton) => {
-              if (bouton === null) {
-                boutonsDeCorrection.current.delete(etape);
-              } else {
-                boutonsDeCorrection.current.set(etape, bouton);
-              }
-            }}
-            formulaireDeCorrection={(etape) => (
-              <FormulaireDUneEtape
-                prefixe={`correction-${etape.id}`}
-                depart={{ type: etape.type, survenuLe: heureSaisieDe(new Date(etape.survenuLe)), note: etape.note ?? "" }}
-                envoyer={corrigerLEtape(etape)}
-                occupe={enCours}
-                libelleDuBouton="Enregistrer la correction"
-                libelleEnCours="Enregistrement…"
-                messageDEchec={`La correction n'a pas pu être enregistrée. ${REESSAYER}`}
-                aide="La correction s'ajoute à l'historique, à sa date ; l'étape corrigée y reste, marquée comme corrigée."
-                annuler={() => {
-                  setEtapeEnCorrection(undefined);
-                  setCorrectionAnnulee({ etape: etape.id });
+          <div className="colonnes-de-la-fiche">
+            <div>
+              <section aria-labelledby="titre-du-statut">
+                <h3 id="titre-du-statut" ref={titreDuStatut} tabIndex={-1}>
+                  Faire avancer la candidature
+                </h3>
+                {fiche.passagesPermis.length > 0 ? (
+                  <div className="passages" role="group" aria-labelledby="passages-titre">
+                    <p id="passages-titre">Passer au statut :</p>
+                    <ul>
+                      {fiche.passagesPermis.map((statut) => (
+                        <li key={statut}>
+                          <button type="button" data-statut={statut} disabled={enCours} onClick={() => void changerLeStatut(statut)}>
+                            {LIBELLES_DES_STATUTS[statut] ?? statut}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p>La candidature est close : son statut ne change plus.</p>
+                )}
+                {correction !== null && (
+                  <div className="correction">
+                    <button type="button" className="secondaire" disabled={enCours} onClick={() => void corriger(correction.changement)}>
+                      Corriger le dernier changement : revenir à {LIBELLES_DES_STATUTS[correction.retourA]}
+                    </button>
+                    <p className="aide">Le changement corrigé reste dans l'historique, marqué comme corrigé.</p>
+                  </div>
+                )}
+                {message?.sorte === "annonce" && (
+                  <p className="annonce" role="status">
+                    {message.texte}
+                  </p>
+                )}
+                {message?.sorte === "alerte" && (
+                  <p className="alerte" role="alert">
+                    {message.texte}
+                  </p>
+                )}
+              </section>
+              <SuiviDesRelances
+                client={client}
+                fiche={fiche}
+                contacts={Array.isArray(contactsDeLEntreprise) ? contactsDeLEntreprise : undefined}
+                ouvrirLeBrouillon={ouvrirLeBrouillon}
+                ouvrirLeBrouillonRelu={ouvrirLeBrouillonRelu}
+                montrer={(recue) => {
+                  setMessage(undefined);
+                  setAnnonceDeDepart(undefined);
+                  setConfirmation("fermee");
+                  montrer(recue);
                 }}
-                premierChamp={(champ) => champ?.focus()}
+                relire={relire}
               />
-            )}
-          />
+              <ContactsDeLEntreprise
+                client={client}
+                entreprise={fiche.entreprise}
+                contacts={contactsDeLEntreprise}
+                remplacer={(nouveaux) => setContacts({ entreprise: fiche.entreprise.id, contacts: nouveaux })}
+                quandChanges={() => void relire()}
+              />
+              <NoterUneEtape
+                client={client}
+                candidature={candidature}
+                maintenant={maintenant}
+                autresActions={actionsTerminees + correctionsTerminees}
+                prendreLaGarde={prendreLaGarde}
+                occupe={enCours}
+                quandNotee={(fiche) => {
+                  setMessage(undefined);
+                  setAnnonceDeDepart(undefined);
+                  setAnnonceDeLHistorique(undefined);
+                  setConfirmation("fermee");
+                  montrer(fiche);
+                }}
+              />
+            </div>
+            <div className="colonne-laterale">
+              <Historique
+                envoyeeLe={fiche.envoyeeLe}
+                evenements={fiche.historique}
+                titre={titreDeLHistorique}
+                annonce={annonceDeLHistorique}
+                etapeEnCorrection={etapeEnCorrection}
+                ouvrir={(etape) => {
+                  setAnnonceDeLHistorique(undefined);
+                  setConfirmation("fermee");
+                  setEtapeEnCorrection(etape.id);
+                }}
+                enCours={enCours}
+                boutonDeCorrection={(etape) => (bouton) => {
+                  if (bouton === null) {
+                    boutonsDeCorrection.current.delete(etape);
+                  } else {
+                    boutonsDeCorrection.current.set(etape, bouton);
+                  }
+                }}
+                formulaireDeCorrection={(etape) => (
+                  <FormulaireDUneEtape
+                    prefixe={`correction-${etape.id}`}
+                    depart={{ type: etape.type, survenuLe: heureSaisieDe(new Date(etape.survenuLe)), note: etape.note ?? "" }}
+                    envoyer={corrigerLEtape(etape)}
+                    occupe={enCours}
+                    libelleDuBouton="Enregistrer la correction"
+                    libelleEnCours="Enregistrement…"
+                    messageDEchec={`La correction n'a pas pu être enregistrée. ${REESSAYER}`}
+                    aide="La correction s'ajoute à l'historique, à sa date ; l'étape corrigée y reste, marquée comme corrigée."
+                    annuler={() => {
+                      setEtapeEnCorrection(undefined);
+                      setCorrectionAnnulee({ etape: etape.id });
+                    }}
+                    premierChamp={(champ) => champ?.focus()}
+                  />
+                )}
+              />
+            </div>
+          </div>
         </>
       )}
     </section>

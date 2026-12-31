@@ -73,7 +73,7 @@ export function SectionDeLExport({
       {exporter !== undefined && (
         <div className="actions">
           {FORMATS.map((format) => (
-            <button key={format} type="button" disabled={etape !== "repos"} onClick={() => void lancer(format)}>
+            <button key={format} type="button" className="secondaire" disabled={etape !== "repos"} onClick={() => void lancer(format)}>
               {BOUTONS_DE_L_EXPORT[format]}
             </button>
           ))}

@@ -115,6 +115,7 @@ export function PropositionDeLIA({
       <div className="actions">
         <button
           type="button"
+          className="secondaire"
           disabled={etat.sorte === "en-cours"}
           aria-describedby={disponibilite.sorte === "prete" ? "aide-de-la-proposition" : undefined}
           onClick={() => void proposer()}

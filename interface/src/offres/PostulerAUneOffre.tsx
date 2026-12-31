@@ -175,15 +175,19 @@ export function PostulerAUneOffre({
         Postuler à cette offre
       </h2>
       <dl className="resume">
-        <dt>Poste</dt>
-        <dd>{fiche.poste}</dd>
-        <dt>Entreprise</dt>
-        <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+        <div>
+          <dt>Poste</dt>
+          <dd>{fiche.poste}</dd>
+        </div>
+        <div>
+          <dt>Entreprise</dt>
+          <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+        </div>
         {fiche.lieu !== null && (
-          <>
+          <div>
             <dt>Lieu</dt>
             <dd>{fiche.lieu}</dd>
-          </>
+          </div>
         )}
       </dl>
       {dejaPostulees.length > 0 && (

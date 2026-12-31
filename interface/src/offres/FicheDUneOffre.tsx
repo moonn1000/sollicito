@@ -101,31 +101,37 @@ export function FicheDUneOffre({
         {fiche.poste}
       </h2>
       <dl className="resume">
-        <dt>Entreprise</dt>
-        <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+        <div>
+          <dt>Entreprise</dt>
+          <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+        </div>
         {fiche.lieu !== null && (
-          <>
+          <div>
             <dt>Lieu</dt>
             <dd>{fiche.lieu}</dd>
-          </>
+          </div>
         )}
         {fiche.publieeLe !== null && (
-          <>
+          <div>
             <dt>Publiée le</dt>
             <dd>{afficherLeJour(fiche.publieeLe)}</dd>
-          </>
+          </div>
         )}
-        <dt>Ajoutée le</dt>
-        <dd>{afficherLInstant(fiche.ajouteeLe)}</dd>
-        <dt>Source</dt>
-        <dd>{LIBELLES_DES_SOURCES[fiche.source]}</dd>
+        <div>
+          <dt>Ajoutée le</dt>
+          <dd>{afficherLInstant(fiche.ajouteeLe)}</dd>
+        </div>
+        <div>
+          <dt>Source</dt>
+          <dd>{LIBELLES_DES_SOURCES[fiche.source]}</dd>
+        </div>
         {fiche.adresse !== null && (
-          <>
+          <div>
             <dt>Annonce</dt>
             <dd>
               <LienExterne adresse={fiche.adresse} />
             </dd>
-          </>
+          </div>
         )}
       </dl>
       {candidature !== null && (
