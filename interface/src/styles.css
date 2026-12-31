@@ -692,7 +692,8 @@ button:disabled {
   display: block;
 }
 
-/* Une colonne garde au moins la place d'un mot courant, d'une ville ou d'un poste, pour ne pas le couper en son milieu. */
+/* Une colonne garde une largeur minimale, pour qu'un mot courant ne s'y coupe pas en son milieu ; un mot plus long se coupe
+   encore. */
 .offres :is(th, td):is(:nth-child(2), :nth-child(3)),
 .lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(4) {
   min-width: 6.25rem;
@@ -1533,6 +1534,24 @@ input:is([type="checkbox"], [type="radio"]) {
   .sauvegardes > :not(h3) {
     grid-column: 1;
     grid-row: auto;
+  }
+
+  /* La recherche cède de la place aux deux autres filtres : « Toutes les sources » ne se tronque pas. */
+  .filtres-de-la-liste {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Les offres ont cinq colonnes : leurs marges se resserrent, et l'entreprise et le lieu gagnent en largeur. */
+  .offres :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+
+  .offres :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    min-width: 7rem;
+  }
+
+  .offres :is(th, td):first-child {
+    min-width: 7.375rem;
   }
 
   /* Le compte rendu du suivi a six colonnes : elles se serrent, sans couper « importer » ni « Doublon ». */
