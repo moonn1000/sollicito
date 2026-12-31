@@ -1216,7 +1216,7 @@ input:is([type="checkbox"], [type="radio"]) {
 
 .contacts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   gap: 0.875rem 1.5rem;
   margin: 0 0 0.875rem;
   padding: 0;
@@ -1645,7 +1645,8 @@ input:is([type="checkbox"], [type="radio"]) {
 /* Le contraste élevé de Windows retire les fonds et la couleur : l'écran ouvert garde un contour, et un bouton sans bordure
    se souligne, pour ne pas passer pour du texte. */
 @media (forced-colors: active) {
-  .en-tete nav button[aria-current="page"] {
+  .en-tete nav button[aria-current="page"],
+  .en-tete nav .creer[aria-current="page"] {
     border-color: Highlight;
   }
 
