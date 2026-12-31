@@ -74,16 +74,18 @@ public sealed class ExportEnCsvTests
     [InlineData("a\n=1", "\"a\n'=1\"")]
     [InlineData("a\r\n=1", "\"a\r\n'=1\"")]
     [InlineData("a,\t=1", "a,\t'=1")]
+    [InlineData("a, =1", "a, '=1")]
+    [InlineData("a,\t =1", "a,\t '=1")]
+    [InlineData("a,   -5", "a,   '-5")]
+    [InlineData("a,　=1", "a,　'=1")]
     [InlineData("=1,=2", "'=1,'=2")]
     public void Une_formule_apres_une_coupure_dans_une_cellule_recoit_une_apostrophe(string valeur, string attendue)
     {
         Assert.Equal(attendue, EcrivainCsv.Cellule(valeur));
     }
 
-    // Ce qui reste hors de la règle : une espace ou un guillemet entre la coupure et la formule, et une coupure qui n'en
-    // précède aucune.
+    // Ce qui reste hors de la règle : un guillemet entre la coupure et la formule, et une coupure qui n'en précède aucune.
     [Theory]
-    [InlineData("a, =1", "a, =1")]
     [InlineData("a,\"=1", "\"a,\"\"=1\"")]
     [InlineData("1,5", "1,5")]
     [InlineData("a,b\tc", "a,b\tc")]
@@ -105,14 +107,14 @@ public sealed class ExportEnCsvTests
         {
             foreach (var debut in Debuts)
             {
-                valeurs.AddRange([$"{coupure}{debut}1", $"x{coupure}{debut}1", $"x{coupure}{debut}", $"{debut}{coupure}{debut}", $"x{coupure}{coupure}{debut}1", $"\"{coupure}{debut}1\""]);
+                valeurs.AddRange([$"{coupure}{debut}1", $"x{coupure}{debut}1", $"x{coupure}{debut}", $"{debut}{coupure}{debut}", $"x{coupure}{coupure}{debut}1", $"\"{coupure}{debut}1\"", $"x{coupure} {debut}1"]);
             }
         }
 
         var ligne = string.Join(EcrivainCsv.Separateur, valeurs.Select(EcrivainCsv.Cellule));
         var morceaux = ligne.Split([',', ';', '\t', '\r', '\n']);
 
-        Assert.DoesNotContain(morceaux, morceau => morceau.Length > 0 && Debuts.Contains(morceau[0], StringComparison.Ordinal));
+        Assert.DoesNotContain(morceaux, morceau => morceau.TrimStart(' ').Length > 0 && Debuts.Contains(morceau.TrimStart(' ')[0], StringComparison.Ordinal));
     }
 
     [Fact]
@@ -150,7 +152,7 @@ public sealed class ExportEnCsvTests
             Assert.Equal(new DateTime(2026, 11, 27, 14, 0, 0), entree.LastWriteTime.DateTime);
         }
 
-        Assert.Equal(["format;version;exporteLe", "sollicito-export-csv;2;2026-11-27T13:00:00Z", ""], fichiers["export.csv"]);
+        Assert.Equal(["format;version;exporteLe", "sollicito-export-csv;3;2026-11-27T13:00:00Z", ""], fichiers["export.csv"]);
         Assert.Equal(["id;nom;cle", "1;'-Moins SA;moins", "2;Atelier Éole & Fils;atelier eole fils", ""], fichiers["entreprises.csv"]);
         Assert.Equal(["id;entrepriseId;nom;email", "3;2;\"Zoé ; Lefèvre\";zoe@exemple.invalid", ""], fichiers["contacts.csv"]);
         Assert.Equal(

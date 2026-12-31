@@ -16,10 +16,10 @@ public static class FormatDeLExport
     public const string NomDuCsv = "sollicito-export-csv";
 
     /// <summary>
-    /// La version du format, la même pour ses deux formes. La 2 neutralise aussi, dans le CSV, une formule qui suit une
-    /// coupure au milieu d'une cellule (#127, ADR-0021) ; le JSON ne change pas.
+    /// La version du format, la même pour ses deux formes. La 3 neutralise aussi, dans le CSV, une formule qui suit une
+    /// coupure au milieu d'une cellule, même précédée de blancs (#127 et #157, ADR-0021) ; le JSON ne change pas.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>La taille du tampon : l'écriture suit la lecture, et ni une table ni le fichier ne restent en mémoire.</summary>
     public const int Tampon = 64 * 1024;

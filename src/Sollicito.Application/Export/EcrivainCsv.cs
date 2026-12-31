@@ -9,7 +9,7 @@ namespace Sollicito.Application.Export;
 /// <c>export.csv</c>, qui porte le nom et la version du format. Chaque fichier est en UTF-8 avec BOM, au séparateur
 /// <c>;</c>, aux guillemets de la RFC 4180, ses lignes finies par CRLF, avec les noms des champs du JSON en en-tête.
 /// Chaque cellule qui commence comme une formule reçoit une apostrophe en tête, et chaque formule qui suit une coupure au
-/// milieu d'une cellule aussi (version 2, #127, ADR-0021 ; <see cref="Cellule"/>). Chaque ligne s'écrit
+/// milieu d'une cellule aussi (version 3, #127 et #157, ADR-0021 ; <see cref="Cellule"/>). Chaque ligne s'écrit
 /// dès qu'elle est lue, une entrée de l'archive à la fois : ni une table ni l'archive ne restent en mémoire. Le CSV sert à
 /// lire ses données dans un tableur ; le JSON, qui garde chaque valeur telle quelle, fait foi.
 /// </summary>
@@ -60,10 +60,10 @@ public static class EcrivainCsv
     }
 
     // Une apostrophe devant le début d'une formule qui ouvre la valeur, et devant celui qui suit une coupure de la valeur
-    // d'origine. Au milieu de la valeur, une coupure qui est aussi un début (tabulation, fin de ligne) n'en reçoit pas :
-    // le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une fin de ligne d'une note n'en reçoit donc pas,
-    // mais une ligne qui commence par =, +, -, @ ou l'une de leurs formes pleine chasse en reçoit une, comme chaque ligne
-    // d'une liste à puces - ou + (« - A » → « '- A »).
+    // d'origine, même séparé d'elle par des blancs (#157). Au milieu de la valeur, une coupure qui est aussi un début
+    // (tabulation, fin de ligne) n'en reçoit pas : le tableur coupe à elle, et seul ce qui la suit ouvre une cellule. Une
+    // fin de ligne d'une note n'en reçoit donc pas, mais une ligne qui commence par =, +, -, @ ou l'une de leurs formes
+    // pleine chasse en reçoit une, comme chaque ligne d'une liste à puces - ou + (« - A » → « '- A »).
     private static string Neutraliser(string valeur)
     {
         if (!DebutsDUneFormule.Contains(valeur[0]) && !valeur.AsSpan(0, valeur.Length - 1).ContainsAny(Coupures))
@@ -72,15 +72,26 @@ public static class EcrivainCsv
         }
 
         var neutralisee = new StringBuilder(valeur.Length + 2);
+        var apresCoupure = false;
         for (var rang = 0; rang < valeur.Length; rang++)
         {
-            if (DebutsDUneFormule.Contains(valeur[rang])
-                && (rang == 0 || (Coupures.Contains(valeur[rang - 1]) && !Coupures.Contains(valeur[rang]))))
+            var caractere = valeur[rang];
+            var debut = DebutsDUneFormule.Contains(caractere);
+            var coupure = Coupures.Contains(caractere);
+            if (debut && (rang == 0 || (apresCoupure && !coupure)))
             {
                 neutralisee.Append('\'');
             }
 
-            neutralisee.Append(valeur[rang]);
+            neutralisee.Append(caractere);
+            if (coupure)
+            {
+                apresCoupure = true;
+            }
+            else if (!char.IsWhiteSpace(caractere))
+            {
+                apresCoupure = false;
+            }
         }
 
         return neutralisee.ToString();
