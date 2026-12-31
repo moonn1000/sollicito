@@ -692,12 +692,13 @@ button:disabled {
   display: block;
 }
 
-/* Une colonne de mots courts garde la place d'un mot : ni une ville ni un poste ne se coupe en son milieu. */
-.offres :is(th, td):nth-child(3),
+/* Une colonne garde au moins la place d'un mot courant, d'une ville ou d'un poste, pour ne pas le couper en son milieu. */
+.offres :is(th, td):is(:nth-child(2), :nth-child(3)),
 .lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(4) {
   min-width: 6.25rem;
 }
 
+.offres :is(th, td):first-child,
 .lignes-du-fichier:not(.lignes-du-suivi) :is(th, td):nth-child(2),
 .lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)),
 .copies :is(th, td):nth-child(2) {
@@ -705,7 +706,7 @@ button:disabled {
 }
 
 /* Les filtres d'une liste : trois champs alignés par le haut ; « Effacer les filtres » se loge sous les deux derniers,
-   à côté de l'aide de la recherche, sans rien déplacer quand il apparaît. */
+   à côté de l'aide de la recherche, sans rien déplacer tant qu'ils tiennent sur une ligne. */
 .filtres-de-la-liste {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -1533,6 +1534,19 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-column: 1;
     grid-row: auto;
   }
+
+  /* Le compte rendu du suivi a six colonnes : elles se serrent, sans couper « importer » ni « Doublon ». */
+  .lignes-du-suivi :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+
+  .lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    min-width: 5.75rem;
+  }
+
+  .lignes-du-suivi :is(th, td):last-child {
+    min-width: 8rem;
+  }
 }
 
 @media (max-width: 56rem) {
@@ -1595,18 +1609,6 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-area: auto / 1 / auto / -1;
   }
 
-  /* Le compte rendu du suivi a six colonnes : elles se serrent, sans couper « importer » ni « Doublon ». */
-  .lignes-du-suivi :is(th, td) {
-    padding-inline: 0.375rem;
-  }
-
-  .lignes-du-suivi :is(th, td):is(:nth-child(2), :nth-child(3)) {
-    min-width: 5.75rem;
-  }
-
-  .lignes-du-suivi :is(th, td):last-child {
-    min-width: 8rem;
-  }
 }
 
 /* Le contraste élevé de Windows retire les fonds et la couleur : l'écran ouvert garde un contour, et un bouton sans bordure
