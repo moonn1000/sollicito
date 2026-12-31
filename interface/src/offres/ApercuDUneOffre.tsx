@@ -51,29 +51,33 @@ export function ApercuDUneOffre({ client, offre, masquer }: { client: ClientDeLA
       {fiche !== undefined && (
         <>
           <dl className="resume">
-            <dt>Entreprise</dt>
-            <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+            <div>
+              <dt>Entreprise</dt>
+              <dd>{fiche.entreprise?.nom ?? "Entreprise non indiquée"}</dd>
+            </div>
             {fiche.lieu !== null && (
-              <>
+              <div>
                 <dt>Lieu</dt>
                 <dd>{fiche.lieu}</dd>
-              </>
+              </div>
             )}
             {fiche.publieeLe !== null && (
-              <>
+              <div>
                 <dt>Publiée le</dt>
                 <dd>{afficherLeJour(fiche.publieeLe)}</dd>
-              </>
+              </div>
             )}
-            <dt>Ajoutée le</dt>
-            <dd>{afficherLInstant(fiche.ajouteeLe)}</dd>
+            <div>
+              <dt>Ajoutée le</dt>
+              <dd>{afficherLInstant(fiche.ajouteeLe)}</dd>
+            </div>
             {fiche.adresse !== null && (
-              <>
+              <div>
                 <dt>Annonce</dt>
                 <dd>
                   <LienExterne adresse={fiche.adresse} />
                 </dd>
-              </>
+              </div>
             )}
           </dl>
           {fiche.texte !== null && <div className="texte-de-l-offre">{fiche.texte}</div>}

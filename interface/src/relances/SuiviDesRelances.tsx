@@ -138,7 +138,7 @@ export function SuiviDesRelances({
   const relanceDecrite = (echeance: string) => `relance du ${afficherLeJour(echeance)}`;
 
   return (
-    <section aria-labelledby="titre-de-la-relance">
+    <section aria-labelledby="titre-de-la-relance" className="relance-de-la-fiche">
       <h3 id="titre-de-la-relance" ref={titre} tabIndex={-1}>
         Relance
       </h3>
@@ -174,6 +174,7 @@ export function SuiviDesRelances({
             </button>
             <button
               type="button"
+              className="secondaire"
               disabled={enCours}
               onClick={() =>
                 void agir(() => client.marquerLaRelanceFaite(fiche.id, aFaire.id), "Relance marquée faite : elle entre dans l'historique.", "La relance n'a pas pu être marquée faite.")
@@ -212,16 +213,18 @@ export function SuiviDesRelances({
       {aFaire === undefined && !close && formulaire.sorte === "ferme" && (
         <>
           <p>Aucune relance à faire.</p>
-          <button
-            type="button"
-            disabled={enCours}
-            onClick={() => {
-              setMessage(undefined);
-              setFormulaire({ sorte: "planifier" });
-            }}
-          >
-            Planifier une relance
-          </button>
+          <div className="actions">
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={() => {
+                setMessage(undefined);
+                setFormulaire({ sorte: "planifier" });
+              }}
+            >
+              Planifier une relance
+            </button>
+          </div>
         </>
       )}
       {formulaire.sorte !== "ferme" && (

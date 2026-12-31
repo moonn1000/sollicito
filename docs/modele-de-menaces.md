@@ -144,7 +144,7 @@ Une ligne par menace ; le détail, les tests et les limites sont dans la section
 Chaque requête passe ces contrôles dans cet ordre (`src/Sollicito.Api/ApiLocale.cs`). Le premier qui échoue répond, sans corps, et la requête ne va pas plus loin. Toute réponse, refus compris, porte d'abord les en-têtes de sécurité (voir « Politique de sécurité du contenu et autres en-têtes »). En tête de tout, l'API répond elle-même à une exception (voir « Erreurs inattendues »).
 
 1. **En-tête `Host`** (400), sur toute requête.
-2. **Fichiers de l'interface** (`index.html`, scripts, styles) : servis sans jeton ni contrôle d'`Origin`, puisque la page les charge avant de recevoir le jeton. Ils sont publics et ne portent aucune donnée (ADR-0003). Seule une lecture (`GET`, `HEAD`) d'un fichier qui existe est servie, à un chemin fait de segments simples, et rien sous `/api` : toute autre adresse passe aux deux contrôles suivants. La fenêtre fournit ces fichiers, embarqués dans l'exe ; lancée seule, l'API n'en sert aucun.
+2. **Fichiers de l'interface** (`index.html`, scripts, styles, icônes) : servis sans jeton ni contrôle d'`Origin`, puisque la page les charge avant de recevoir le jeton. Ils sont publics et ne portent aucune donnée (ADR-0003). Seule une lecture (`GET`, `HEAD`) d'un fichier qui existe est servie, à un chemin fait de segments simples, et rien sous `/api` : toute autre adresse passe aux deux contrôles suivants. La fenêtre fournit ces fichiers, embarqués dans l'exe ; lancée seule, l'API n'en sert aucun.
 3. **Jeton** (401), sur tout le reste : routes de l'API, documentation OpenAPI, adresses inconnues.
 4. **En-tête `Origin`** (403), sur ce même reste.
 
