@@ -63,6 +63,11 @@ internal sealed class FenetreHote : Form
         _restauration = restauration;
         _export = export;
         Text = "Sollicito";
+        if (HabillageDeLaFenetre.Icone() is { } icone)
+        {
+            Icon = icone;
+        }
+
         ClientSize = new Size(1200, 800);
         MinimumSize = new Size(640, 480);
         StartPosition = FormStartPosition.CenterScreen;
@@ -71,6 +76,23 @@ internal sealed class FenetreHote : Form
 
     /// <summary>0 si la fenêtre s'est ouverte puis a été fermée ; 1 si elle n'a pas pu s'ouvrir.</summary>
     public int CodeDeSortie { get; private set; }
+
+    // À chaque création de la fenêtre de Windows, que WinForms peut refaire : avant qu'elle ne s'affiche.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        HabillageDeLaFenetre.AccorderLaBarreDeTitre(Handle);
+    }
+
+    // Le thème de Windows changé pendant que Sollicito est ouvert : la page suit seule, la barre de titre ici.
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (HabillageDeLaFenetre.AnnonceUnChangementDeTheme(m.Msg, m.LParam))
+        {
+            HabillageDeLaFenetre.AccorderLaBarreDeTitre(Handle);
+        }
+    }
 
     protected override async void OnShown(EventArgs e)
     {

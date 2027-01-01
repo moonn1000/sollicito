@@ -16,6 +16,16 @@
     <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
+  <!-- L'icône de Sollicito (#190), rendue depuis Sollicito.svg à 16, 20, 24, 32, 40, 48, 64
+       et 256 px (à refaire si le dessin change) : celle de l'exe, et la même, embarquée, que la fenêtre
+       donne à sa barre de titre, à la barre des tâches et à la notification des relances. -->
+  <PropertyGroup>
+    <ApplicationIcon>Sollicito.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Sollicito.ico" LogicalName="Sollicito.ico" />
+  </ItemGroup>
+
   <!-- Publication : un exe autonome d'un seul fichier, compressé (ADR-0009), runtimes .NET embarqués, bibliothèques
        natives extraites au lancement. Pas de trimming : WinForms ne le permet pas. Aucun fichier de symboles à côté de
        l'exe, et aucun symbole pour ce projet. Les DLL des projets référencés gardent le chemin de leur fichier de
