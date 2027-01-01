@@ -213,6 +213,11 @@ test.each([
   ["\u{1d5d4}".repeat(15), []],
   // En capitales : onze signes, puis douze.
   ["COMMUNALEMENT ASSOCIATIF", ["capitales-longues COMMUNALEMENT"]],
+  // La ponctuation qui touche un mot n'est pas une lettre ; au-delà de dix-huit signes, le mot se marque quand même.
+  ["Ninove (Geraardsbergen),", []],
+  ["!".repeat(19), [`mot-long ${"!".repeat(19)}`]],
+  // Une barre oblique finit le mot.
+  ["Bruxelles/Louvain-la-Neuve", []],
   ["ASSOCIATION", []],
   ["1234567890123", []],
 ])("dans une entreprise ou un lieu « %s », seuls les mots trop larges se marquent à couper (#189)", async (texte, marques) => {
@@ -224,6 +229,15 @@ test.each([
     expect(cellule.textContent).toBe(texte);
     expect([...cellule.querySelectorAll("span")].map((mot) => `${mot.className} ${mot.textContent}`)).toEqual(marques);
   }
+});
+
+test("après une barre oblique, une coupure est permise, sans rien changer au texte (#189)", async () => {
+  afficher([offreListeeFictive({ lieu: "Bruxelles/Charleroi" })]);
+
+  const [, , lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+
+  expect(lieu!.textContent).toBe("Bruxelles/Charleroi");
+  expect(lieu!.innerHTML).toBe("Bruxelles/<wbr>Charleroi");
 });
 
 test("sans entreprise ni lieu, aucun mot ne se marque à couper (#189)", async () => {

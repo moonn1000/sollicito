@@ -712,7 +712,7 @@ button:disabled {
 }
 
 /* Les offres : le poste, puis l'entreprise et le lieu. Ces deux colonnes prennent la largeur de leur mot le plus long,
-   sans largeur minimale ; un mot de plus de 15 signes (`mot-long`) se coupe comme dans les autres colonnes. */
+   sans largeur minimale ; un mot de plus de 15 lettres (`mot-long`) se coupe comme dans les autres colonnes. */
 .offres td:is(:nth-child(2), :nth-child(3)) {
   overflow-wrap: break-word;
 }
@@ -1560,12 +1560,12 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* La date et l'heure d'une offre passent sur deux lignes quand la place manque, sans couper ni l'une ni l'autre. */
   /* Les capitales sont plus larges : fenêtre étroite, un mot de plus de 11 capitales se coupe aussi. */
   .offres .capitales-longues {
     overflow-wrap: anywhere;
   }
 
+  /* La date et l'heure d'une offre passent sur deux lignes quand la place manque, sans couper ni l'une ni l'autre. */
   .offres time {
     white-space: normal;
     overflow-wrap: normal;
@@ -1591,6 +1591,18 @@ input:is([type="checkbox"], [type="radio"]) {
 
   .lignes-du-suivi :is(th, td):last-child {
     min-width: 8rem;
+  }
+}
+
+/* La plus petite fenêtre : la table des offres se resserre encore, pour qu'un long mot par colonne tienne dans la
+   feuille. */
+@media (max-width: 42rem) {
+  .offres {
+    font-size: 0.875rem;
+  }
+
+  .offres :is(th, td) {
+    padding-inline: 0.25rem;
   }
 }
 

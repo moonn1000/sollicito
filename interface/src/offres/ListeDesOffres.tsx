@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientDeLApi, OffreListee, SourceDOffre } from "../api/clientDeLApi.ts";
 import { afficherLInstant, LIBELLES_DES_STATUTS } from "../candidatures/affichage.ts";
 import { LIBELLES_DES_DERNIERS_JOURS, PERIODES, RECHERCHE_AU_PLUS, type Periode } from "../filtres/filtres.ts";
@@ -216,17 +216,23 @@ export function ListeDesOffres({
   );
 }
 
-// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189) ; la feuille de style coupe les
-// mots marqués ici, pour que la table tienne dans la page : au-delà de 15 signes, ou de 11 en capitales, plus larges, dans
-// une fenêtre étroite. Un mot finit à une espace ordinaire ou à un trait d'union.
+// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189). Un mot finit à une espace
+// ordinaire, à un trait d'union ou à une barre oblique ; après la barre, une coupure est permise, sans rien ajouter au
+// texte. La feuille de style coupe les mots marqués ici, pour que la table tienne dans la page : au-delà de 15 lettres,
+// ou de 11 en capitales, plus larges, dans une fenêtre étroite. La ponctuation qui touche un mot n'est pas une lettre ;
+// au-delà de 18 signes, le mot se marque quand même.
 function marquerLesMotsLongs(texte: string) {
-  const morceaux = texte.split(/([ \t\r\n-]+)/u).map((mot) => ({ mot, classe: classeDUnMot(mot) }));
-  if (morceaux.every(({ classe }) => classe === undefined)) {
+  const morceaux = texte.split(/([ \t\r\n-]+|\/)/u).map((mot) => ({ mot, classe: classeDUnMot(mot) }));
+  if (morceaux.every(({ mot, classe }) => classe === undefined && mot !== "/")) {
     return texte;
   }
 
   return morceaux.map(({ mot, classe }, rang) =>
-    classe === undefined ? (
+    mot === "/" ? (
+      <Fragment key={rang}>
+        /<wbr />
+      </Fragment>
+    ) : classe === undefined ? (
       mot
     ) : (
       <span key={rang} className={classe}>
@@ -237,12 +243,13 @@ function marquerLesMotsLongs(texte: string) {
 }
 
 function classeDUnMot(mot: string): string | undefined {
-  const signes = [...mot].length;
-  if (signes > 15) {
+  const compose = mot.normalize("NFC");
+  const lettres = compose.match(/\p{L}/gu)?.length ?? 0;
+  if (lettres > 15 || [...compose].length > 18) {
     return "mot-long";
   }
 
-  return signes > 11 && mot === mot.toUpperCase() && mot !== mot.toLowerCase() ? "capitales-longues" : undefined;
+  return lettres > 11 && mot === mot.toUpperCase() && mot !== mot.toLowerCase() ? "capitales-longues" : undefined;
 }
 
 // « 12 offres », ou, sous un filtre, « 3 offres sur 12 ».
