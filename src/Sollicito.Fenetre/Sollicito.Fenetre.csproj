@@ -16,7 +16,8 @@
     <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
-  <!-- L'icône de Sollicito (#190), rendue depuis Sollicito.svg : celle de l'exe, et la même, embarquée, que la fenêtre
+  <!-- L'icône de Sollicito (#190), rendue depuis Sollicito.svg à 16, 20, 24, 32, 40, 48, 64
+       et 256 px (à refaire si le dessin change) : celle de l'exe, et la même, embarquée, que la fenêtre
        donne à sa barre de titre, à la barre des tâches et à la notification des relances. -->
   <PropertyGroup>
     <ApplicationIcon>Sollicito.ico</ApplicationIcon>
