@@ -199,8 +199,8 @@ export function ListeDesOffres({
                         {offre.poste}
                       </button>
                     </td>
-                    <td className={classeDUneCellule(offre.entreprise?.nom)}>{offre.entreprise?.nom ?? "Entreprise non indiquée"}</td>
-                    <td className={classeDUneCellule(offre.lieu)}>{offre.lieu}</td>
+                    <td>{marquerLesMotsLongs(offre.entreprise?.nom ?? "Entreprise non indiquée")}</td>
+                    <td>{marquerLesMotsLongs(offre.lieu ?? "")}</td>
                     <td>
                       <time dateTime={offre.ajouteeLe}>{afficherLInstant(offre.ajouteeLe)}</time>
                     </td>
@@ -216,11 +216,33 @@ export function ListeDesOffres({
   );
 }
 
-// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189) ; au-delà de 15 signes, le mot se
-// coupe, pour que la table tienne dans la page. Un mot finit à une espace ordinaire ou à un trait d'union.
-function classeDUneCellule(texte: string | null | undefined): string | undefined {
-  const trop = (texte ?? "").split(/[ \t\r\n-]+/u).some((mot) => [...mot].length > 15);
-  return trop ? "mot-long" : undefined;
+// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189) ; la feuille de style coupe les
+// mots marqués ici, pour que la table tienne dans la page : au-delà de 15 signes, ou de 11 en capitales, plus larges, dans
+// une fenêtre étroite. Un mot finit à une espace ordinaire ou à un trait d'union.
+function marquerLesMotsLongs(texte: string) {
+  const morceaux = texte.split(/([ \t\r\n-]+)/u).map((mot) => ({ mot, classe: classeDUnMot(mot) }));
+  if (morceaux.every(({ classe }) => classe === undefined)) {
+    return texte;
+  }
+
+  return morceaux.map(({ mot, classe }, rang) =>
+    classe === undefined ? (
+      mot
+    ) : (
+      <span key={rang} className={classe}>
+        {mot}
+      </span>
+    ),
+  );
+}
+
+function classeDUnMot(mot: string): string | undefined {
+  const signes = [...mot].length;
+  if (signes > 15) {
+    return "mot-long";
+  }
+
+  return signes > 11 && mot === mot.toUpperCase() && mot !== mot.toLowerCase() ? "capitales-longues" : undefined;
 }
 
 // « 12 offres », ou, sous un filtre, « 3 offres sur 12 ».

@@ -712,9 +712,13 @@ button:disabled {
 }
 
 /* Les offres : le poste, puis l'entreprise et le lieu. Ces deux colonnes prennent la largeur de leur mot le plus long,
-   sans largeur minimale ; une cellule qui a un mot de plus de 15 signes (`mot-long`) se coupe comme le reste. */
-.offres td:is(:nth-child(2), :nth-child(3)):not(.mot-long) {
+   sans largeur minimale ; un mot de plus de 15 signes (`mot-long`) se coupe comme dans les autres colonnes. */
+.offres td:is(:nth-child(2), :nth-child(3)) {
   overflow-wrap: break-word;
+}
+
+.offres .mot-long {
+  overflow-wrap: anywhere;
 }
 
 .offres :is(th, td):first-child {
@@ -1557,6 +1561,11 @@ input:is([type="checkbox"], [type="radio"]) {
   }
 
   /* La date et l'heure d'une offre passent sur deux lignes quand la place manque, sans couper ni l'une ni l'autre. */
+  /* Les capitales sont plus larges : fenêtre étroite, un mot de plus de 11 capitales se coupe aussi. */
+  .offres .capitales-longues {
+    overflow-wrap: anywhere;
+  }
+
   .offres time {
     white-space: normal;
     overflow-wrap: normal;

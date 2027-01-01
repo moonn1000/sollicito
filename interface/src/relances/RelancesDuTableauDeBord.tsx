@@ -31,21 +31,27 @@ export function RelancesDuTableauDeBord({
   const focusARendre = useRef(false);
   const rendreLeFocus = useRetourDuFocus();
 
+  // Après un brouillon refusé, la relecture, réussie ou non, emporte le bouton.
+  const rendreAuTitre = () => {
+    if (focusARendre.current) {
+      focusARendre.current = false;
+      rendreLeFocus(() => titre.current);
+    }
+  };
+
   useEffect(() => {
     let affiche = true;
     client.listerLesRelances().then(
       (relances) => {
         if (affiche) {
           setChargement({ etape: "pret", relances });
-          if (focusARendre.current) {
-            focusARendre.current = false;
-            rendreLeFocus(() => titre.current);
-          }
+          rendreAuTitre();
         }
       },
       () => {
         if (affiche) {
           setChargement({ etape: "echec" });
+          rendreAuTitre();
         }
       },
     );

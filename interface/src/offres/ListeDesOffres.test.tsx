@@ -95,7 +95,9 @@ test("des textes piégés s'affichent tels quels et échappés dans la liste", a
   afficher([offreListeeFictive({ poste: PIEGE, entreprise: { id: 1, nom: PIEGE }, lieu: `${PIEGE} ${"à Liège, ".repeat(20)}` })]);
 
   await screen.findByRole("table");
-  expect(screen.getAllByText(PIEGE).length).toBe(2);
+  // Le poste, puis l'entreprise, dont les mots trop longs sont marqués un à un.
+  const [poste, entreprise] = within(screen.getAllByRole("row")[1]!).getAllByRole("cell");
+  expect([poste!.textContent, entreprise!.textContent]).toEqual([PIEGE, PIEGE]);
   expect(document.querySelector("table img, table script, table b")).toBeNull();
 });
 
@@ -200,27 +202,35 @@ test("« Effacer les filtres » mène à la recherche, au lieu de perdre le focu
 });
 
 test.each([
-  ["Geraardsbergen", false],
-  // Quinze signes, puis seize.
-  ["Administrations", false],
-  ["Intercommunalité", true],
+  ["Geraardsbergen", []],
+  // Quinze signes, puis seize : seul le mot long se marque, pas ses voisins.
+  ["Administrations", []],
+  ["Développement Intercommunalité", ["mot-long Intercommunalité"]],
   // Une espace ou un trait d'union finit le mot ; une espace insécable ne le finit pas.
-  ["Sint-Pieters-Woluwe", false],
-  ["Société Anonyme des Transports", false],
-  ["Société\u00a0Anonyme\u00a0Générale", true],
-  ["\u{1d5d4}".repeat(15), false],
-])("une entreprise ou un lieu « %s » se marque à couper seulement au-delà de 15 signes (#189)", async (texte, aCouper) => {
+  ["Sint-Pieters-Woluwe", []],
+  ["Société Anonyme des Transports", []],
+  ["Société\u00a0Anonyme\u00a0Générale", ["mot-long Société\u00a0Anonyme\u00a0Générale"]],
+  ["\u{1d5d4}".repeat(15), []],
+  // En capitales : onze signes, puis douze.
+  ["COMMUNALEMENT ASSOCIATIF", ["capitales-longues COMMUNALEMENT"]],
+  ["ASSOCIATION", []],
+  ["1234567890123", []],
+])("dans une entreprise ou un lieu « %s », seuls les mots trop larges se marquent à couper (#189)", async (texte, marques) => {
   afficher([offreListeeFictive({ entreprise: { id: 1, nom: texte }, lieu: texte })]);
 
-  const [, entreprise, lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+  const cellules = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell").slice(1, 3);
 
-  expect([entreprise!.className, lieu!.className]).toEqual(aCouper ? ["mot-long", "mot-long"] : ["", ""]);
+  for (const cellule of cellules) {
+    expect(cellule.textContent).toBe(texte);
+    expect([...cellule.querySelectorAll("span")].map((mot) => `${mot.className} ${mot.textContent}`)).toEqual(marques);
+  }
 });
 
-test("sans entreprise ni lieu, aucune cellule ne se marque à couper (#189)", async () => {
+test("sans entreprise ni lieu, aucun mot ne se marque à couper (#189)", async () => {
   afficher([offreListeeFictive({ entreprise: null, lieu: null })]);
 
   const [, entreprise, lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
 
-  expect([entreprise!.className, lieu!.className]).toEqual(["", ""]);
+  expect([entreprise!.textContent, lieu!.textContent]).toEqual(["Entreprise non indiquée", ""]);
+  expect(entreprise!.querySelector("span")).toBeNull();
 });
