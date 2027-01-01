@@ -188,3 +188,39 @@ test("le filtre par source propose les sources, et « Effacer les filtres » ren
   expect(screen.getByLabelText<HTMLSelectElement>("Source").value).toBe("toutes");
   expect(screen.getByRole("status").textContent).toBe("3 offres");
 });
+
+test("« Effacer les filtres » mène à la recherche, au lieu de perdre le focus (#189)", async () => {
+  afficher(OFFRES);
+  await screen.findByRole("table");
+  chercher("introuvable");
+
+  fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
+
+  expect(document.activeElement).toBe(screen.getByLabelText("Rechercher"));
+});
+
+test.each([
+  ["Geraardsbergen", false],
+  // Quinze signes, puis seize.
+  ["Administrations", false],
+  ["Intercommunalité", true],
+  // Une espace ou un trait d'union finit le mot ; une espace insécable ne le finit pas.
+  ["Sint-Pieters-Woluwe", false],
+  ["Société Anonyme des Transports", false],
+  ["Société\u00a0Anonyme\u00a0Générale", true],
+  ["\u{1d5d4}".repeat(15), false],
+])("une entreprise ou un lieu « %s » se marque à couper seulement au-delà de 15 signes (#189)", async (texte, aCouper) => {
+  afficher([offreListeeFictive({ entreprise: { id: 1, nom: texte }, lieu: texte })]);
+
+  const [, entreprise, lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+
+  expect([entreprise!.className, lieu!.className]).toEqual(aCouper ? ["mot-long", "mot-long"] : ["", ""]);
+});
+
+test("sans entreprise ni lieu, aucune cellule ne se marque à couper (#189)", async () => {
+  afficher([offreListeeFictive({ entreprise: null, lieu: null })]);
+
+  const [, entreprise, lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+
+  expect([entreprise!.className, lieu!.className]).toEqual(["", ""]);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ClientDeLApi, EtatDeLIA, FournisseurDIA } from "../api/clientDeLApi.ts";
 import { Champ } from "../formulaires/Champ.tsx";
+import { useRetourDuFocus, type CibleDuFocus } from "../formulaires/retourDuFocus.ts";
 
 type Chargement = { etape: "chargement" } | { etape: "pret"; etat: EtatDeLIA } | { etape: "echec" };
 
@@ -59,6 +60,11 @@ export function SectionDeLIA({
   const [message, setMessage] = useState<{ sorte: "annonce" | "alerte"; texte: string }>();
   const titre = useRef<HTMLHeadingElement>(null);
   const champ = useRef<HTMLInputElement>(null);
+  const boutonDuChoix = useRef<HTMLButtonElement>(null);
+  const boutonRemplacer = useRef<HTMLButtonElement>(null);
+  const boutonTester = useRef<HTMLButtonElement>(null);
+  const boutonRetirer = useRef<HTMLButtonElement>(null);
+  const rendreLeFocus = useRetourDuFocus();
   const envoiEnCours = useRef(false);
   const affichee = useRef(true);
   // Le dernier état adopté, pour ne rien toucher quand une relecture le retrouve.
@@ -126,7 +132,7 @@ export function SectionDeLIA({
   }, [reecritures]);
 
   // Une écriture à la fois : un ref, et non l'état, pour que deux clics dans le même rendu n'envoient qu'une fois.
-  async function envoyer<T>(operation: () => Promise<T>, suite: (resultat: T) => void, echec: string) {
+  async function envoyer<T>(operation: () => Promise<T>, suite: (resultat: T) => void, echec: string, retour: CibleDuFocus[] = []) {
     if (envoiEnCours.current) {
       return;
     }
@@ -147,8 +153,31 @@ export function SectionDeLIA({
       envoiEnCours.current = false;
       if (affichee.current) {
         setEnvoi("pret");
+        rendreLeFocus(...retour);
       }
     }
+  }
+
+  // Vers le bouton d'un geste, ou, s'il n'est plus là, vers le titre de la section.
+  const vers = (bouton: { readonly current: HTMLButtonElement | null }): CibleDuFocus[] => [() => bouton.current, () => titre.current];
+
+  // Relit l'état après un refus ; les boutons qu'il retire emportent le focus.
+  function relireApresUnRefus() {
+    client.lireLEtatDeLIA().then(
+      (etat) => {
+        if (affichee.current) {
+          adopter(etat);
+          rendreLeFocus(() => titre.current);
+        }
+      },
+      () => undefined,
+    );
+  }
+
+  // Ferme une confirmation sans rien envoyer.
+  function renoncer(ouvreur: { readonly current: HTMLButtonElement | null }) {
+    setConfirmation("aucune");
+    rendreLeFocus(...vers(ouvreur));
   }
 
   function choisir(evenement: FormEvent) {
@@ -177,13 +206,11 @@ export function SectionDeLIA({
         } else {
           setMessage({ sorte: "alerte", texte: resultat.motif });
           // Un refus peut suivre un effacement de la clé : l'état se relit.
-          client.lireLEtatDeLIA().then(
-            (etat) => affichee.current && adopter(etat),
-            () => undefined,
-          );
+          relireApresUnRefus();
         }
       },
       ECHEC_DU_CHOIX,
+      vers(boutonDuChoix),
     );
   }
 
@@ -222,6 +249,7 @@ export function SectionDeLIA({
         }
       },
       ECHEC_DU_RETRAIT,
+      vers(boutonRetirer),
     );
   }
 
@@ -236,13 +264,11 @@ export function SectionDeLIA({
         } else {
           setMessage({ sorte: "alerte", texte: resultat.motif });
           // Un refus peut venir d'une clé retirée ou devenue illisible : l'état se relit.
-          client.lireLEtatDeLIA().then(
-            (etat) => affichee.current && adopter(etat),
-            () => undefined,
-          );
+          relireApresUnRefus();
         }
       },
       ECHEC_DE_L_ESSAI,
+      vers(boutonTester),
     ).finally(() => {
       if (affichee.current) {
         setEssai(false);
@@ -313,7 +339,7 @@ export function SectionDeLIA({
                 aria-labelledby="titre-du-changement-de-fournisseur"
                 onKeyDown={(evenement) => {
                   if (evenement.key === "Escape" && !enCours) {
-                    setConfirmation("aucune");
+                    renoncer(boutonDuChoix);
                   }
                 }}
               >
@@ -322,14 +348,14 @@ export function SectionDeLIA({
                   <button type="button" className="danger" disabled={enCours} onClick={() => void enregistrerLeChoix()}>
                     Changer et effacer la clé
                   </button>
-                  <button type="button" className="secondaire" disabled={enCours} autoFocus onClick={() => setConfirmation("aucune")}>
+                  <button type="button" className="secondaire" disabled={enCours} autoFocus onClick={() => renoncer(boutonDuChoix)}>
                     Annuler
                   </button>
                 </div>
               </div>
             ) : (
               <div className="actions">
-                <button type="submit" disabled={enCours}>
+                <button ref={boutonDuChoix} type="submit" disabled={enCours}>
                   {enCours ? "Enregistrement…" : "Enregistrer ce choix"}
                 </button>
               </div>
@@ -354,7 +380,7 @@ export function SectionDeLIA({
                       aria-labelledby="titre-du-retrait-de-la-cle"
                       onKeyDown={(evenement) => {
                         if (evenement.key === "Escape" && !enCours) {
-                          setConfirmation("aucune");
+                          renoncer(boutonRetirer);
                         }
                       }}
                     >
@@ -363,7 +389,7 @@ export function SectionDeLIA({
                         <button type="button" className="danger" disabled={enCours} onClick={retirerLaCle}>
                           Retirer la clé
                         </button>
-                        <button type="button" className="secondaire" disabled={enCours} autoFocus onClick={() => setConfirmation("aucune")}>
+                        <button type="button" className="secondaire" disabled={enCours} autoFocus onClick={() => renoncer(boutonRetirer)}>
                           Annuler
                         </button>
                       </div>
@@ -372,6 +398,7 @@ export function SectionDeLIA({
                     <>
                       <div className="actions">
                         <button
+                          ref={boutonRemplacer}
                           type="button"
                           className="secondaire"
                           disabled={enCours}
@@ -383,6 +410,7 @@ export function SectionDeLIA({
                           Remplacer la clé
                         </button>
                         <button
+                          ref={boutonTester}
                           type="button"
                           className="secondaire"
                           disabled={enCours}
@@ -392,6 +420,7 @@ export function SectionDeLIA({
                           {essai ? "Essai en cours…" : "Tester la clé"}
                         </button>
                         <button
+                          ref={boutonRetirer}
                           type="button"
                           className="secondaire"
                           disabled={enCours}
@@ -448,6 +477,7 @@ export function SectionDeLIA({
                           setRemplacement(false);
                           setCle("");
                           setRefus(undefined);
+                          rendreLeFocus(...vers(boutonRemplacer));
                         }}
                       >
                         Annuler

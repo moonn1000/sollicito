@@ -1,3 +1,4 @@
+import { perdreLeFocus } from "../tests/perdreLeFocus.ts";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { clientSimule, etapeFictive, ficheFictive } from "../tests/clientSimule.ts";
@@ -125,4 +126,20 @@ test("le bouton attend la réponse de l'API, et un second clic n'envoie rien", a
 
   repondre();
   expect(await screen.findByRole("button", { name: "Ajouter à l'historique" })).toBeDefined();
+});
+
+test.each([
+  ["réussi", async () => ({ notee: true as const, fiche: ficheFictive() })],
+  ["manqué", async () => Promise.reject(new Error("Panne simulée"))],
+])("après un ajout %s, le focus revient au bouton que l'attente avait rendu inactif (#189)", async (_, noterUneEtape) => {
+  let repondre: () => void = () => {};
+  const attente = new Promise<void>((resoudre) => (repondre = resoudre));
+  afficher(clientSimule({ noterUneEtape: vi.fn(() => attente.then(noterUneEtape)) }));
+  const bouton = screen.getByRole("button", { name: "Ajouter à l'historique" });
+
+  fireEvent.click(bouton);
+  perdreLeFocus();
+  repondre();
+
+  await waitFor(() => expect(document.activeElement).toBe(bouton));
 });

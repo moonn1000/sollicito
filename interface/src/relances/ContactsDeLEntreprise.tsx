@@ -8,6 +8,7 @@ import type {
   SaisieDUnContact,
 } from "../api/clientDeLApi.ts";
 import { Champ, LONGUEUR_AU_PLUS_D_UN_CHAMP, sansLeChamp } from "../formulaires/Champ.tsx";
+import { useRetourDuFocus } from "../formulaires/retourDuFocus.ts";
 
 const REESSAYER = "Réessayez ; si l'erreur revient, fermez Sollicito, puis relancez-le.";
 
@@ -41,6 +42,9 @@ export function ContactsDeLEntreprise({
   const suppressionEnCours = useRef(false);
   const affichee = useRef(true);
   const titre = useRef<HTMLHeadingElement>(null);
+  // Les boutons qui ouvrent un formulaire ou une confirmation : le focus leur revient quand on y renonce.
+  const ouvreurs = useRef(new Map<string, HTMLButtonElement>());
+  const rendreLeFocus = useRetourDuFocus();
 
   useEffect(() => {
     affichee.current = true;
@@ -50,6 +54,23 @@ export function ContactsDeLEntreprise({
   }, []);
 
   const liste = Array.isArray(contacts) ? contacts : [];
+
+  const retenir = (nom: string) => (bouton: HTMLButtonElement | null) => {
+    if (bouton === null) {
+      ouvreurs.current.delete(nom);
+    } else {
+      ouvreurs.current.set(nom, bouton);
+    }
+  };
+
+  // Ferme le formulaire ou la confirmation, sans rien envoyer.
+  function renoncer(ouvreur: string) {
+    setEdition({ sorte: "aucune" });
+    rendreLeFocus(
+      () => ouvreurs.current.get(ouvreur),
+      () => titre.current,
+    );
+  }
 
   // Relit les contacts, par exemple après un refus : la liste montrée n'était plus à jour.
   async function relireLesContacts() {
@@ -123,7 +144,7 @@ export function ContactsDeLEntreprise({
                     quandChanges();
                     titre.current?.focus();
                   }}
-                  annuler={() => setEdition({ sorte: "aucune" })}
+                  annuler={() => renoncer(`modifier-${contact.id}`)}
                 />
               ) : (
                 <>
@@ -132,6 +153,7 @@ export function ContactsDeLEntreprise({
                   </p>
                   <div className="actions">
                     <button
+                      ref={retenir(`modifier-${contact.id}`)}
                       type="button"
                       className="secondaire"
                       disabled={enCours || edition.sorte !== "aucune"}
@@ -144,6 +166,7 @@ export function ContactsDeLEntreprise({
                       Modifier
                     </button>
                     <button
+                      ref={retenir(`supprimer-${contact.id}`)}
                       type="button"
                       className="secondaire danger"
                       disabled={enCours || edition.sorte !== "aucune"}
@@ -163,7 +186,7 @@ export function ContactsDeLEntreprise({
                       aria-labelledby={`titre-de-la-suppression-du-contact-${contact.id}`}
                       onKeyDown={(evenement) => {
                         if (evenement.key === "Escape" && !enCours) {
-                          setEdition({ sorte: "aucune" });
+                          renoncer(`supprimer-${contact.id}`);
                         }
                       }}
                     >
@@ -175,7 +198,7 @@ export function ContactsDeLEntreprise({
                         <button type="button" className="danger" disabled={enCours} autoFocus onClick={() => void supprimer(contact)}>
                           {enCours ? "Suppression…" : "Supprimer définitivement"}
                         </button>
-                        <button type="button" className="secondaire" disabled={enCours} onClick={() => setEdition({ sorte: "aucune" })}>
+                        <button type="button" className="secondaire" disabled={enCours} onClick={() => renoncer(`supprimer-${contact.id}`)}>
                           Annuler
                         </button>
                       </div>
@@ -199,11 +222,12 @@ export function ContactsDeLEntreprise({
             setMessage({ sorte: "annonce", texte: `Contact ajouté : ${ajoute.nom}.` });
             titre.current?.focus();
           }}
-          annuler={() => setEdition({ sorte: "aucune" })}
+          annuler={() => renoncer("ajouter")}
         />
       )}
       {Array.isArray(contacts) && edition.sorte !== "ajout" && (
         <button
+          ref={retenir("ajouter")}
           type="button"
           className="secondaire"
           disabled={enCours || edition.sorte !== "aucune"}

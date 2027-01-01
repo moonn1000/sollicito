@@ -48,6 +48,7 @@ export function ListeDesOffres({
 }) {
   const [chargement, setChargement] = useState<Chargement>({ etape: "chargement" });
   const titre = useRef<HTMLHeadingElement>(null);
+  const recherche = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (prendreLeFocus) {
@@ -115,6 +116,7 @@ export function ListeDesOffres({
               <label htmlFor="recherche-des-offres">Rechercher</label>
               <input
                 id="recherche-des-offres"
+                ref={recherche}
                 type="search"
                 autoComplete="off"
                 spellCheck={false}
@@ -158,7 +160,15 @@ export function ListeDesOffres({
             </div>
             {filtreActif(filtres) && (
               <div className="actions">
-                <button type="button" className="secondaire" onClick={() => changerLesFiltres(AUCUN_FILTRE)}>
+                <button
+                  type="button"
+                  className="secondaire"
+                  onClick={() => {
+                    // Le bouton disparaît au clic : le focus va à la recherche, comme au tableau de bord.
+                    changerLesFiltres(AUCUN_FILTRE);
+                    recherche.current?.focus();
+                  }}
+                >
                   Effacer les filtres
                 </button>
               </div>
@@ -189,8 +199,8 @@ export function ListeDesOffres({
                         {offre.poste}
                       </button>
                     </td>
-                    <td>{offre.entreprise?.nom ?? "Entreprise non indiquée"}</td>
-                    <td>{offre.lieu}</td>
+                    <td className={classeDUneCellule(offre.entreprise?.nom)}>{offre.entreprise?.nom ?? "Entreprise non indiquée"}</td>
+                    <td className={classeDUneCellule(offre.lieu)}>{offre.lieu}</td>
                     <td>
                       <time dateTime={offre.ajouteeLe}>{afficherLInstant(offre.ajouteeLe)}</time>
                     </td>
@@ -204,6 +214,13 @@ export function ListeDesOffres({
       )}
     </section>
   );
+}
+
+// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189) ; au-delà de 15 signes, le mot se
+// coupe, pour que la table tienne dans la page. Un mot finit à une espace ordinaire ou à un trait d'union.
+function classeDUneCellule(texte: string | null | undefined): string | undefined {
+  const trop = (texte ?? "").split(/[ \t\r\n-]+/u).some((mot) => [...mot].length > 15);
+  return trop ? "mot-long" : undefined;
 }
 
 // « 12 offres », ou, sous un filtre, « 3 offres sur 12 ».

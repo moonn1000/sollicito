@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRetourDuFocus } from "../formulaires/retourDuFocus.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { MESSAGES_DU_BROUILLON } from "./affichage.ts";
 
@@ -27,6 +28,8 @@ export function PreparerLeBrouillon({
   const [issue, setIssue] = useState<IssueDuBrouillon>();
   const affiche = useRef(true);
   const enCoursDEnvoi = useRef(false);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const rendreLeFocus = useRetourDuFocus();
 
   useEffect(() => {
     affiche.current = true;
@@ -55,13 +58,14 @@ export function PreparerLeBrouillon({
     if (affiche.current) {
       setEnCours(false);
       setIssue(recue);
+      rendreLeFocus(() => bouton.current);
       apres?.(recue);
     }
   }
 
   return (
     <div className="brouillon">
-      <button type="button" disabled={desactive || enCours} aria-label={description} onClick={() => void preparer()}>
+      <button ref={bouton} type="button" disabled={desactive || enCours} aria-label={description} onClick={() => void preparer()}>
         {enCours ? "Ouverture du brouillon…" : "Préparer le brouillon"}
       </button>
       {issue === "ouvert" && (
