@@ -117,3 +117,21 @@ test("des contacts qui ne se lisent pas le disent", () => {
   expect(screen.getByRole("alert").textContent).toBe("Les contacts n'ont pas pu être chargés. Fermez Sollicito, puis relancez-le.");
   expect(screen.queryByRole("button", { name: "Ajouter un contact" })).toBeNull();
 });
+
+test.each([
+  ["Ajouter un contact", "Annuler"],
+  ["Modifier le contact : Paul Lambert", "Annuler"],
+  ["Supprimer le contact : Paul Lambert", "Annuler"],
+  ["Supprimer le contact : Paul Lambert", "Échap"],
+])("renoncer après « %s » (%s) rend le focus à ce bouton (#189)", (ouvreur, geste) => {
+  rendre([contactFictif({ nom: "Paul Lambert" })]);
+  fireEvent.click(screen.getByRole("button", { name: ouvreur }));
+
+  if (geste === "Échap") {
+    fireEvent.keyDown(screen.getByRole("group"), { key: "Escape" });
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+  }
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: ouvreur }));
+});

@@ -9,6 +9,7 @@ import {
   type ResultatDUneAction,
 } from "../api/clientDeLApi.ts";
 import { Champ, sansLeChamp } from "../formulaires/Champ.tsx";
+import { useRetourDuFocus } from "../formulaires/retourDuFocus.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { afficherLeJour, decrireLeDestinataire, DELAI_MAXIMUM, DELAI_MINIMUM, delaiDe, delaiPropose, echeancePour } from "./affichage.ts";
 import { PremierJetParLIA } from "./PremierJetParLIA.tsx";
@@ -62,6 +63,9 @@ export function SuiviDesRelances({
   const affichee = useRef(true);
   const enCoursDAction = useRef(false);
   const titre = useRef<HTMLHeadingElement>(null);
+  const boutonChanger = useRef<HTMLButtonElement>(null);
+  const boutonPlanifier = useRef<HTMLButtonElement>(null);
+  const rendreLeFocus = useRetourDuFocus();
   const [actionsTerminees, setActionsTerminees] = useState(0);
 
   useEffect(() => {
@@ -156,12 +160,14 @@ export function SuiviDesRelances({
                 desactive={enCours}
                 apres={(issue) => {
                   if (issue === "refuse") {
-                    void relire();
+                    // La relance relue peut emporter le bouton.
+                    void relire().then(() => rendreLeFocus(() => titre.current));
                   }
                 }}
               />
             )}
             <button
+              ref={boutonChanger}
               type="button"
               className="secondaire"
               disabled={enCours || formulaire.sorte !== "ferme"}
@@ -215,6 +221,7 @@ export function SuiviDesRelances({
           <p>Aucune relance à faire.</p>
           <div className="actions">
             <button
+              ref={boutonPlanifier}
               type="button"
               disabled={enCours}
               onClick={() => {
@@ -271,7 +278,14 @@ export function SuiviDesRelances({
             setActionsTerminees((nombre) => nombre + 1);
             return {};
           }}
-          annuler={() => setFormulaire({ sorte: "ferme" })}
+          annuler={() => {
+            setFormulaire({ sorte: "ferme" });
+            const ouvreur = formulaire.sorte === "changer" ? boutonChanger : boutonPlanifier;
+            rendreLeFocus(
+              () => ouvreur.current,
+              () => titre.current,
+            );
+          }}
         />
       )}
       {message?.sorte === "annonce" && (

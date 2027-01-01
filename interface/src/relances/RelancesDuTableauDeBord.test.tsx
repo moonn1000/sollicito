@@ -148,3 +148,21 @@ test("Sollicito resté ouvert, la liste se relit quand le jour local change, et 
     vi.useRealTimers();
   }
 });
+
+test("un brouillon refusé mène au titre « Relances » quand la relecture emporte son bouton (#189)", async () => {
+  const listerLesRelances = vi.fn(async () => RELANCES).mockResolvedValueOnce(RELANCES).mockResolvedValue({ ...RELANCES, echues: [], deLaSemaine: [] });
+  render(<RelancesDuTableauDeBord client={clientSimule({ listerLesRelances })} ouvrirLaFiche={() => {}} ouvrirLeBrouillon={async () => "refuse"} />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Préparer le brouillon de la relance : Comptable, chez Lumière Verte SA" }));
+
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3, name: "Relances" })));
+});
+
+test("un brouillon refusé mène au titre « Relances » même quand la relecture échoue (#189)", async () => {
+  const listerLesRelances = vi.fn(async () => RELANCES).mockResolvedValueOnce(RELANCES).mockRejectedValue(new Error("Panne simulée"));
+  render(<RelancesDuTableauDeBord client={clientSimule({ listerLesRelances })} ouvrirLaFiche={() => {}} ouvrirLeBrouillon={async () => "refuse"} />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Préparer le brouillon de la relance : Comptable, chez Lumière Verte SA" }));
+
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3, name: "Relances" })));
+});

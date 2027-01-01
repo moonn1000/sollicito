@@ -460,6 +460,13 @@ button:disabled {
   margin: 0 0 1rem;
 }
 
+/* Un titre ou une annonce reprend un nom saisi : un mot sans fin passe à la ligne, au lieu d'élargir la page (#189). */
+.contenu :is(h2, h3, h4),
+.annonce,
+.alerte {
+  overflow-wrap: anywhere;
+}
+
 .alerte {
   color: var(--refus);
   font-weight: 600;
@@ -704,9 +711,14 @@ button:disabled {
   min-width: 7.75rem;
 }
 
-/* Les offres : le poste, puis l'entreprise et le lieu. */
-.offres :is(th, td):is(:nth-child(2), :nth-child(3)) {
-  min-width: 7.75rem;
+/* Les offres : le poste, puis l'entreprise et le lieu. Ces deux colonnes prennent la largeur de leur mot le plus long,
+   sans largeur minimale ; un mot de plus de 15 lettres (`mot-long`) se coupe comme dans les autres colonnes. */
+.offres td:is(:nth-child(2), :nth-child(3)) {
+  overflow-wrap: break-word;
+}
+
+.offres .mot-long {
+  overflow-wrap: anywhere;
 }
 
 .offres :is(th, td):first-child {
@@ -1548,6 +1560,11 @@ input:is([type="checkbox"], [type="radio"]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* Les capitales sont plus larges : fenêtre étroite, un mot de plus de 11 capitales se coupe aussi. */
+  .offres .capitales-longues {
+    overflow-wrap: anywhere;
+  }
+
   /* La date et l'heure d'une offre passent sur deux lignes quand la place manque, sans couper ni l'une ni l'autre. */
   .offres time {
     white-space: normal;
@@ -1557,10 +1574,6 @@ input:is([type="checkbox"], [type="radio"]) {
   /* Les offres ont cinq colonnes : leurs marges et leurs largeurs minimales se resserrent. */
   .offres :is(th, td) {
     padding-inline: 0.375rem;
-  }
-
-  .offres :is(th, td):is(:nth-child(2), :nth-child(3)) {
-    min-width: 7rem;
   }
 
   .offres :is(th, td):first-child {
@@ -1578,6 +1591,18 @@ input:is([type="checkbox"], [type="radio"]) {
 
   .lignes-du-suivi :is(th, td):last-child {
     min-width: 8rem;
+  }
+}
+
+/* La plus petite fenêtre : la table des offres se resserre encore, pour qu'un long mot par colonne tienne dans la
+   feuille. */
+@media (max-width: 42rem) {
+  .offres {
+    font-size: 0.875rem;
+  }
+
+  .offres :is(th, td) {
+    padding-inline: 0.25rem;
   }
 }
 

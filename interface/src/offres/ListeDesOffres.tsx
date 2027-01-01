@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientDeLApi, OffreListee, SourceDOffre } from "../api/clientDeLApi.ts";
 import { afficherLInstant, LIBELLES_DES_STATUTS } from "../candidatures/affichage.ts";
 import { LIBELLES_DES_DERNIERS_JOURS, PERIODES, RECHERCHE_AU_PLUS, type Periode } from "../filtres/filtres.ts";
@@ -48,6 +48,7 @@ export function ListeDesOffres({
 }) {
   const [chargement, setChargement] = useState<Chargement>({ etape: "chargement" });
   const titre = useRef<HTMLHeadingElement>(null);
+  const recherche = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (prendreLeFocus) {
@@ -115,6 +116,7 @@ export function ListeDesOffres({
               <label htmlFor="recherche-des-offres">Rechercher</label>
               <input
                 id="recherche-des-offres"
+                ref={recherche}
                 type="search"
                 autoComplete="off"
                 spellCheck={false}
@@ -158,7 +160,15 @@ export function ListeDesOffres({
             </div>
             {filtreActif(filtres) && (
               <div className="actions">
-                <button type="button" className="secondaire" onClick={() => changerLesFiltres(AUCUN_FILTRE)}>
+                <button
+                  type="button"
+                  className="secondaire"
+                  onClick={() => {
+                    // Le bouton disparaît au clic : le focus va à la recherche, comme au tableau de bord.
+                    changerLesFiltres(AUCUN_FILTRE);
+                    recherche.current?.focus();
+                  }}
+                >
                   Effacer les filtres
                 </button>
               </div>
@@ -189,8 +199,8 @@ export function ListeDesOffres({
                         {offre.poste}
                       </button>
                     </td>
-                    <td>{offre.entreprise?.nom ?? "Entreprise non indiquée"}</td>
-                    <td>{offre.lieu}</td>
+                    <td>{marquerLesMotsLongs(offre.entreprise?.nom ?? "Entreprise non indiquée")}</td>
+                    <td>{marquerLesMotsLongs(offre.lieu ?? "")}</td>
                     <td>
                       <time dateTime={offre.ajouteeLe}>{afficherLInstant(offre.ajouteeLe)}</time>
                     </td>
@@ -204,6 +214,42 @@ export function ListeDesOffres({
       )}
     </section>
   );
+}
+
+// Les colonnes Entreprise et Lieu prennent la largeur de leur mot le plus long (#189). Un mot finit à une espace
+// ordinaire, à un trait d'union ou à une barre oblique ; après la barre, une coupure est permise, sans rien ajouter au
+// texte. La feuille de style coupe les mots marqués ici, pour que la table tienne dans la page : au-delà de 15 lettres,
+// ou de 11 en capitales, plus larges, dans une fenêtre étroite. La ponctuation qui touche un mot n'est pas une lettre ;
+// au-delà de 18 signes, le mot se marque quand même.
+function marquerLesMotsLongs(texte: string) {
+  const morceaux = texte.split(/([ \t\r\n-]+|\/)/u).map((mot) => ({ mot, classe: classeDUnMot(mot) }));
+  if (morceaux.every(({ mot, classe }) => classe === undefined && mot !== "/")) {
+    return texte;
+  }
+
+  return morceaux.map(({ mot, classe }, rang) =>
+    mot === "/" ? (
+      <Fragment key={rang}>
+        /<wbr />
+      </Fragment>
+    ) : classe === undefined ? (
+      mot
+    ) : (
+      <span key={rang} className={classe}>
+        {mot}
+      </span>
+    ),
+  );
+}
+
+function classeDUnMot(mot: string): string | undefined {
+  const compose = mot.normalize("NFC");
+  const lettres = compose.match(/\p{L}/gu)?.length ?? 0;
+  if (lettres > 15 || [...compose].length > 18) {
+    return "mot-long";
+  }
+
+  return lettres > 11 && mot === mot.toUpperCase() && mot !== mot.toLowerCase() ? "capitales-longues" : undefined;
 }
 
 // « 12 offres », ou, sous un filtre, « 3 offres sur 12 ».

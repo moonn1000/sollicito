@@ -364,3 +364,15 @@ test("l'import du suivi de career-ops s'ouvre du tableau de bord, qui reste l'en
   const navigation = screen.getByRole("navigation", { name: "Navigation principale" });
   expect(within(navigation).getByRole("button", { name: "Tableau de bord" }).getAttribute("aria-current")).toBe("page");
 });
+
+test("une Entrée maintenue n'agit qu'une fois, sauf dans un texte de plusieurs lignes (#189)", () => {
+  render(<App connecter={() => new Promise(() => {})} />);
+  const texte = document.body.appendChild(document.createElement("textarea"));
+
+  // `fireEvent` rend faux quand l'action par défaut de la touche est refusée.
+  expect(fireEvent.keyDown(document.body, { key: "Enter", repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(document.body, { key: "Enter" })).toBe(true);
+  expect(fireEvent.keyDown(document.body, { key: "a", repeat: true })).toBe(true);
+  expect(fireEvent.keyDown(texte, { key: "Enter", repeat: true })).toBe(true);
+  texte.remove();
+});

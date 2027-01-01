@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { perdreLeFocus } from "../tests/perdreLeFocus.ts";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { EtatDeLIA, ResultatDeLEssai, ResultatDeLIA } from "../api/clientDeLApi.ts";
 import { clientSimule, etatDeLIAFictif } from "../tests/clientSimule.ts";
@@ -339,4 +340,77 @@ test("sans clé enregistrée, aucun bouton d'essai", async () => {
 
   await screen.findByLabelText("Clé d'API de Claude");
   expect(screen.queryByRole("button", { name: "Tester la clé" })).toBeNull();
+});
+
+const ENREGISTREE = { lireLEtatDeLIA: async () => claude({ cle: "Enregistree" }) };
+
+const clic = (nom: string) => fireEvent.click(screen.getByRole("button", { name: nom }));
+
+test.each([
+  ["Remplacer la clé", "Annuler"],
+  ["Retirer la clé", "Annuler"],
+  ["Retirer la clé", "Échap"],
+])("renoncer après « %s » (%s) rend le focus à ce bouton (#189)", async (ouvreur, geste) => {
+  render(<SectionDeLIA client={clientSimule(ENREGISTREE)} />);
+  fireEvent.click(await screen.findByRole("button", { name: ouvreur }));
+
+  if (geste === "Échap") {
+    fireEvent.keyDown(screen.getByRole("group", { name: "Retirer la clé l'efface de ce poste." }), { key: "Escape" });
+  } else {
+    clic("Annuler");
+  }
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: ouvreur }));
+});
+
+test.each(["Annuler", "Échap"])("renoncer au changement de fournisseur (%s) rend le focus à « Enregistrer ce choix » (#189)", async (geste) => {
+  render(<SectionDeLIA client={clientSimule(ENREGISTREE)} />);
+  fireEvent.click(await screen.findByLabelText("OpenAI, avec votre clé"));
+  clic("Enregistrer ce choix");
+
+  if (geste === "Échap") {
+    fireEvent.keyDown(screen.getByRole("group", { name: "Changer de fournisseur efface la clé enregistrée." }), { key: "Escape" });
+  } else {
+    clic("Annuler");
+  }
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Enregistrer ce choix" }));
+});
+
+test("la clé retirée, le focus va au titre de la section, son bouton n'y étant plus (#189)", async () => {
+  render(<SectionDeLIA client={clientSimule(ENREGISTREE)} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Retirer la clé" }));
+
+  fireEvent.click(within(screen.getByRole("group", { name: "Retirer la clé l'efface de ce poste." })).getByRole("button", { name: "Retirer la clé" }));
+
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3, name: "IA" })));
+});
+
+test("après l'essai de la clé, le focus revient à « Tester la clé » (#189)", async () => {
+  let repondre: (resultat: ResultatDeLEssai) => void = () => {};
+  const testerLaCleDIA = vi.fn(() => new Promise<ResultatDeLEssai>((resoudre) => (repondre = resoudre)));
+  render(<SectionDeLIA client={clientSimule({ ...ENREGISTREE, testerLaCleDIA })} />);
+  const bouton = await screen.findByRole("button", { name: "Tester la clé" });
+
+  fireEvent.click(bouton);
+  perdreLeFocus();
+  await act(async () => repondre({ issue: "fait", reussi: true, message: "La clé fonctionne." }));
+
+  expect(document.activeElement).toBe(bouton);
+});
+
+test.each([
+  ["sans confirmation", claude(), ["Enregistrer ce choix"]],
+  ["confirmé", claude({ cle: "Enregistree" }), ["Enregistrer ce choix", "Changer et effacer la clé"]],
+])("le choix enregistré (%s), le focus revient à « Enregistrer ce choix » (#189)", async (_, etat, gestes) => {
+  let repondre: (resultat: ResultatDeLIA) => void = () => {};
+  const choisirLeFournisseurDIA = vi.fn(() => new Promise<ResultatDeLIA>((resoudre) => (repondre = resoudre)));
+  render(<SectionDeLIA client={clientSimule({ lireLEtatDeLIA: async () => etat, choisirLeFournisseurDIA })} />);
+  fireEvent.click(await screen.findByLabelText("OpenAI, avec votre clé"));
+
+  gestes.forEach(clic);
+  perdreLeFocus();
+  await act(async () => repondre({ issue: "fait", etat: claude({ fournisseur: "OpenAI" }) }));
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Enregistrer ce choix" }));
 });

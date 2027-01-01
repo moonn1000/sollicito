@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ChampDeLEtape, RefusDeLEtape, SaisieDUneEtape, TypeDEtape } from "../api/clientDeLApi.ts";
 import { Champ, LONGUEUR_AU_PLUS_D_UN_CHAMP, sansLeChamp } from "../formulaires/Champ.tsx";
+import { useRetourDuFocus } from "../formulaires/retourDuFocus.ts";
 import { LIBELLES_DES_TYPES_D_ETAPE } from "./affichage.ts";
 
 type Envoi = "pret" | "en-cours" | "echec";
@@ -66,6 +67,8 @@ export function FormulaireDUneEtape({
   const [refusRecus, setRefusRecus] = useState(0);
   const [envoi, setEnvoi] = useState<Envoi>("pret");
   const enCours = useRef(false);
+  const boutonDEnvoi = useRef<HTMLButtonElement>(null);
+  const rendreLeFocus = useRetourDuFocus();
   const champs = {
     type: useRef<HTMLSelectElement>(null),
     survenuLe: useRef<HTMLInputElement>(null),
@@ -107,6 +110,7 @@ export function FormulaireDUneEtape({
           setNote(reponse.repartirDe.note);
           setRefus({});
           setEnvoi("pret");
+          rendreLeFocus(() => boutonDEnvoi.current);
         }
 
         return;
@@ -115,10 +119,13 @@ export function FormulaireDUneEtape({
       setRefus(reponse.refus);
       setRefusRecus((nombre) => nombre + 1);
       setEnvoi("pret");
+      // Un champ refusé prend le focus ; sans refus, le bouton le reprend.
+      rendreLeFocus(() => boutonDEnvoi.current);
     } catch {
       // Les refus venaient d'un envoi précédent : ils ne disent rien de celui qui vient d'échouer.
       setRefus({});
       setEnvoi("echec");
+      rendreLeFocus(() => boutonDEnvoi.current);
     } finally {
       enCours.current = false;
     }
@@ -167,7 +174,7 @@ export function FormulaireDUneEtape({
       </Champ>
       <p className="aide">{aide}</p>
       <div className="actions">
-        <button type="submit" disabled={envoi === "en-cours" || occupe}>
+        <button ref={boutonDEnvoi} type="submit" disabled={envoi === "en-cours" || occupe}>
           {envoi === "en-cours" ? libelleEnCours : libelleDuBouton}
         </button>
         {annuler !== undefined && (

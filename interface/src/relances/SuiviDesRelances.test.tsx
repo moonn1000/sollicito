@@ -1,3 +1,4 @@
+import { perdreLeFocus } from "../tests/perdreLeFocus.ts";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { FicheDUneCandidature, ReglageDuDelai } from "../api/clientDeLApi.ts";
@@ -224,4 +225,33 @@ test("hors de la fenêtre, la relance se suit sans bouton de brouillon", () => {
   const section = screen.getByRole("heading", { name: "Relance" }).parentElement!;
   expect(within(section).queryByRole("button", { name: /Préparer le brouillon/u })).toBeNull();
   expect(within(section).getByRole("button", { name: "Marquer faite" })).toBeDefined();
+});
+
+test.each([
+  ["Planifier une relance", []],
+  ["Changer la relance", [relanceFictive()]],
+])("« Annuler » rend le focus à « %s », qui avait ouvert le formulaire (#189)", (ouvreur, relances) => {
+  rendre({ fiche: ficheFictive({ relances }) });
+  fireEvent.click(screen.getByRole("button", { name: ouvreur }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: ouvreur }));
+});
+
+test("« Préparer le brouillon » reprend le focus que son attente lui a fait perdre, sauf s'il est allé ailleurs (#189)", async () => {
+  let repondre: (issue: IssueDuBrouillon) => void = () => {};
+  rendre({ fiche: ficheFictive({ relances: [relanceFictive()] }), ouvrirLeBrouillon: () => new Promise((resoudre) => (repondre = resoudre)) });
+  const bouton = screen.getByRole("button", { name: /^Préparer le brouillon/u });
+
+  fireEvent.click(bouton);
+  perdreLeFocus();
+  await act(async () => repondre("ouvert"));
+  expect(document.activeElement).toBe(bouton);
+
+  fireEvent.click(bouton);
+  const changer = screen.getByRole("button", { name: "Changer la relance" });
+  changer.focus();
+  await act(async () => repondre("ouvert"));
+  expect(document.activeElement).toBe(changer);
 });

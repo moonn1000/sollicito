@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClientDeLApi, RelanceSignalee, RelancesDuTableauDeBord as Relances } from "../api/clientDeLApi.ts";
+import { useRetourDuFocus } from "../formulaires/retourDuFocus.ts";
 import type { IssueDuBrouillon } from "../hote/canalDeLHote.ts";
 import { afficherLeJour, decrireLeDestinataire, jourLocal, PERIODE_DU_JOUR_EN_MS, situerLEcheance } from "./affichage.ts";
 import { PreparerLeBrouillon } from "./PreparerLeBrouillon.tsx";
@@ -26,6 +27,17 @@ export function RelancesDuTableauDeBord({
   const [chargement, setChargement] = useState<Chargement>({ etape: "chargement" });
   // Relit les relances quand un brouillon est refusé : la relance n'était plus à faire.
   const [lectures, setLectures] = useState(0);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const focusARendre = useRef(false);
+  const rendreLeFocus = useRetourDuFocus();
+
+  // Après un brouillon refusé, la relecture, réussie ou non, emporte le bouton.
+  const rendreAuTitre = () => {
+    if (focusARendre.current) {
+      focusARendre.current = false;
+      rendreLeFocus(() => titre.current);
+    }
+  };
 
   useEffect(() => {
     let affiche = true;
@@ -33,11 +45,13 @@ export function RelancesDuTableauDeBord({
       (relances) => {
         if (affiche) {
           setChargement({ etape: "pret", relances });
+          rendreAuTitre();
         }
       },
       () => {
         if (affiche) {
           setChargement({ etape: "echec" });
+          rendreAuTitre();
         }
       },
     );
@@ -69,13 +83,14 @@ export function RelancesDuTableauDeBord({
   const relire = (issue: IssueDuBrouillon) => {
     if (issue === "refuse") {
       setRelue(true);
+      focusARendre.current = true;
       setLectures((nombre) => nombre + 1);
     }
   };
 
   return (
     <section className="relances" aria-labelledby="titre-des-relances-du-tableau">
-      <h3 id="titre-des-relances-du-tableau">Relances</h3>
+      <h3 id="titre-des-relances-du-tableau" ref={titre} tabIndex={-1}>Relances</h3>
       {relue && (
         <p className="annonce" role="status">
           Un brouillon ne s'est pas ouvert : sa relance n'était plus à faire. La liste a été relue.

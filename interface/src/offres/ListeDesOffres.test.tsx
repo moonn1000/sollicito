@@ -95,7 +95,9 @@ test("des textes piégés s'affichent tels quels et échappés dans la liste", a
   afficher([offreListeeFictive({ poste: PIEGE, entreprise: { id: 1, nom: PIEGE }, lieu: `${PIEGE} ${"à Liège, ".repeat(20)}` })]);
 
   await screen.findByRole("table");
-  expect(screen.getAllByText(PIEGE).length).toBe(2);
+  // Le poste, puis l'entreprise, dont les mots trop longs sont marqués un à un.
+  const [poste, entreprise] = within(screen.getAllByRole("row")[1]!).getAllByRole("cell");
+  expect([poste!.textContent, entreprise!.textContent]).toEqual([PIEGE, PIEGE]);
   expect(document.querySelector("table img, table script, table b")).toBeNull();
 });
 
@@ -187,4 +189,62 @@ test("le filtre par source propose les sources, et « Effacer les filtres » ren
   expect(screen.getByLabelText<HTMLInputElement>("Rechercher").value).toBe("");
   expect(screen.getByLabelText<HTMLSelectElement>("Source").value).toBe("toutes");
   expect(screen.getByRole("status").textContent).toBe("3 offres");
+});
+
+test("« Effacer les filtres » mène à la recherche, au lieu de perdre le focus (#189)", async () => {
+  afficher(OFFRES);
+  await screen.findByRole("table");
+  chercher("introuvable");
+
+  fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
+
+  expect(document.activeElement).toBe(screen.getByLabelText("Rechercher"));
+});
+
+test.each([
+  ["Geraardsbergen", []],
+  // Quinze signes, puis seize : seul le mot long se marque, pas ses voisins.
+  ["Administrations", []],
+  ["Développement Intercommunalité", ["mot-long Intercommunalité"]],
+  // Une espace ou un trait d'union finit le mot ; une espace insécable ne le finit pas.
+  ["Sint-Pieters-Woluwe", []],
+  ["Société Anonyme des Transports", []],
+  ["Société\u00a0Anonyme\u00a0Générale", ["mot-long Société\u00a0Anonyme\u00a0Générale"]],
+  ["\u{1d5d4}".repeat(15), []],
+  // En capitales : onze signes, puis douze.
+  ["COMMUNALEMENT ASSOCIATIF", ["capitales-longues COMMUNALEMENT"]],
+  // La ponctuation qui touche un mot n'est pas une lettre ; au-delà de dix-huit signes, le mot se marque quand même.
+  ["Ninove (Geraardsbergen),", []],
+  ["!".repeat(19), [`mot-long ${"!".repeat(19)}`]],
+  // Une barre oblique finit le mot.
+  ["Bruxelles/Louvain-la-Neuve", []],
+  ["ASSOCIATION", []],
+  ["1234567890123", []],
+])("dans une entreprise ou un lieu « %s », seuls les mots trop larges se marquent à couper (#189)", async (texte, marques) => {
+  afficher([offreListeeFictive({ entreprise: { id: 1, nom: texte }, lieu: texte })]);
+
+  const cellules = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell").slice(1, 3);
+
+  for (const cellule of cellules) {
+    expect(cellule.textContent).toBe(texte);
+    expect([...cellule.querySelectorAll("span")].map((mot) => `${mot.className} ${mot.textContent}`)).toEqual(marques);
+  }
+});
+
+test("après une barre oblique, une coupure est permise, sans rien changer au texte (#189)", async () => {
+  afficher([offreListeeFictive({ lieu: "Bruxelles/Charleroi" })]);
+
+  const [, , lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+
+  expect(lieu!.textContent).toBe("Bruxelles/Charleroi");
+  expect(lieu!.innerHTML).toBe("Bruxelles/<wbr>Charleroi");
+});
+
+test("sans entreprise ni lieu, aucun mot ne se marque à couper (#189)", async () => {
+  afficher([offreListeeFictive({ entreprise: null, lieu: null })]);
+
+  const [, entreprise, lieu] = within((await screen.findAllByRole("row"))[1]!).getAllByRole("cell");
+
+  expect([entreprise!.textContent, lieu!.textContent]).toEqual(["Entreprise non indiquée", ""]);
+  expect(entreprise!.querySelector("span")).toBeNull();
 });

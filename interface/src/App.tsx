@@ -6,6 +6,7 @@ import { ModificationDUneCandidature } from "./candidatures/ModificationDUneCand
 import { SaisieDUneCandidature } from "./candidatures/SaisieDUneCandidature.tsx";
 import { TableauDeBord } from "./candidatures/TableauDeBord.tsx";
 import { HorsDeLaFenetre } from "./connexion.ts";
+import { useEntreeSansRepetition } from "./formulaires/retourDuFocus.ts";
 import type { FormatDExport, IssueDeLaRestauration, IssueDeLExport, IssueDuBrouillon, IssueDuChoixDuDossier } from "./hote/canalDeLHote.ts";
 import { MiseEnPage, type Ecran } from "./miseEnPage/MiseEnPage.tsx";
 import { ANNONCE_DU_RENONCEMENT, annonceDeLaPostulation, annonceDeLOffre, AUCUN_FILTRE, type FiltresDesOffres } from "./offres/affichage.ts";
@@ -68,6 +69,8 @@ export function App({
   const [filtresDesOffres, setFiltresDesOffres] = useState<FiltresDesOffres>(AUCUN_FILTRE);
   // De même pour ceux des candidatures, au tableau de bord (#29).
   const [filtresDesCandidatures, setFiltresDesCandidatures] = useState<FiltresDesCandidatures>(AUCUN_FILTRE_DES_CANDIDATURES);
+
+  useEntreeSansRepetition();
 
   useEffect(() => {
     let affichee = true;
