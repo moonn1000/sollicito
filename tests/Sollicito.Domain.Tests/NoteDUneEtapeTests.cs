@@ -24,6 +24,18 @@ public sealed class NoteDUneEtapeTests
     }
 
     [Theory]
+    [InlineData("\u00AD")]
+    [InlineData("\u200B\u2060\uFEFF")]
+    [InlineData(" \u00AD\t\u200B ")]
+    public void Une_note_sans_caractere_visible_ne_fait_aucune_note(string saisie)
+    {
+        Assert.True(Etape.EssayerDeLireLaNote(saisie, out var note, out var erreur), erreur);
+
+        Assert.Null(note);
+        Assert.Null(erreur);
+    }
+
+    [Theory]
     [InlineData("  Rappel prévu lundi.  ", "Rappel prévu lundi.")]
     [InlineData("Ligne 1\r\nLigne 2", "Ligne 1\nLigne 2")]
     [InlineData("Ligne 1\rLigne 2\n\nLigne 4", "Ligne 1\nLigne 2\n\nLigne 4")]

@@ -14,9 +14,20 @@ public sealed class EntrepriseTests
         Assert.Equal("lumiere verte", entreprise.Cle);
     }
 
+    [Fact]
+    public void Un_nom_est_enregistre_normalise_sans_invisible_ni_espaces_multiples_ni_accent_decompose()
+    {
+        var entreprise = Entreprise.Nouvelle("  Lumie\u0300re\u00A0\u00A0\u00ADVerte  ");
+
+        Assert.Equal("Lumière Verte", entreprise.Nom);
+        Assert.Equal("lumiere verte", entreprise.Cle);
+        Assert.Equal(Entreprise.Nouvelle("Lumiere Verte").Cle, Entreprise.Nouvelle("Lumie\u0300re\u00A0\u200BVerte").Cle);
+    }
+
     [Theory]
     [InlineData("!!!")]
     [InlineData("- . -")]
+    [InlineData("\u00AD\u200B")]
     public void Un_nom_sans_lettre_ni_chiffre_est_refuse(string saisie)
     {
         Assert.False(Entreprise.EssayerDeLireLeNom(saisie, out _, out var erreur));

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using Sollicito.Domain.Textes;
 
 namespace Sollicito.Domain.Entreprises;
@@ -35,12 +36,14 @@ public sealed class Entreprise
     /// </summary>
     public static bool EssayerDeLireLeNom(string? saisie, [NotNullWhen(true)] out string? nom, [NotNullWhen(false)] out string? erreur)
     {
-        if (!TexteDUneLigne.EssayerDeLire(saisie, LibelleDuNom, out nom, out erreur))
+        if (!TexteDUneLigne.EssayerDeLire(saisie, LibelleDuNom, out var lu, out erreur))
         {
+            nom = null;
             return false;
         }
 
-        if (CleDEntreprise.De(nom).Length == 0)
+        nom = NormaliserLeNom(lu);
+        if (nom.Length == 0 || CleDEntreprise.De(nom).Length == 0)
         {
             nom = null;
             erreur = "Le nom de l'entreprise doit contenir au moins une lettre ou un chiffre.";
@@ -48,6 +51,37 @@ public sealed class Entreprise
         }
 
         return true;
+    }
+
+    // Le nom enregistré et affiché : caractères invisibles retirés, espaces ramenées à une espace ordinaire, accents
+    // composés (NFC) (#176).
+    private static string NormaliserLeNom(string nom)
+    {
+        var normalise = new StringBuilder(nom.Length);
+        var espaceEnAttente = false;
+        foreach (var rune in nom.EnumerateRunes())
+        {
+            if (TexteDUneLigne.EstInvisible(rune))
+            {
+                continue;
+            }
+
+            if (Rune.IsWhiteSpace(rune))
+            {
+                espaceEnAttente = normalise.Length > 0;
+                continue;
+            }
+
+            if (espaceEnAttente)
+            {
+                normalise.Append(' ');
+                espaceEnAttente = false;
+            }
+
+            normalise.Append(rune.ToString());
+        }
+
+        return normalise.ToString().Normalize(NormalizationForm.FormC);
     }
 
     /// <summary>

@@ -257,7 +257,7 @@ Une entreprise se reconnaît à sa clé, tirée de son nom. Deux noms qui donnen
 
 La clé se calcule dans cet ordre :
 
-1. décomposer les caractères (Unicode NFKD), retirer les accents, et écrire « œ » et « æ » en deux lettres : « Société » devient « Societe », « Cœur » devient « Coeur » ;
+1. retirer les caractères invisibles (format Unicode : césure conditionnelle, espace de largeur nulle, joigneurs, indicateur d'ordre des octets…), puis décomposer les caractères (Unicode NFKD), retirer les accents, et écrire « œ » et « æ » en deux lettres : « Société » devient « Societe », « Cœur » devient « Coeur » ;
 2. passer en minuscules, sans dépendre de la langue du poste (culture invariante) ;
 3. retirer les points, et remplacer par une espace tout autre caractère qui n'est ni une lettre ni un chiffre : « S.A. » devient « sa », « L’Atelier » devient « l atelier » ;
 4. réduire les suites d'espaces à une seule, et retirer celles du début et de la fin ;
@@ -265,6 +265,8 @@ La clé se calcule dans cet ordre :
 6. retirer ensuite la forme juridique qui ouvre le nom, tant qu'il y en a une, mais seulement parmi les formes belges qui ne commencent jamais une marque : `asbl`, `vzw`, `aisbl`, `ivzw`, `srl`, `sprl`, `bvba`, `scrl`, `cvba`.
 
 Les étapes 5 et 6 ne retirent jamais le dernier mot : « SA » seul garde la clé `sa`. Un nom sans lettre ni chiffre (« !!! ») est refusé à la saisie. En base, la clé est unique : la base elle-même refuse une seconde entreprise de même clé, et deux enregistrements simultanés n'en créent qu'une.
+
+Avant d'être enregistré et affiché, un nom d'entreprise est normalisé (#176) : caractères invisibles retirés, espaces (insécables, multiples ou de compatibilité) ramenées à une espace ordinaire, accents composés (NFC). Ainsi « Lumière­Verte » et « Lumière Verte » affichent tous deux « Lumière Verte », et un nom fait seulement de blancs ou d'invisibles est refusé comme un nom sans lettre ni chiffre.
 
 Exemples, sur des noms fictifs :
 
@@ -416,7 +418,7 @@ La fiche d'une candidature (#12) ajoute à l'historique une étape, qui ne chang
 | `note` | facultative : un texte libre, sur plusieurs lignes (voir ci-dessous) |
 
 - **L'historique en vigueur commence à l'envoi** : une étape, ou sa correction, peut être passée ou à venir, mais elle n'est jamais datée avant l'envoi : notée ou corrigée, elle le suit. Une étape datée à l'instant même de l'envoi est admise. Le plafond d'un an écarte une année mal tapée (2062 pour 2026), et garde la conversion de l'heure loin des bornes du calendrier. Réciproquement, une date d'envoi corrigée ne passe pas après le premier événement en vigueur de l'historique : une étape corrigée, qui n'est plus en vigueur, peut alors la précéder (voir « Modifier ou supprimer une candidature »).
-- **La note** : ses fins de ligne s'écrivent U+000A, quelle que soit leur forme d'origine (les sept formes que lit le texte d'une offre : voir « Coller une offre »), puis elle perd ses blancs du début et de la fin. Vide, elle ne fait aucune note. Elle compte 2 000 caractères au plus (unités UTF-16). Les sauts de ligne et les tabulations y sont admis ; les autres règles sont celles d'un texte d'une ligne : ni autre caractère de contrôle (hors ces fins de ligne), ni contrôle de la direction du texte, ni non-caractère, ni moitié isolée d'une paire de substitution. Le message de refus ne reprend jamais le texte refusé.
+- **La note** : ses fins de ligne s'écrivent U+000A, quelle que soit leur forme d'origine (les sept formes que lit le texte d'une offre : voir « Coller une offre »), puis elle perd ses blancs du début et de la fin. Vide, ou faite seulement de blancs et de caractères invisibles (#176), elle ne fait aucune note. Elle compte 2 000 caractères au plus (unités UTF-16). Les sauts de ligne et les tabulations y sont admis ; les autres règles sont celles d'un texte d'une ligne : ni autre caractère de contrôle (hors ces fins de ligne), ni contrôle de la direction du texte, ni non-caractère, ni moitié isolée d'une paire de substitution. Le message de refus ne reprend jamais le texte refusé.
 - **L'heure d'un changement de statut** vient de l'horloge, pas de l'utilisateur : la date d'un entretien passé se garde dans une étape (voir « Chaque passage »).
 
 ### Corriger une étape

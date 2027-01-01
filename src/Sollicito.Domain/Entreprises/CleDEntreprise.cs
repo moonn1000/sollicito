@@ -68,7 +68,7 @@ public static class CleDEntreprise
         foreach (var rune in texte.Normalize(NormalizationForm.FormKD).EnumerateRunes())
         {
             var categorie = Rune.GetUnicodeCategory(rune);
-            if (categorie is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
+            if (categorie is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark or UnicodeCategory.Format)
             {
                 continue;
             }

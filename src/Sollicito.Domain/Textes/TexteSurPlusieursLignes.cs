@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace Sollicito.Domain.Textes;
 
@@ -31,6 +32,13 @@ public static class TexteSurPlusieursLignes
         texte = null;
 
         var lu = FinsDeLigne.Uniques(saisie ?? "").Trim();
+        if (!lu.EnumerateRunes().Any(rune => !Rune.IsWhiteSpace(rune) && !TexteDUneLigne.EstInvisible(rune)))
+        {
+            texte = null;
+            erreur = null;
+            return true;
+        }
+
         if (lu.Length > longueurMaximale)
         {
             erreur = $"{sujet} ne doit pas dépasser {longueurMaximale} caractères.";

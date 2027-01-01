@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 
 namespace Sollicito.Domain.Textes;
 
@@ -63,6 +65,13 @@ public static class TexteDUneLigne
     /// la clé d'une entreprise se calcule (<see cref="Entreprises.CleDEntreprise"/>).
     /// </summary>
     public static bool EstAdmis(string texte) => SansCaractereInterdit(texte, sautsDeLigneEtTabulationsAdmis: false);
+
+    /// <summary>
+    /// Vrai pour un caractère invisible de format Unicode : césure conditionnelle, espace de largeur nulle, joigneurs,
+    /// indicateur d'ordre des octets, etc. Ces caractères ne se voient pas et sont retirés des noms d'entreprise et
+    /// ignorés quand on cherche un caractère visible (#176).
+    /// </summary>
+    internal static bool EstInvisible(Rune rune) => Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format;
 
     /// <summary>
     /// La règle de <see cref="EstAdmis"/>, qui peut admettre en plus les sauts de ligne (U+000A) et les tabulations
